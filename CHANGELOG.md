@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2026.1202.01] - 2026-12-02
+
+### Changed
+
+- Align the desktop payload and `MinSupportedCliVersion` (`2026.1202.01`) with the corrected paired Cortex publication. The 2026.1202.00 pair stopped in the Cortex Windows release workflow before anything was published.
+
 ## [2026.1202.00] - 2026-12-02
 
 ### Added
