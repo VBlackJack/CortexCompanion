@@ -16,6 +16,44 @@ public static class SyncProgressParser
         PropertyNameCaseInsensitive = false,
     };
 
+    /// <summary>Parses one stderr line into a validated progress record, or returns null.</summary>
+    public static SyncProgressRecord? TryParseLine(string? line)
+    {
+        if (string.IsNullOrEmpty(line))
+        {
+            return null;
+        }
+
+        string trimmed = line.TrimEnd('\r');
+        if (!trimmed.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            SyncProgressRecord? progress = JsonSerializer.Deserialize<SyncProgressRecord>(
+                trimmed[Prefix.Length..],
+                JsonOptions);
+            if (progress is not null &&
+                progress.ContractVersion == 1 &&
+                progress.Phase is "enumeration" or "staging" or "conversion" or "publication"
+                    or "indexation" &&
+                progress.Current >= 0 &&
+                progress.Total >= 0 &&
+                progress.Current <= progress.Total)
+            {
+                return progress;
+            }
+        }
+        catch (JsonException)
+        {
+            // A concurrently written partial line is ignored until the next poll.
+        }
+
+        return null;
+    }
+
     /// <summary>Returns the latest complete and validated progress record.</summary>
     public static SyncProgressRecord? ReadLatest(string standardError)
     {
@@ -23,31 +61,10 @@ public static class SyncProgressParser
         string[] lines = standardError.Split('\n');
         for (int index = lines.Length - 1; index >= 0; index--)
         {
-            string line = lines[index].TrimEnd('\r');
-            if (!line.StartsWith(Prefix, StringComparison.Ordinal))
+            SyncProgressRecord? progress = TryParseLine(lines[index]);
+            if (progress is not null)
             {
-                continue;
-            }
-
-            try
-            {
-                SyncProgressRecord? progress = JsonSerializer.Deserialize<SyncProgressRecord>(
-                    line[Prefix.Length..],
-                    JsonOptions);
-                if (progress is not null &&
-                    progress.ContractVersion == 1 &&
-                    progress.Phase is "enumeration" or "staging" or "conversion" or "publication"
-                        or "indexation" &&
-                    progress.Current >= 0 &&
-                    progress.Total >= 0 &&
-                    progress.Current <= progress.Total)
-                {
-                    return progress;
-                }
-            }
-            catch (JsonException)
-            {
-                // A concurrently written partial line is ignored until the next poll.
+                return progress;
             }
         }
 

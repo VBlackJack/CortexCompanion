@@ -17,7 +17,19 @@ public sealed class PageMutationConfirmationService : IPageMutationConfirmationS
 
     /// <inheritdoc />
     public SourceSelectionEdit? EditSelectionWithCatalog(ConfluenceSpaceConfiguration space, IReadOnlyList<ConfiguredPageContract> pages,
-        Func<CancellationToken, Task<ConfluenceCliResult<SourceCatalogContract>>> loadCatalog, SourceSelectionEdit? draft = null)
+        Func<CancellationToken, Task<ConfluenceCliResult<SourceCatalogContract>>> loadCatalog, SourceSelectionEdit? draft = null) =>
+        EditSelectionWithCatalog(
+            space,
+            pages,
+            (token, _) => loadCatalog(token),
+            draft);
+
+    /// <inheritdoc />
+    public SourceSelectionEdit? EditSelectionWithCatalog(
+        ConfluenceSpaceConfiguration space,
+        IReadOnlyList<ConfiguredPageContract> pages,
+        Func<CancellationToken, Action<SyncProgressRecord>?, Task<ConfluenceCliResult<SourceCatalogContract>>> loadCatalog,
+        SourceSelectionEdit? draft = null)
     {
         SourceSelectionDialog dialog = new(space, pages, loadCatalog, draft) { Owner = Application.Current.MainWindow };
         return ConfirmationDialog.IsConfirmed(dialog.ShowDialog()) ? dialog.SelectionEdit : null;

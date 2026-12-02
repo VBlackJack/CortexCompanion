@@ -572,6 +572,8 @@
   <data name="SourcesError" xml:space="preserve"><value>This action failed. Your source remains accessible below.</value></data>
   <data name="SourcesLoadTree" xml:space="preserve"><value>Load the pages in this space</value></data>
   <data name="SourcesTreeLoading" xml:space="preserve"><value>Reading the pages and their page tree...</value></data>
+  <data name="SourcesTreeLoadingProgress" xml:space="preserve"><value>Loading space tree ({0} / {1})...</value></data>
+  <data name="SourcesTreeTimedOut" xml:space="preserve"><value>Reading the space tree timed out after {0} minutes. Check the Confluence connection and try again.</value></data>
   <data name="SourcesTreeError" xml:space="preserve"><value>The pages could not be read. Check the connection or reconnect Confluence, then try again. Your choices are kept.</value></data>
   <data name="SourcesTreeSearch" xml:space="preserve"><value>Search for a page in this space</value></data>
   <data name="SourcesAddedPages" xml:space="preserve"><value>Documents added to the scope</value></data>

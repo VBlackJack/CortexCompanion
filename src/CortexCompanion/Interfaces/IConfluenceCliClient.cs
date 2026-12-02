@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using CortexCompanion.Models;
+using CortexCompanion.Services;
 
 namespace CortexCompanion.Interfaces;
 
@@ -11,6 +12,13 @@ public interface IConfluenceCliClient
     /// <summary>Reads a complete allowlisted remote tree when supported by the paired CLI.</summary>
     Task<ConfluenceCliResult<SourceCatalogContract>> GetCatalogAsync(string spaceKey, CancellationToken cancellationToken) =>
         Task.FromResult(new ConfluenceCliResult<SourceCatalogContract>(CortexExitCode.Error, null, string.Empty, false, null));
+
+    /// <summary>Reads a complete allowlisted remote tree while streaming validated progress records.</summary>
+    Task<ConfluenceCliResult<SourceCatalogContract>> GetCatalogAsync(
+        string spaceKey,
+        Action<SyncProgressRecord>? onProgress,
+        CancellationToken cancellationToken) =>
+        GetCatalogAsync(spaceKey, cancellationToken);
 
     /// <summary>Reads local publication evidence without remote access.</summary>
     Task<ConfluenceCliResult<SourceStatusContract>> GetSourceStatusAsync(CancellationToken cancellationToken) =>
