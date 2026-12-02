@@ -554,7 +554,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             ".",
             pipeName,
             PipeDirection.InOut,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly,
+            PipeOptions.Asynchronous,
             TokenImpersonationLevel.Anonymous);
 
     private static async Task<string?> TryConnectWithDiagnosticAsync(
