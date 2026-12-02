@@ -30,10 +30,15 @@
      <TextBlock Text="{x:Static localization:UiStrings.SearchSource}"/>
      <ComboBox ItemsSource="{x:Static vm:SearchViewModel.Choices}" SelectedItem="{Binding Source}" DisplayMemberPath="Label" AutomationProperties.Name="{x:Static localization:UiStrings.SearchSource}"/>
     </StackPanel>
+    <StackPanel Margin="{StaticResource MarginInlineField}">
+     <TextBlock Text="{x:Static localization:UiStrings.SearchRetrievalMode}"/>
+     <ComboBox ItemsSource="{x:Static vm:SearchViewModel.RetrievalModes}" SelectedItem="{Binding SelectedRetrievalMode}" DisplayMemberPath="Label" AutomationProperties.Name="{x:Static localization:UiStrings.SearchRetrievalMode}"/>
+    </StackPanel>
    </WrapPanel>
    </Expander>
    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding Status}"/>
    <TextBlock Text="{Binding ExecutedCriteria}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+   <TextBlock Text="{Binding SearchSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
 
    <TextBlock Text="{Binding OpenStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding OpenStatus}"/>
    <WrapPanel Margin="{StaticResource MarginStackItem}">

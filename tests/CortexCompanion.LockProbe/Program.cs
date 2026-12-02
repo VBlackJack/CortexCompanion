@@ -345,6 +345,11 @@ internal static class Program
                     runner => new SearchClient(runner, cliPath, CliSurfaceTimeout)
                         .SearchAsync(CliSurfaceQuery, string.Empty, string.Empty, CancellationToken.None)),
                 await CaptureAsync(
+                    "search.retrieval_mode",
+                    Inputs(("query", CliSurfaceQuery), ("section", CliSurfaceSection), ("source_kind", CliSurfaceSourceKind), ("retrieval_mode", SearchClient.RetrievalModeHybrid)),
+                    runner => new SearchClient(runner, cliPath, CliSurfaceTimeout)
+                        .SearchAsync(CliSurfaceQuery, CliSurfaceSection, CliSurfaceSourceKind, SearchClient.RetrievalModeHybrid, CancellationToken.None)),
+                await CaptureAsync(
                     "config.get",
                     Inputs(),
                     runner => new CortexConfigClient(runner).GetAsync(cliPath, CliSurfaceTimeout)),

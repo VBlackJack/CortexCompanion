@@ -419,6 +419,12 @@
   <data name="SearchUnavailable" xml:space="preserve"><value>Connectez une version compatible de Cortex dans Réglages pour activer la recherche.</value></data>
   <data name="SearchCriteriaChanged" xml:space="preserve"><value>Les critères ont changé. Relancez la recherche pour afficher les résultats correspondants.</value></data>
   <data name="SearchExecutedFormat" xml:space="preserve"><value>Dernière recherche : {0} | Section : {1} | Source : {2}</value></data>
+  <data name="SearchRetrievalMode" xml:space="preserve"><value>Mode de recherche</value></data>
+  <data name="SearchModeAuto" xml:space="preserve"><value>Auto (par défaut)</value></data>
+  <data name="SearchModeVector" xml:space="preserve"><value>Vectoriel</value></data>
+  <data name="SearchModeHybrid" xml:space="preserve"><value>Hybride</value></data>
+  <data name="SearchModeRerank" xml:space="preserve"><value>Hybride + Rerank</value></data>
+  <data name="SearchSummaryFormat" xml:space="preserve"><value>Mode : {0} ({1} ms)</value></data>
   <data name="SearchSourceUnavailable" xml:space="preserve"><value>Ce résultat ne fournit pas de lien d'ouverture. Sa référence figure sous le titre.</value></data>
   <data name="SearchSourceMissing" xml:space="preserve"><value>Le fichier source est introuvable. Vérifiez son emplacement, puis synchronisez la base locale.</value></data>
   <data name="SearchSourceBlocked" xml:space="preserve"><value>L'ouverture de cette cible n'est pas autorisée. Consultez sa référence sous le titre.</value></data>

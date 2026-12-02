@@ -22,9 +22,11 @@ public sealed class SearchViewModel : ViewModelBase
     private readonly AsyncRelayCommand _clearFilters;
     private readonly Action<string> _copyText;
     private SourceChoice _source = Choices[0];
+    private RetrievalModeChoice _retrievalMode = RetrievalModes[0];
     private long _criteriaRevision;
     private bool _hasExecuted;
     private string _executedCriteria = string.Empty;
+    private string _searchSummary = string.Empty;
     private string _query = string.Empty;
     private string _section = string.Empty;
     private string _status = UiStrings.SearchReady;
@@ -35,7 +37,13 @@ public sealed class SearchViewModel : ViewModelBase
     public SearchViewModel(SearchClient? client, Action<string>? copyText = null)
     {
         _client = client;
-        _clearFilters = new AsyncRelayCommand(() => { Section = string.Empty; Source = Choices[0]; return Task.CompletedTask; });
+        _clearFilters = new AsyncRelayCommand(() =>
+        {
+            Section = string.Empty;
+            Source = Choices[0];
+            SelectedRetrievalMode = RetrievalModes[0];
+            return Task.CompletedTask;
+        });
         _copyText = copyText ?? System.Windows.Clipboard.SetText;
         _copy = new AsyncRelayCommand(() =>
         {
@@ -69,9 +77,28 @@ public sealed class SearchViewModel : ViewModelBase
     /// <summary>Gets the selected source domain filter.</summary>
     public SourceChoice Source { get => _source; set { if (SetProperty(ref _source, value)) { CriteriaChanged(); } } }
 
+    /// <summary>Gets the selected retrieval strategy.</summary>
+    public RetrievalModeChoice SelectedRetrievalMode
+    {
+        get => _retrievalMode;
+        set { if (SetProperty(ref _retrievalMode, value)) { CriteriaChanged(); } }
+    }
+
     /// <summary>Gets localized domain choices.</summary>
     public static IReadOnlyList<SourceChoice> Choices { get; } =
         [new("", UiStrings.SearchAll), new("note", UiStrings.SearchNotes), new("doc", UiStrings.SearchDocuments)];
+
+    /// <summary>Gets localized retrieval strategy choices.</summary>
+    public static IReadOnlyList<RetrievalModeChoice> RetrievalModes { get; } =
+    [
+        new(SearchClient.RetrievalModeAuto, UiStrings.SearchModeAuto),
+        new(SearchClient.RetrievalModeVector, UiStrings.SearchModeVector),
+        new(SearchClient.RetrievalModeHybrid, UiStrings.SearchModeHybrid),
+        new(SearchClient.RetrievalModeRerank, UiStrings.SearchModeRerank),
+    ];
+
+    /// <summary>Gets the effective mode and elapsed latency summary of the last completed search.</summary>
+    public string SearchSummary { get => _searchSummary; private set => SetProperty(ref _searchSummary, value); }
 
     /// <summary>Gets the result list for the most recent successful request.</summary>
     public ObservableCollection<SearchHit> Results { get; } = [];
@@ -131,6 +158,7 @@ public sealed class SearchViewModel : ViewModelBase
         if (!_hasExecuted) { return; }
         Results.Clear();
         Selected = null;
+        SearchSummary = string.Empty;
         Status = UiStrings.SearchCriteriaChanged;
     }
 
@@ -141,20 +169,27 @@ public sealed class SearchViewModel : ViewModelBase
     {
         Results.Clear();
         Selected = null;
+        SearchSummary = string.Empty;
         Status = UiStrings.SearchRunning;
         _hasExecuted = true;
         long revision = _criteriaRevision;
         ExecutedCriteria = UiStrings.FormatSearchExecuted(
             Query, string.IsNullOrWhiteSpace(Section) ? UiStrings.SearchAll : Section, Source.Label);
+        string requestedMode = SelectedRetrievalMode?.Mode ?? SearchClient.RetrievalModeAuto;
         using CancellationTokenSource cancellation = new();
         _cancellation = cancellation;
         _cancel.RaiseCanExecuteChanged();
+        Stopwatch stopwatch = Stopwatch.StartNew();
         try
         {
-            SearchResponse response = await _client!.SearchAsync(Query, Section, Source.Kind, cancellation.Token);
+            SearchResponse response = await _client!.SearchAsync(
+                Query, Section, Source.Kind, requestedMode, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (revision != _criteriaRevision) { Status = UiStrings.SearchCriteriaChanged; return; }
+            stopwatch.Stop();
             foreach (SearchHit hit in response.Results) { Results.Add(hit); }
+            SearchSummary = UiStrings.FormatSearchSummary(
+                FormatEffectiveMode(response.Mode), stopwatch.ElapsedMilliseconds);
             Status = response.Degraded ? UiStrings.SearchDegraded :
                 Results.Count == 0 ? UiStrings.SearchEmpty : UiStrings.SearchComplete;
         }
@@ -200,7 +235,17 @@ public sealed class SearchViewModel : ViewModelBase
 
         return Task.CompletedTask;
     }
+    private static string FormatEffectiveMode(string responseMode) => responseMode switch
+    {
+        "vector-only" => UiStrings.SearchModeVector,
+        "hybrid" => UiStrings.SearchModeHybrid,
+        "hybrid+rerank" => UiStrings.SearchModeRerank,
+        _ => responseMode,
+    };
 }
 
 /// <summary>Pairs a stable source kind with its localized label.</summary>
 public sealed record SourceChoice(string Kind, string Label);
+
+/// <summary>Pairs a Cortex CLI/daemon retrieval mode token with its localized label.</summary>
+public sealed record RetrievalModeChoice(string Mode, string Label);

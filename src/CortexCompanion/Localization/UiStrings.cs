@@ -102,6 +102,7 @@ public static partial class UiStrings
     private static readonly CompositeFormat SourcesCoveredBySubtreeFormat =
         CompositeFormat.Parse(GetString("SourcesCoveredBySubtreeFormat"));
     private static readonly CompositeFormat SearchCriteriaFormat = CompositeFormat.Parse(GetString("SearchExecutedFormat"));
+    private static readonly CompositeFormat SearchSummaryFormatTemplate = CompositeFormat.Parse(GetString("SearchSummaryFormat"));
     private static readonly CompositeFormat FatalStartupErrorFormat =
         CompositeFormat.Parse(GetString("FatalStartupErrorFormat"));
     private static readonly CompositeFormat HandshakeCompatibleFormat =
@@ -1052,6 +1053,19 @@ public static partial class UiStrings
     /// <summary>Gets the immutable executed-criteria label.</summary>
     public static string FormatSearchExecuted(string query, string section, string source) =>
         string.Format(CultureInfo.CurrentCulture, SearchCriteriaFormat, query, section, source);
+    /// <summary>Gets the retrieval mode selector label.</summary>
+    public static string SearchRetrievalMode => GetString(nameof(SearchRetrievalMode));
+    /// <summary>Gets the default automatic retrieval mode label.</summary>
+    public static string SearchModeAuto => GetString(nameof(SearchModeAuto));
+    /// <summary>Gets the semantic vector retrieval mode label.</summary>
+    public static string SearchModeVector => GetString(nameof(SearchModeVector));
+    /// <summary>Gets the hybrid retrieval mode label.</summary>
+    public static string SearchModeHybrid => GetString(nameof(SearchModeHybrid));
+    /// <summary>Gets the hybrid reranked retrieval mode label.</summary>
+    public static string SearchModeRerank => GetString(nameof(SearchModeRerank));
+    /// <summary>Formats the completed search mode and elapsed time summary.</summary>
+    public static string FormatSearchSummary(string modeLabel, long elapsedMs) =>
+        string.Format(CultureInfo.CurrentCulture, SearchSummaryFormatTemplate, modeLabel, elapsedMs);
     /// <summary>Gets the explanation for a result without an opening target.</summary>
     public static string SearchSourceUnavailable => GetString(nameof(SearchSourceUnavailable));
     /// <summary>Gets the explanation for a missing local source.</summary>
