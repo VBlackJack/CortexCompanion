@@ -272,15 +272,16 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         string? token = tokenOverride ?? TryReadDaemonToken(environment);
         if (string.IsNullOrEmpty(token))
         {
-            return new DaemonOpeningProbeResult(false, false, null, null, null, null);
+            return new DaemonOpeningProbeResult(false, false, "missing_token", null, null, null);
         }
 
         string expectedFingerprint = ComputeEnvironmentFingerprint(environment);
         (string pipeName, SecurityIdentifier userSid) = ResolveEndpointIdentity(environment);
         await using NamedPipeClientStream pipe = CreatePipeClient(pipeName);
-        if (!await TryConnectAsync(pipe, cancellationToken))
+        string? connectFailure = await TryConnectWithDiagnosticAsync(pipe, cancellationToken);
+        if (connectFailure is not null)
         {
-            return new DaemonOpeningProbeResult(false, false, null, null, null, null);
+            return new DaemonOpeningProbeResult(false, false, connectFailure, null, null, null);
         }
 
         if (!VerifyServerPeerSid(pipe, userSid))
@@ -556,7 +557,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly,
             TokenImpersonationLevel.Anonymous);
 
-    private static async Task<bool> TryConnectAsync(
+    private static async Task<string?> TryConnectWithDiagnosticAsync(
         NamedPipeClientStream pipe,
         CancellationToken cancellationToken)
     {
@@ -566,7 +567,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         try
         {
             await pipe.ConnectAsync((int)AppConstants.DaemonConnectTimeout.TotalMilliseconds, connectCts.Token);
-            return true;
+            return null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -574,14 +575,19 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         }
         catch (OperationCanceledException)
         {
-            return false;
+            return "connect_canceled_timeout";
         }
         catch (Exception exception) when (
             exception is TimeoutException or IOException or UnauthorizedAccessException)
         {
-            return false;
+            return $"{exception.GetType().Name}:{exception.Message}";
         }
     }
+
+    private static async Task<bool> TryConnectAsync(
+        NamedPipeClientStream pipe,
+        CancellationToken cancellationToken) =>
+        await TryConnectWithDiagnosticAsync(pipe, cancellationToken) is null;
 
     private async Task<bool> TryConnectAndOpenAsync(
         NamedPipeClientStream pipe,
