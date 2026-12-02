@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [2026.1202.00] - 2026-12-02
+
+### Added
+
+- Route desktop searches over the shared Cortex daemon Windows named pipe (`CortexDaemonClient`) with peer `TokenUser` SID verification, environment-fingerprint check, and `notifications/cancelled` cancellation, falling back automatically to the CLI process runner when the daemon is unavailable.
+- Add a `Retrieval mode` selector (`Auto (Default)`, `Vector`, `Hybrid`, `Hybrid + Rerank`) and a localized latency summary on the Search screen, supported over both the shared daemon channel and the CLI (`--retrieval-mode`), with interoperability proof coverage.
+- Stream catalog progress lines from Cortex `stderr` into the source selection dialog with localized 5-minute timeout guidance.
+
+### Changed
+
+- Require Cortex `2026.1202.00` or newer (`MinSupportedCliVersion`): desktop search over the shared daemon and the retrieval mode selector rely on the new daemon desktop channel and CLI retrieval-mode option.
+- Add a repository-wide recursive typography guard and a weekly NuGet vulnerability audit in CI.
+
+### Fixed
+
+- Track the active synchronization monitor cleanly during `SyncViewModel.DisposeAsync`.
+
 ## [2026.1021.03] - 2026-10-21
 
 ### Added
