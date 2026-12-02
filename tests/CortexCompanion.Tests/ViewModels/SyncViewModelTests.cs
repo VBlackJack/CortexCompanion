@@ -61,7 +61,9 @@ public sealed class SyncViewModelTests
         Assert.AreEqual(1, coordinator.StartCallCount);
         Assert.IsFalse(viewModel.SyncCommand.CanExecute(null));
         coordinator.Release.TrySetResult(coordinator.Handle);
-        await WaitUntilAsync(() => viewModel.RunResult == UiStrings.SyncSucceeded);
+        await WaitUntilAsync(() =>
+            viewModel.RunResult == UiStrings.SyncSucceeded &&
+            viewModel.StateMessage == UiStrings.SyncStateReady);
         Assert.AreEqual(1, coordinator.StartCallCount);
         Assert.AreEqual(UiStrings.LocalSyncRunTitle, viewModel.RunTitle);
     }

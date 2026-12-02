@@ -31,6 +31,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private CancellationToken _applicationCancellation;
     private CancellationTokenSource? _monitorCancellation;
     private Task? _monitorTask;
+    private bool _disposed;
     private string _stateMessage = UiStrings.SyncLoading;
     private string _healthStatus = UiStrings.SyncNeverRun;
     private string _lastAttempt = UiStrings.ValueUnknown;
@@ -442,10 +443,20 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         try
         {
             SyncRunHandle handle = await start();
+            if (_disposed)
+            {
+                return;
+            }
+
             _liveRunHandle = handle;
             IsSyncRunning = true;
             IsBusy = false;
-            await MonitorRunAsync(handle, _applicationCancellation);
+            StartBackgroundMonitor(handle);
+            Task? monitor = _monitorTask;
+            if (monitor is not null)
+            {
+                await monitor;
+            }
         }
         catch (SyncRunAlreadyActiveException)
         {
@@ -544,6 +555,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>Cancels the observer and waits until it has released the local state files it reads.</summary>
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         StopBackgroundMonitor();
         Task? monitor = _monitorTask;
         _monitorTask = null;
