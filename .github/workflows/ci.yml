@@ -18,6 +18,9 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,9 +30,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dependency-audit:
+    name: NuGet vulnerability scan
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1  # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore locked dependencies
+        run: dotnet restore CortexCompanion.sln --locked-mode
+
+      - name: Audit dependencies for known vulnerabilities
+        shell: pwsh
+        run: |
+          $report = dotnet list CortexCompanion.sln package --vulnerable --include-transitive
+          $report | Write-Output
+          if ($report -match "has the following vulnerable packages") {
+            throw "Vulnerable NuGet packages were reported; review the listing above."
+          }
+
   windows:
     name: Build, test, and publish Windows payload
+    if: github.event_name != 'schedule'
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
