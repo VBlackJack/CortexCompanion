@@ -1,6 +1,7 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -133,6 +134,105 @@ internal static class Program
             return await RunSyncProbeAsync();
         }
 
+        if (arguments is ["daemon-fingerprint"])
+        {
+            Dictionary<string, string> env = new(StringComparer.Ordinal);
+            foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
+            {
+                if (entry.Key is string key && entry.Value is string value)
+                {
+                    env[key] = value;
+                }
+            }
+
+            Console.WriteLine(CortexDaemonClient.ComputeEnvironmentFingerprint(env));
+            return 0;
+        }
+
+        if (arguments is ["daemon-status"])
+        {
+            CortexDaemonClient client = new();
+            DaemonStatusSnapshot? status = await client
+                .TryGetStatusAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+            if (status is null)
+            {
+                DaemonOpeningProbeResult diagnostic = await client.ProbeOpeningAsync(
+                    "status",
+                    null,
+                    TimeSpan.FromSeconds(5),
+                    CancellationToken.None);
+                await Console.Error.WriteLineAsync(
+                    $"daemon-status failed: {JsonSerializer.Serialize(diagnostic)}");
+                return ContractRefusedExitCode;
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(status));
+            return 0;
+        }
+
+        if (arguments is ["daemon-bad-token"])
+        {
+            DaemonOpeningProbeResult probe = await new CortexDaemonClient()
+                .ProbeOpeningAsync("desktop", new string('0', 64), TimeSpan.FromSeconds(5), CancellationToken.None);
+            Console.WriteLine(JsonSerializer.Serialize(probe));
+            return 0;
+        }
+
+        if (arguments is ["daemon-search", string daemonQuery, string daemonSection, string daemonSourceKind])
+        {
+            SearchClient client = new(
+                new ThrowingProcessRunner(),
+                "unused",
+                TimeSpan.FromSeconds(10),
+                new CortexDaemonClient());
+            SearchResponse response = await client.SearchAsync(
+                daemonQuery,
+                daemonSection,
+                daemonSourceKind,
+                CancellationToken.None);
+            Console.WriteLine(JsonSerializer.Serialize(response));
+            return 0;
+        }
+
+        if (arguments is ["daemon-cancel", string cancelQuery, string cancelDelayText] &&
+            int.TryParse(cancelDelayText, out int cancelDelayMs))
+        {
+            using CancellationTokenSource cts = new();
+            cts.CancelAfter(cancelDelayMs);
+            try
+            {
+                _ = await new CortexDaemonClient().TrySearchAsync(
+                    cancelQuery,
+                    string.Empty,
+                    string.Empty,
+                    TimeSpan.FromSeconds(30),
+                    cts.Token);
+                return ContractRefusedExitCode;
+            }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine("CANCELLED");
+                return 0;
+            }
+        }
+
+        if (arguments is ["daemon-fallback", string fallbackQuery, string fixturePath])
+        {
+            string payload = await File.ReadAllTextAsync(fixturePath);
+            SearchClient client = new(
+                new SearchFixtureRunner(payload),
+                "fixture",
+                TimeSpan.FromSeconds(5),
+                new CortexDaemonClient());
+            SearchResponse response = await client.SearchAsync(
+                fallbackQuery,
+                string.Empty,
+                string.Empty,
+                CancellationToken.None);
+            Console.WriteLine(JsonSerializer.Serialize(response));
+            return 0;
+        }
+
         if (arguments.Length < 2)
         {
             Console.Error.WriteLine("Usage: CortexCompanion.LockProbe <hold|mutate> <config-path> [milliseconds]");
@@ -199,6 +299,12 @@ internal static class Program
     {
         public Task<ProcessRunResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(ProcessRunResult.Completed(0, payload, string.Empty));
+    }
+
+    private sealed class ThrowingProcessRunner : IProcessRunner
+    {
+        public Task<ProcessRunResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("ProcessRunner should not be invoked when daemon pipe succeeds.");
     }
 
     /// <summary>

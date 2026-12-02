@@ -188,6 +188,33 @@ public static class AppConstants
     /// <summary>Gets the process-only uninstall cleanup argument.</summary>
     public const string CompanionUninstallCleanupArgument = "--uninstall-cleanup";
 
+    /// <summary>Gets the shared daemon wire protocol version.</summary>
+    public const int DaemonProtocolVersion = 1;
+
+    /// <summary>Gets the opening-frame byte limit shared with the Python daemon.</summary>
+    public const int DaemonOpeningFrameMaxBytes = 4_096;
+
+    /// <summary>Gets the maximum line-delimited JSON-RPC frame size accepted from the daemon.</summary>
+    public const int DaemonMessageMaxBytes = 8 * 1024 * 1024;
+
+    /// <summary>Gets the daemon state directory inside the Cortex local data home.</summary>
+    public const string DaemonDirectoryName = "daemon";
+
+    /// <summary>Gets the daemon per-session token file name.</summary>
+    public const string DaemonTokenFileName = "token";
+
+    /// <summary>Gets the test-only daemon endpoint suffix environment variable.</summary>
+    public const string DaemonEndpointSuffixEnvironmentVariable = "CORTEX_DAEMON_ENDPOINT_SUFFIX";
+
+    /// <summary>Gets the bounded connect timeout when probing the local daemon pipe.</summary>
+    public static readonly TimeSpan DaemonConnectTimeout = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Gets the bounded opening-handshake timeout on the daemon pipe.</summary>
+    public static readonly TimeSpan DaemonHandshakeTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>Gets the best-effort write timeout when sending JSON-RPC cancellation notices.</summary>
+    public static readonly TimeSpan DaemonCancelGraceTimeout = TimeSpan.FromMilliseconds(250);
+
     /// <summary>Gets the unlimited Task Scheduler execution-time contract.</summary>
     public const string ScheduledTaskExecutionTimeLimit = "PT0S";
 

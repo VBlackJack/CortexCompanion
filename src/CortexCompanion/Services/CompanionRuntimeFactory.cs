@@ -162,7 +162,11 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             cliValidation.AbsolutePath)
         {
             Search = new SearchViewModel(SupportsSearch(handshake) && cliValidation.AbsolutePath is not null
-                ? new SearchClient(_processRunner, cliValidation.AbsolutePath, settings.EffectiveCliTimeout)
+                ? new SearchClient(
+                    _processRunner,
+                    cliValidation.AbsolutePath,
+                    settings.EffectiveCliTimeout,
+                    new CortexDaemonClient(handshake.DetectedVersion))
                 : null),
         };
     }

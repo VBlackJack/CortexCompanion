@@ -8,8 +8,12 @@ using CortexCompanion.Models;
 
 namespace CortexCompanion.Services;
 
-/// <summary>Reads the versioned search surface through the bounded process runner.</summary>
-public sealed class SearchClient(IProcessRunner runner, string cliPath, TimeSpan timeout)
+/// <summary>Reads the versioned search surface through the shared daemon pipe or bounded process runner.</summary>
+public sealed class SearchClient(
+    IProcessRunner runner,
+    string cliPath,
+    TimeSpan timeout,
+    ICortexDaemonClient? daemonClient = null)
 {
     /// <summary>Bounds desktop queries and transport allocation.</summary>
     public const int QueryLimit = 2000;
@@ -22,6 +26,20 @@ public sealed class SearchClient(IProcessRunner runner, string cliPath, TimeSpan
         if (string.IsNullOrWhiteSpace(query) || query.Length > QueryLimit)
         {
             throw new ArgumentException("Invalid query length.", nameof(query));
+        }
+
+        if (daemonClient is not null)
+        {
+            SearchResponse? daemonResponse = await daemonClient.TrySearchAsync(
+                query,
+                section,
+                sourceKind,
+                timeout,
+                cancellationToken);
+            if (daemonResponse is not null)
+            {
+                return daemonResponse;
+            }
         }
 
         List<string> arguments = ["search", query, "--json"];
@@ -48,11 +66,17 @@ public sealed class SearchClient(IProcessRunner runner, string cliPath, TimeSpan
         }
 
         SearchResponse? response = JsonSerializer.Deserialize<SearchResponse>(result.StandardOutput);
+        return ValidateResponse(response);
+    }
+
+    internal static SearchResponse ValidateResponse(SearchResponse? response)
+    {
         if (response is null || response.ContractVersion != 1 || response.Operation != "search" ||
             response.Status != "succeeded" || response.Results is null || response.Results.Count > 10 ||
             response.Mode is not ("vector-only" or "hybrid" or "hybrid+rerank") ||
-            response.Results.Any(hit => hit is null || hit.Title is null || hit.Excerpt is null ||
-                hit.Path is null || hit.UpdatedAt is null || hit.SourceKind is null))
+            response.Results.Any(hit => hit is null || hit.Id is null || hit.Title is null ||
+                hit.Excerpt is null || hit.Path is null || hit.Section is null ||
+                hit.UpdatedAt is null || hit.SourceKind is null))
         {
             throw new InvalidDataException("Unsupported search contract.");
         }
