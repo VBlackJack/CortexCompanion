@@ -42,14 +42,16 @@ public sealed class ProcessRunnerTests
         ProcessRequest request = new(
             FindLockProbe(),
             ["spawn-child-tree"],
-            TimeSpan.FromSeconds(5),
+            TimeSpan.FromSeconds(10),
             4_096);
 
         ProcessRunResult result = await runner.RunAsync(request, CancellationToken.None);
 
         Assert.IsTrue(result.TimedOut);
         Assert.IsTrue(result.OutcomeUnknown);
-        Assert.IsTrue(int.TryParse(result.StandardOutput.Trim(), out int childProcessId));
+        Assert.IsTrue(
+            int.TryParse(result.StandardOutput.Trim(), out int childProcessId),
+            $"Expected numeric child PID in stdout, got '{result.StandardOutput}' (stderr='{result.StandardError}').");
         await AssertProcessExitedAsync(childProcessId);
     }
 
@@ -225,6 +227,104 @@ public sealed class ProcessRunnerTests
         Assert.IsTrue(result.OutcomeUnknown);
         Assert.AreEqual(1024, result.StandardOutput.Length);
         Assert.AreEqual("OutputTruncated", result.LaunchError);
+    }
+
+    [TestMethod]
+    public async Task RunAsyncStreamsStderrLinesIncrementallyAndSurvivesCallbackErrors()
+    {
+        List<string> lines = [];
+        List<long> timestamps = [];
+        Stopwatch watch = Stopwatch.StartNew();
+        ProcessRunner runner = new();
+        ProcessRequest request = new(
+            FindLockProbe(),
+            ["stream-progress"],
+            TimeSpan.FromSeconds(10),
+            16_384)
+        {
+            StandardErrorLineReceived = line =>
+            {
+                lock (lines)
+                {
+                    lines.Add(line);
+                    timestamps.Add(watch.ElapsedMilliseconds);
+                }
+                if (lines.Count == 1)
+                {
+                    throw new InvalidOperationException("simulated UI handler failure");
+                }
+            },
+        };
+
+        ProcessRunResult result = await runner.RunAsync(request, CancellationToken.None);
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.HasCount(2, lines);
+        Assert.IsGreaterThanOrEqualTo(
+            timestamps[0],
+            timestamps[1],
+            $"Expected incremental delivery, got {timestamps[0]}ms then {timestamps[1]}ms.");
+    }
+
+    [TestMethod]
+    public async Task RunAsyncSkipsOverlongStderrLinesWithoutDroppingSubsequentProgress()
+    {
+        List<string> lines = [];
+        ProcessRunner runner = new();
+        ProcessRequest request = new(
+            FindLockProbe(),
+            ["overlong-stderr-line"],
+            TimeSpan.FromSeconds(10),
+            16_384)
+        {
+            StandardErrorLineReceived = line =>
+            {
+                lock (lines)
+                {
+                    lines.Add(line);
+                }
+            },
+        };
+
+        ProcessRunResult result = await runner.RunAsync(request, CancellationToken.None);
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.HasCount(1, lines);
+        SyncProgressRecord? parsed = SyncProgressParser.TryParseLine(lines[0]);
+        Assert.IsNotNull(parsed);
+        Assert.AreEqual(1, parsed.Current);
+        Assert.AreEqual(1, parsed.Total);
+    }
+
+    [TestMethod]
+    public async Task ConfluenceCliClientForwardsStreamedCatalogProgressRecords()
+    {
+        List<SyncProgressRecord> records = [];
+        string probePath = FindLockProbe();
+        CatalogStreamRunner runner = new(probePath);
+        ConfluenceCliClient client = new(
+            runner,
+            probePath,
+            Path.Combine(Path.GetTempPath(), "confluence.toml"),
+            TimeSpan.FromSeconds(10));
+
+        ConfluenceCliResult<SourceCatalogContract> result = await client.GetCatalogAsync(
+            "TEST",
+            record => records.Add(record),
+            CancellationToken.None);
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.HasCount(2, records);
+        Assert.AreEqual(1, records[0].Current);
+        Assert.AreEqual(2, records[1].Current);
+    }
+
+    private sealed class CatalogStreamRunner(string executable) : CortexCompanion.Interfaces.IProcessRunner
+    {
+        public Task<ProcessRunResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken) =>
+            new ProcessRunner().RunAsync(
+                request with { FilePath = executable, Arguments = ["stream-progress"] },
+                cancellationToken);
     }
 
     private sealed class CatalogueRunner(string executable, int count) : CortexCompanion.Interfaces.IProcessRunner

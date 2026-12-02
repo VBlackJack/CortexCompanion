@@ -104,6 +104,30 @@ internal static class Program
             return 0;
         }
 
+        if (arguments is ["stream-progress"])
+        {
+            Console.Error.WriteLine(
+                "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":1,\"total\":2}");
+            await Console.Error.FlushAsync();
+            await Task.Delay(TimeSpan.FromMilliseconds(150));
+            Console.Error.WriteLine(
+                "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":2,\"total\":2}");
+            await Console.Error.FlushAsync();
+            Console.Out.WriteLine("{\"contract_version\":1,\"space_key\":\"TEST\",\"pages\":[]}");
+            await Console.Out.FlushAsync();
+            return 0;
+        }
+
+        if (arguments is ["overlong-stderr-line"])
+        {
+            string oversized = new('a', AppConstants.MaxProgressLineCharacters + 512);
+            Console.Error.WriteLine(oversized);
+            Console.Error.WriteLine(
+                "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":1,\"total\":1}");
+            await Console.Error.FlushAsync();
+            return 0;
+        }
+
         if (arguments is ["confluence", "--config", _, "sync"])
         {
             return await RunSyncProbeAsync();
