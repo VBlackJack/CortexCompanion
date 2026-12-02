@@ -73,7 +73,7 @@ def _build_env(root: Path) -> dict[str, str]:
 def _start_daemon_thread(
     env: dict[str, str],
     cancel_seen: threading.Event,
-) -> tuple[DaemonRuntime, threading.Thread]:
+) -> tuple[DaemonRuntime, threading.Thread, list[int | str]]:
     paths = DaemonPaths.from_environ(env)
     token = write_token(paths)
     runtime = DaemonRuntime(
@@ -129,7 +129,7 @@ def _start_daemon_thread(
     DaemonRuntime._prepare = _no_prepare  # type: ignore[method-assign]
 
     started = threading.Event()
-    result_holder: list[int] = []
+    result_holder: list[int | str] = []
 
     def runner() -> None:
         async def run_loop() -> int:
@@ -137,12 +137,16 @@ def _start_daemon_thread(
             started.set()
             return await task
 
-        result_holder.append(asyncio.run(run_loop()))
+        try:
+            result_holder.append(asyncio.run(run_loop()))
+        except Exception as exc:  # noqa: BLE001 -- surfaced by main diagnostic.
+            result_holder.append(f"EXC:{type(exc).__name__}:{exc}")
+            started.set()
 
     thread = threading.Thread(target=runner, daemon=True)
     thread.start()
     started.wait(timeout=10.0)
-    return runtime, thread
+    return runtime, thread, result_holder
 
 
 def main() -> int:
@@ -180,10 +184,11 @@ def main() -> int:
         print("PASS daemon environment_fingerprint parity")
 
         cancel_seen = threading.Event()
-        runtime, thread = _start_daemon_thread(env, cancel_seen)
+        runtime, thread, result_holder = _start_daemon_thread(env, cancel_seen)
         try:
             # 2. Wait for C# daemon-status handshake to succeed.
             status_payload: dict[str, Any] | None = None
+            last_diag = ""
             deadline = time.monotonic() + 15.0
             while time.monotonic() < deadline:
                 status_proc = subprocess.run(
@@ -198,9 +203,15 @@ def main() -> int:
                 if status_proc.returncode == 0 and status_proc.stdout.strip():
                     status_payload = json.loads(status_proc.stdout)
                     break
+                last_diag = (
+                    f"rc={status_proc.returncode} err={status_proc.stderr.strip()} "
+                    f"thread_alive={thread.is_alive()} daemon_res={result_holder}"
+                )
                 time.sleep(0.05)
             if status_payload is None:
-                return _fail("C# client could not connect to Python daemon status pipe")
+                return _fail(
+                    f"C# client could not connect to Python daemon status pipe ({last_diag})"
+                )
             assert status_payload["Protocol"] == PROTOCOL_VERSION
             assert status_payload["EnvironmentFingerprint"] == runtime.environment
             assert status_payload["Pid"] == os.getpid()

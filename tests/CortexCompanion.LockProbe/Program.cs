@@ -151,10 +151,18 @@ internal static class Program
 
         if (arguments is ["daemon-status"])
         {
-            DaemonStatusSnapshot? status = await new CortexDaemonClient()
+            CortexDaemonClient client = new();
+            DaemonStatusSnapshot? status = await client
                 .TryGetStatusAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
             if (status is null)
             {
+                DaemonOpeningProbeResult diagnostic = await client.ProbeOpeningAsync(
+                    "status",
+                    null,
+                    TimeSpan.FromSeconds(5),
+                    CancellationToken.None);
+                await Console.Error.WriteLineAsync(
+                    $"daemon-status failed: {JsonSerializer.Serialize(diagnostic)}");
                 return ContractRefusedExitCode;
             }
 
