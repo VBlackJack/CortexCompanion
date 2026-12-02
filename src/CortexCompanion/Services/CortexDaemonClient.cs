@@ -73,14 +73,31 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
     }
 
     /// <inheritdoc />
-    public async Task<SearchResponse?> TrySearchAsync(
+    public Task<SearchResponse?> TrySearchAsync(
         string query,
         string section,
         string sourceKind,
         TimeSpan timeout,
+        CancellationToken cancellationToken = default) =>
+        TrySearchAsync(
+            query,
+            section,
+            sourceKind,
+            SearchClient.RetrievalModeAuto,
+            timeout,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<SearchResponse?> TrySearchAsync(
+        string query,
+        string section,
+        string sourceKind,
+        string retrievalMode,
+        TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
+        SearchClient.ValidateRetrievalMode(retrievalMode);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -119,7 +136,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             return null;
         }
 
-        byte[] requestBytes = SerializeSearchRequest(query, section, sourceKind);
+        byte[] requestBytes = SerializeSearchRequest(query, section, sourceKind, retrievalMode);
         try
         {
             await pipe.WriteAsync(requestBytes, cancellationToken);
@@ -756,7 +773,11 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         return true;
     }
 
-    private static byte[] SerializeSearchRequest(string query, string section, string sourceKind)
+    internal static byte[] SerializeSearchRequest(
+        string query,
+        string section,
+        string sourceKind,
+        string retrievalMode)
     {
         Dictionary<string, object?> parameters = new(StringComparer.Ordinal)
         {
@@ -770,6 +791,11 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         if (!string.IsNullOrEmpty(sourceKind))
         {
             parameters["source_kind"] = sourceKind;
+        }
+
+        if (!string.IsNullOrEmpty(retrievalMode))
+        {
+            parameters["retrieval_mode"] = retrievalMode;
         }
 
         Dictionary<string, object?> request = new(StringComparer.Ordinal)

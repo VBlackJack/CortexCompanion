@@ -37,6 +37,17 @@ public interface ICortexDaemonClient
         TimeSpan timeout,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Attempts one bounded search with an explicit retrieval mode over the local daemon pipe.
+    /// </summary>
+    Task<SearchResponse?> TrySearchAsync(
+        string query,
+        string section,
+        string sourceKind,
+        string retrievalMode,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Queries the running daemon status over the opening handshake, or returns <c>null</c>.</summary>
     Task<DaemonStatusSnapshot?> TryGetStatusAsync(
         TimeSpan timeout,

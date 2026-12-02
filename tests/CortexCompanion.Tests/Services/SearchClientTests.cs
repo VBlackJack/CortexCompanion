@@ -20,14 +20,22 @@ public sealed class SearchClientTests
     {
         string payload = System.Text.Json.JsonSerializer.Serialize(new SearchResponse(1, "search", "succeeded", "hybrid", false, []));
         SearchViewModel viewModel = new(new SearchClient(new StubProcessRunner(ProcessRunResult.Completed(0, payload, string.Empty)), "cortex.exe", TimeSpan.FromSeconds(30)))
-        { Query = "backup", Section = "filtered", Source = SearchViewModel.Choices[1] };
+        {
+            Query = "backup",
+            Section = "filtered",
+            Source = SearchViewModel.Choices[1],
+            SelectedRetrievalMode = SearchViewModel.RetrievalModes[2],
+        };
         Assert.IsFalse(viewModel.HasNoResults);
         await ((AsyncRelayCommand)viewModel.SearchCommand).ExecuteAsync(null);
         Assert.IsTrue(viewModel.HasNoResults);
+        Assert.IsFalse(string.IsNullOrEmpty(viewModel.SearchSummary));
         await ((AsyncRelayCommand)viewModel.ClearFiltersCommand).ExecuteAsync(null);
         Assert.AreEqual("backup", viewModel.Query);
         Assert.AreEqual(string.Empty, viewModel.Section);
         Assert.AreEqual(SearchViewModel.Choices[0], viewModel.Source);
+        Assert.AreEqual(SearchViewModel.RetrievalModes[0], viewModel.SelectedRetrievalMode);
+        Assert.AreEqual(string.Empty, viewModel.SearchSummary);
         Assert.IsFalse(viewModel.HasNoResults);
     }
 
@@ -53,6 +61,7 @@ public sealed class SearchClientTests
     [DataRow("query")]
     [DataRow("section")]
     [DataRow("source")]
+    [DataRow("retrievalMode")]
     public async Task EditedCriteriaDiscardLateResultsAndKeepExecutedCriteria(string field)
     {
         DelayedRunner runner = new();
@@ -61,9 +70,11 @@ public sealed class SearchClientTests
         if (field == "query") { viewModel.Query = "changed"; }
         if (field == "section") { viewModel.Section = "changed"; }
         if (field == "source") { viewModel.Source = SearchViewModel.Choices[1]; }
+        if (field == "retrievalMode") { viewModel.SelectedRetrievalMode = SearchViewModel.RetrievalModes[2]; }
         runner.Completion.SetResult(ProcessRunResult.Completed(0, Valid, ""));
         await search;
         Assert.IsEmpty(viewModel.Results);
+        Assert.AreEqual(string.Empty, viewModel.SearchSummary);
         Assert.AreEqual(UiStrings.SearchCriteriaChanged, viewModel.Status);
         Assert.Contains("original", viewModel.ExecutedCriteria, StringComparison.Ordinal);
         Assert.IsTrue(viewModel.SearchCommand.CanExecute(null));
@@ -194,4 +205,45 @@ public sealed class SearchClientTests
     [DataRow("https://user:secret@example.org/a")]
     [DataRow("\\\\server\\share\\a.md")]
     public void UnsafeOpeningTargetsAreRejected(string target) => Assert.IsFalse(SearchViewModel.IsSafeTarget(target));
+
+    [TestMethod]
+    [DataRow("vector-only", nameof(UiStrings.SearchModeVector))]
+    [DataRow("hybrid", nameof(UiStrings.SearchModeHybrid))]
+    [DataRow("hybrid+rerank", nameof(UiStrings.SearchModeRerank))]
+    public async Task RetrievalModePassesFlagToCliAndPopulatesLocalizedSummary(string responseMode, string expectedResourceKey)
+    {
+        string payload = Valid.Replace("\"mode\":\"hybrid\"", $"\"mode\":\"{responseMode}\"", StringComparison.Ordinal);
+        StubProcessRunner runner = new(ProcessRunResult.Completed(0, payload, ""));
+        SearchClient client = new(runner, "cortex.exe", TimeSpan.FromSeconds(30));
+        SearchViewModel viewModel = new(client)
+        {
+            Query = "backup",
+            SelectedRetrievalMode = SearchViewModel.RetrievalModes[2],
+        };
+
+        await ((AsyncRelayCommand)viewModel.SearchCommand).ExecuteAsync(null);
+
+        Assert.IsNotNull(runner.LastRequest);
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), "--retrieval-mode");
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), SearchClient.RetrievalModeHybrid);
+        string expectedModeLabel = expectedResourceKey switch
+        {
+            nameof(UiStrings.SearchModeVector) => UiStrings.SearchModeVector,
+            nameof(UiStrings.SearchModeHybrid) => UiStrings.SearchModeHybrid,
+            _ => UiStrings.SearchModeRerank,
+        };
+        Assert.Contains(expectedModeLabel, viewModel.SearchSummary, StringComparison.Ordinal);
+        Assert.Contains("ms)", viewModel.SearchSummary, StringComparison.Ordinal);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.SearchAsync("query", "", "", "invalid", CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.SearchAsync("query", "", "", " ", CancellationToken.None));
+
+        // Error/failure must clear any previous SearchSummary cleanly.
+        StubProcessRunner failingRunner = new(ProcessRunResult.Completed(1, "", "failed"));
+        SearchViewModel resetVm = new(new SearchClient(failingRunner, "cortex.exe", TimeSpan.FromSeconds(30))) { Query = "test" };
+        await ((AsyncRelayCommand)resetVm.SearchCommand).ExecuteAsync(null);
+        Assert.AreEqual(string.Empty, resetVm.SearchSummary);
+    }
 }

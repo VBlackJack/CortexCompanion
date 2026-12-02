@@ -15,18 +15,45 @@ public sealed class SearchClient(
     TimeSpan timeout,
     ICortexDaemonClient? daemonClient = null)
 {
+    /// <summary>Defers retrieval mode selection to the configured Cortex default.</summary>
+    public const string RetrievalModeAuto = "";
+
+    /// <summary>Uses pure semantic vector search.</summary>
+    public const string RetrievalModeVector = "vector";
+
+    /// <summary>Uses hybrid semantic and lexical search with RRF.</summary>
+    public const string RetrievalModeHybrid = "hybrid";
+
+    /// <summary>Uses hybrid search followed by cross-encoder reranking.</summary>
+    public const string RetrievalModeRerank = "rerank";
+
     /// <summary>Bounds desktop queries and transport allocation.</summary>
     public const int QueryLimit = 2000;
     private const int OutputLimit = 100_000;
 
+    internal static void ValidateRetrievalMode(string retrievalMode)
+    {
+        if (retrievalMode is not (RetrievalModeAuto or RetrievalModeVector or RetrievalModeHybrid or RetrievalModeRerank))
+        {
+            throw new ArgumentException("Unsupported retrieval mode.", nameof(retrievalMode));
+        }
+    }
+
     /// <summary>Returns validated results or throws instead of presenting failure as no matches.</summary>
+    public Task<SearchResponse> SearchAsync(string query, string section, string sourceKind,
+        CancellationToken cancellationToken) =>
+        SearchAsync(query, section, sourceKind, RetrievalModeAuto, cancellationToken);
+
+    /// <summary>Returns validated results using the requested retrieval mode or throws on failure.</summary>
     public async Task<SearchResponse> SearchAsync(string query, string section, string sourceKind,
-        CancellationToken cancellationToken)
+        string retrievalMode, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query) || query.Length > QueryLimit)
         {
             throw new ArgumentException("Invalid query length.", nameof(query));
         }
+
+        ValidateRetrievalMode(retrievalMode);
 
         if (daemonClient is not null)
         {
@@ -34,6 +61,7 @@ public sealed class SearchClient(
                 query,
                 section,
                 sourceKind,
+                retrievalMode,
                 timeout,
                 cancellationToken);
             if (daemonResponse is not null)
@@ -51,6 +79,11 @@ public sealed class SearchClient(
         if (!string.IsNullOrEmpty(sourceKind))
         {
             arguments.AddRange(["--source-kind", sourceKind]);
+        }
+
+        if (!string.IsNullOrEmpty(retrievalMode))
+        {
+            arguments.AddRange(["--retrieval-mode", retrievalMode]);
         }
 
         ProcessRunResult result = await runner.RunAsync(

@@ -108,15 +108,62 @@ public sealed class CortexDaemonClientTests
         Assert.IsNull(errorRunner.LastRequest);
     }
 
+    [TestMethod]
+    public async Task SearchRequestSerializationIncludesAndValidatesRetrievalMode()
+    {
+        byte[] withMode = CortexDaemonClient.SerializeSearchRequest("q", "ops", "note", SearchClient.RetrievalModeHybrid);
+        using System.Text.Json.JsonDocument docWithMode =
+            System.Text.Json.JsonDocument.Parse(withMode.AsMemory(0, withMode.Length - 1));
+        System.Text.Json.JsonElement paramsWithMode = docWithMode.RootElement.GetProperty("params");
+        Assert.AreEqual("hybrid", paramsWithMode.GetProperty("retrieval_mode").GetString());
+
+        byte[] withoutMode = CortexDaemonClient.SerializeSearchRequest("q", string.Empty, string.Empty, string.Empty);
+        using System.Text.Json.JsonDocument docWithoutMode =
+            System.Text.Json.JsonDocument.Parse(withoutMode.AsMemory(0, withoutMode.Length - 1));
+        System.Text.Json.JsonElement paramsWithoutMode = docWithoutMode.RootElement.GetProperty("params");
+        Assert.IsFalse(paramsWithoutMode.TryGetProperty("retrieval_mode", out System.Text.Json.JsonElement _));
+
+        StubDaemonClient capturingDaemon = new(_ => Task.FromResult<SearchResponse?>(null));
+        SearchClient searchClient = new(
+            new StubProcessRunner(ProcessRunResult.Completed(0, "{\"contract_version\":1,\"operation\":\"search\",\"status\":\"succeeded\",\"mode\":\"hybrid\",\"degraded\":false,\"results\":[]}", string.Empty)),
+            "cortex.exe",
+            TimeSpan.FromSeconds(5),
+            capturingDaemon);
+
+        await searchClient.SearchAsync("q", string.Empty, string.Empty, SearchClient.RetrievalModeHybrid, CancellationToken.None);
+        Assert.AreEqual(SearchClient.RetrievalModeHybrid, capturingDaemon.LastRetrievalMode);
+
+        CortexDaemonClient realClient = new();
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => realClient.TrySearchAsync("q", string.Empty, string.Empty, "invalid", TimeSpan.FromSeconds(5), CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => realClient.TrySearchAsync("q", string.Empty, string.Empty, " ", TimeSpan.FromSeconds(5), CancellationToken.None));
+    }
+
     private sealed class StubDaemonClient(Func<CancellationToken, Task<SearchResponse?>> search)
         : ICortexDaemonClient
     {
+        public string? LastRetrievalMode { get; private set; }
+
         public Task<SearchResponse?> TrySearchAsync(
             string query,
             string section,
             string sourceKind,
             TimeSpan timeout,
-            CancellationToken cancellationToken = default) => search(cancellationToken);
+            CancellationToken cancellationToken = default) =>
+            TrySearchAsync(query, section, sourceKind, SearchClient.RetrievalModeAuto, timeout, cancellationToken);
+
+        public Task<SearchResponse?> TrySearchAsync(
+            string query,
+            string section,
+            string sourceKind,
+            string retrievalMode,
+            TimeSpan timeout,
+            CancellationToken cancellationToken = default)
+        {
+            LastRetrievalMode = retrievalMode;
+            return search(cancellationToken);
+        }
 
         public Task<DaemonStatusSnapshot?> TryGetStatusAsync(
             TimeSpan timeout,

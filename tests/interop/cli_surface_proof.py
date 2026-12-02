@@ -64,6 +64,16 @@ _EXPECTED: dict[str, Expectation] = {
         "search",
         {"query": FromInput("query"), "section": None, "source_kind": None, "json": True},
     ),
+    "search.retrieval_mode": Expectation(
+        "search",
+        {
+            "query": FromInput("query"),
+            "section": FromInput("section"),
+            "source_kind": FromInput("source_kind"),
+            "retrieval_mode": FromInput("retrieval_mode"),
+            "json": True,
+        },
+    ),
     "config.get": Expectation("config", {"operation": "get", "json": True}),
     "config.set.expected_hash": Expectation(
         "config",
