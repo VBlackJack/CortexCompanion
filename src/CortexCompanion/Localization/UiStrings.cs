@@ -123,6 +123,10 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("PagesAddSpaceInferredKey"));
     private static readonly CompositeFormat PagesSpaceNotAllowlistedFormat =
         CompositeFormat.Parse(GetString("PagesSpaceNotAllowlisted"));
+    private static readonly CompositeFormat SourcesTreeLoadingProgressFormat =
+        CompositeFormat.Parse(GetString("SourcesTreeLoadingProgress"));
+    private static readonly CompositeFormat SourcesTreeTimedOutFormat =
+        CompositeFormat.Parse(GetString("SourcesTreeTimedOut"));
     private static readonly CompositeFormat SourcesTreeTimedOutProgressFormat =
         CompositeFormat.Parse(GetString("SourcesTreeTimedOutProgress"));
     private static readonly CompositeFormat PagesCliTimedOutFormat =
@@ -264,6 +268,14 @@ public static partial class UiStrings
     /// <summary>Formats the measured root and descendant count.</summary>
     public static string FormatScopeRoot(string title, int descendantCount) =>
         string.Format(CultureInfo.CurrentCulture, ScopeRootDetailsFormat, title, descendantCount);
+    /// <summary>Formats live page tree progress while reading a remote space.</summary>
+    public static string FormatSourcesTreeLoadingProgress(int current, int total) =>
+        string.Format(CultureInfo.CurrentCulture, SourcesTreeLoadingProgressFormat, current, total);
+
+    /// <summary>Formats the remote page tree timeout notice in minutes.</summary>
+    public static string FormatSourcesTreeTimedOut(int timeoutMinutes) =>
+        string.Format(CultureInfo.CurrentCulture, SourcesTreeTimedOutFormat, timeoutMinutes);
+
     /// <summary>Formats how far a page tree read got before it ran out of time.</summary>
     public static string FormatSourcesTreeTimedOutProgress(int read, int expected) =>
         string.Format(CultureInfo.CurrentCulture, SourcesTreeTimedOutProgressFormat, read, expected);

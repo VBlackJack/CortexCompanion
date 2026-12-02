@@ -112,6 +112,9 @@ public static class AppConstants
     /// <summary>Gets the maximum retained characters for each process output stream.</summary>
     public const int MaxProcessOutputCharacters = 16_384;
 
+    /// <summary>Bounds a single streamed stderr progress line so an unterminated stream stays bounded.</summary>
+    public const int MaxProgressLineCharacters = 4_096;
+
     /// <summary>Bounds complete source JSON, including 10,000 titles and ancestor chains.</summary>
     public const int MaxSourceOutputCharacters = 32 * 1024 * 1024;
 

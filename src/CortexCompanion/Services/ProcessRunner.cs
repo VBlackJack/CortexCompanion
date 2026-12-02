@@ -93,7 +93,8 @@ public sealed class ProcessRunner : IProcessRunner
         Task<BoundedOutput> standardErrorTask = ReadBoundedAsync(
             standardErrorReader,
             request.MaxOutputCharacters,
-            outputReadSource.Token);
+            outputReadSource.Token,
+            request.StandardErrorLineReceived);
 
         using CancellationTokenSource timeoutSource = new(request.Timeout);
         using CancellationTokenSource linkedSource = CancellationTokenSource.CreateLinkedTokenSource(
@@ -180,11 +181,14 @@ public sealed class ProcessRunner : IProcessRunner
     private static async Task<BoundedOutput> ReadBoundedAsync(
         StreamReader reader,
         int maximumCharacters,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<string>? lineCallback = null)
     {
         const int BufferLength = 1_024;
         char[] buffer = new char[BufferLength];
         StringBuilder retained = new(Math.Min(maximumCharacters, BufferLength));
+        StringBuilder? lineBuffer = lineCallback is not null ? new(256) : null;
+        bool lineOverflowed = false;
         bool truncated = false;
 
         while (true)
@@ -192,7 +196,55 @@ public sealed class ProcessRunner : IProcessRunner
             int charactersRead = await reader.ReadAsync(buffer.AsMemory(), cancellationToken);
             if (charactersRead == 0)
             {
+                if (lineCallback is not null && lineBuffer is not null && !lineOverflowed && lineBuffer.Length > 0)
+                {
+                    if (lineBuffer[^1] == '\r')
+                    {
+                        lineBuffer.Length -= 1;
+                    }
+
+                    if (lineBuffer.Length > 0)
+                    {
+                        InvokeLineCallback(lineCallback, lineBuffer.ToString());
+                    }
+                }
+
                 return new BoundedOutput(retained.ToString(), truncated);
+            }
+
+            if (lineCallback is not null && lineBuffer is not null)
+            {
+                for (int index = 0; index < charactersRead; index++)
+                {
+                    char character = buffer[index];
+                    if (character == '\n')
+                    {
+                        if (!lineOverflowed)
+                        {
+                            if (lineBuffer.Length > 0 && lineBuffer[^1] == '\r')
+                            {
+                                lineBuffer.Length -= 1;
+                            }
+
+                            InvokeLineCallback(lineCallback, lineBuffer.ToString());
+                        }
+
+                        lineBuffer.Clear();
+                        lineOverflowed = false;
+                    }
+                    else if (!lineOverflowed)
+                    {
+                        if (lineBuffer.Length < AppConstants.MaxProgressLineCharacters)
+                        {
+                            lineBuffer.Append(character);
+                        }
+                        else
+                        {
+                            lineOverflowed = true;
+                            lineBuffer.Clear();
+                        }
+                    }
+                }
             }
 
             int remaining = maximumCharacters - retained.Length;
@@ -201,6 +253,18 @@ public sealed class ProcessRunner : IProcessRunner
             {
                 retained.Append(buffer, 0, Math.Min(remaining, charactersRead));
             }
+        }
+    }
+
+    private static void InvokeLineCallback(Action<string> lineCallback, string line)
+    {
+        try
+        {
+            lineCallback(line);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            FileLogger.Warn($"Cortex CLI stderr line callback failed: {exception.GetType().Name}");
         }
     }
 

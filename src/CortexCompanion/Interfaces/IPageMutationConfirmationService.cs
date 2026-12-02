@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using CortexCompanion.Models;
+using CortexCompanion.Services;
 
 namespace CortexCompanion.Interfaces;
 
@@ -14,6 +15,14 @@ public interface IPageMutationConfirmationService
     /// <summary>Provides an optional remote catalogue loader without changing legacy confirmations.</summary>
     SourceSelectionEdit? EditSelectionWithCatalog(ConfluenceSpaceConfiguration space, IReadOnlyList<ConfiguredPageContract> pages,
         Func<CancellationToken, Task<ConfluenceCliResult<SourceCatalogContract>>> loadCatalog, SourceSelectionEdit? draft = null) => EditSelection(space, pages);
+
+    /// <summary>Provides an optional remote catalogue loader with live progress callbacks.</summary>
+    SourceSelectionEdit? EditSelectionWithCatalog(
+        ConfluenceSpaceConfiguration space,
+        IReadOnlyList<ConfiguredPageContract> pages,
+        Func<CancellationToken, Action<SyncProgressRecord>?, Task<ConfluenceCliResult<SourceCatalogContract>>> loadCatalog,
+        SourceSelectionEdit? draft = null) =>
+        EditSelectionWithCatalog(space, pages, token => loadCatalog(token, null), draft);
 
     /// <summary>Confirms the measured effective document difference.</summary>
     bool ConfirmSelectionReview(SourceChangeReview review) => ConfirmSelection(review.Before, review.After);

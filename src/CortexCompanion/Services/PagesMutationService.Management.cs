@@ -66,14 +66,20 @@ public sealed partial class PagesMutationService
         SelectionDraft? retained = _selectionDraft is { } saved && saved.SpaceKey == spaceKey && saved.Hash == snapshot.ContentHash ? saved : null;
         _selectionDraft = retained;
         SourceCatalogContract? catalog = retained?.Catalog;
-        async Task<ConfluenceCliResult<SourceCatalogContract>> LoadCatalog(CancellationToken token)
+        async Task<ConfluenceCliResult<SourceCatalogContract>> LoadCatalog(
+            CancellationToken token,
+            Action<SyncProgressRecord>? onProgress = null)
         {
             using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, token);
-            ConfluenceCliResult<SourceCatalogContract> result = await _cliClient.GetCatalogAsync(spaceKey, linked.Token);
+            ConfluenceCliResult<SourceCatalogContract> result = await _cliClient.GetCatalogAsync(spaceKey, onProgress, linked.Token);
             if (result.IsSuccess && result.Value?.SpaceKey == spaceKey) { catalog = result.Value; }
             return result;
         }
-        SourceSelectionEdit? edit = _confirmations.EditSelectionWithCatalog(before, pages, LoadCatalog, retained?.Edit);
+        SourceSelectionEdit? edit = _confirmations.EditSelectionWithCatalog(
+            before,
+            pages,
+            (token, onProgress) => LoadCatalog(token, onProgress),
+            retained?.Edit);
         if (edit is null)
         {
             _selectionDraft = null;

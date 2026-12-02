@@ -12,6 +12,9 @@ public sealed record ProcessRequest(
     TimeSpan Timeout,
     int MaxOutputCharacters)
 {
+    /// <summary>Optional callback invoked for each complete bounded stderr line while the process runs.</summary>
+    public Action<string>? StandardErrorLineReceived { get; init; }
+
     /// <summary>Returns only non-sensitive invocation shape metadata for diagnostics.</summary>
     public override string ToString() =>
         $"{nameof(ProcessRequest)} {{ ArgumentsCount = {Arguments.Count}, " +

@@ -37,10 +37,30 @@ public sealed class ConfluenceCliClient : IConfluenceCliClient
 
     /// <inheritdoc />
     public Task<ConfluenceCliResult<SourceCatalogContract>> GetCatalogAsync(string spaceKey, CancellationToken cancellationToken) =>
-        RunAsync<SourceCatalogContract>(
+        GetCatalogAsync(spaceKey, onProgress: null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ConfluenceCliResult<SourceCatalogContract>> GetCatalogAsync(
+        string spaceKey,
+        Action<SyncProgressRecord>? onProgress,
+        CancellationToken cancellationToken)
+    {
+        Action<string>? lineCallback = onProgress is null
+            ? null
+            : line =>
+            {
+                SyncProgressRecord? record = SyncProgressParser.TryParseLine(line);
+                if (record is not null)
+                {
+                    onProgress(record);
+                }
+            };
+        return RunAsync<SourceCatalogContract>(
             ["confluence", "--config", _configPath, "catalog", spaceKey, "--json"],
             cancellationToken,
-            _timeout > AppConstants.MinimumCatalogTimeout ? _timeout : AppConstants.MinimumCatalogTimeout);
+            _timeout > AppConstants.MinimumCatalogTimeout ? _timeout : AppConstants.MinimumCatalogTimeout,
+            lineCallback);
+    }
 
     /// <inheritdoc />
     public Task<ConfluenceCliResult<SourceStatusContract>> GetSourceStatusAsync(CancellationToken cancellationToken) =>
@@ -90,7 +110,8 @@ public sealed class ConfluenceCliClient : IConfluenceCliClient
     private async Task<ConfluenceCliResult<T>> RunAsync<T>(
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken,
-        TimeSpan? timeout = null)
+        TimeSpan? timeout = null,
+        Action<string>? standardErrorLineReceived = null)
         where T : class
     {
         ProcessRunResult processResult = await _processRunner.RunAsync(
@@ -99,7 +120,10 @@ public sealed class ConfluenceCliClient : IConfluenceCliClient
                 arguments,
                 timeout ?? _timeout,
                 typeof(T) == typeof(SourceCatalogContract) || typeof(T) == typeof(PagesContract)
-                    ? AppConstants.MaxSourceOutputCharacters : AppConstants.MaxProcessOutputCharacters),
+                    ? AppConstants.MaxSourceOutputCharacters : AppConstants.MaxProcessOutputCharacters)
+            {
+                StandardErrorLineReceived = standardErrorLineReceived,
+            },
             cancellationToken);
         if (processResult.OutputTruncated)
         { return new(CortexExitCode.Error, null, UiStrings.SourcesResponseTooLarge, false, null); }

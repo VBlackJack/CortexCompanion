@@ -17,7 +17,7 @@ namespace CortexCompanion.Views;
 public partial class SourceSelectionDialog : Window
 {
     private IReadOnlyList<SourceTreeNode> _roots;
-    private readonly Func<CancellationToken, Task<ConfluenceCliResult<SourceCatalogContract>>>? _loadCatalog;
+    private readonly Func<CancellationToken, Action<SyncProgressRecord>?, Task<ConfluenceCliResult<SourceCatalogContract>>>? _loadCatalog;
     private readonly string _spaceKey;
     private bool _loading;
     private bool _closed;
@@ -30,6 +30,23 @@ public partial class SourceSelectionDialog : Window
     /// <summary>Creates a prefilled editor with an optional read-only catalogue loader.</summary>
     public SourceSelectionDialog(ConfluenceSpaceConfiguration space, IReadOnlyList<ConfiguredPageContract> pages,
         Func<CancellationToken, Task<ConfluenceCliResult<SourceCatalogContract>>>? loadCatalog = null, SourceSelectionEdit? draft = null)
+        : this(
+            space,
+            pages,
+            loadCatalog is null
+                ? null
+                : (Func<CancellationToken, Action<SyncProgressRecord>?, Task<ConfluenceCliResult<SourceCatalogContract>>>)(
+                    (token, _) => loadCatalog(token)),
+            draft)
+    {
+    }
+
+    /// <summary>Creates a prefilled editor with an optional progress-reporting catalogue loader.</summary>
+    public SourceSelectionDialog(
+        ConfluenceSpaceConfiguration space,
+        IReadOnlyList<ConfiguredPageContract> pages,
+        Func<CancellationToken, Action<SyncProgressRecord>?, Task<ConfluenceCliResult<SourceCatalogContract>>>? loadCatalog,
+        SourceSelectionEdit? draft = null)
     {
         InitializeComponent();
         _spaceKey = space.SpaceKey;
@@ -103,7 +120,18 @@ public partial class SourceSelectionDialog : Window
         ValidationMessage.Text = UiStrings.SourcesTreeLoading;
         try
         {
-            ConfluenceCliResult<SourceCatalogContract> response = await _loadCatalog(cancellation.Token);
+            void ReportProgress(SyncProgressRecord progress)
+            {
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    if (!_closed && _loading)
+                    {
+                        ValidationMessage.Text = UiStrings.FormatSourcesTreeLoadingProgress(progress.Current, progress.Total);
+                    }
+                });
+            }
+
+            ConfluenceCliResult<SourceCatalogContract> response = await _loadCatalog(cancellation.Token, ReportProgress);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_closed) { return; }
             // Reading a whole space can outlast the configured timeout. Reporting that
@@ -114,7 +142,7 @@ public partial class SourceSelectionDialog : Window
                 // than leaving the user to guess whether anything happened at all.
                 SyncProgressRecord? reached = SyncProgressParser.ReadLatest(response.StandardError);
                 ValidationMessage.Text = reached is null
-                    ? UiStrings.FormatPagesCliTimedOut(AppConstants.MaximumCliTimeoutSeconds)
+                    ? UiStrings.FormatSourcesTreeTimedOut((int)AppConstants.MinimumCatalogTimeout.TotalMinutes)
                     : UiStrings.FormatSourcesTreeTimedOutProgress(reached.Current, reached.Total);
                 return;
             }
