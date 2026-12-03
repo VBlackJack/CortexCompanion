@@ -74,7 +74,7 @@ public sealed class UxPolishTests
     {
         using SingleResponseHandler handler = new("""{"tag_name":"v2099.0101.00","draft":false,"prerelease":false}""");
         using HttpClient http = new(handler);
-        UpdatesViewModel updates = new(new ReleaseUpdateClient(http)) { CortexVersion = "2026.1202.01" };
+        UpdatesViewModel updates = new(new ReleaseUpdateClient(http)) { CortexVersion = AppConstants.MinSupportedCliVersion };
 
         Assert.IsFalse(updates.HasUpdateAvailable);
         await ((AsyncRelayCommand)updates.CheckCommand).ExecuteAsync(null);
@@ -108,7 +108,7 @@ public sealed class UxPolishTests
         AppSettings initial = new(cli, AppConstants.DefaultCliTimeoutSeconds, "fr", AppConstants.ThemeDark);
         await store.SaveAsync(initial);
 
-        StubProcessRunner runner = new(ProcessRunResult.Completed(0, "2026.1202.01", string.Empty));
+        StubProcessRunner runner = new(ProcessRunResult.Completed(0, AppConstants.MinSupportedCliVersion, string.Empty));
         CompanionRuntimeFactory factory = new(
             new AppPaths(temporary.Path),
             new CliHandshakeService(new CliVersionPolicy(), runner),

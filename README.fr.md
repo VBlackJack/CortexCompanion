@@ -8,6 +8,15 @@ la configuration, la synchronisation ou la planification courantes.
 
 Depuis la version associée 2026.0909.02, Cortex inclut les corrections de reprise d'ingestion et la recherche vectorielle multilingue par défaut. Après mise à jour, utilisez l'action de mise à jour des documents pour collecter les sources et synchroniser l'index ; la première collecte réussie régénère les anciennes révisions de publication.
 
+## Adoption entreprise et refonte UX (2026.1203.00)
+
+La version associée 2026.1203.00 ajoute les thèmes d'interface, les diagnostics et l'enregistrement des outils en un clic, le contrôle du serveur partagé, les profils d'équipe et une navigation quotidienne clarifiée :
+
+- **Apparence et langue** : choisissez **Suivre Windows**, **Clair** ou **Sombre** (tous vérifiés WCAG AA) avec **Langue de l'interface** directement en tête de **Réglages**, avec enregistrement immédiat sans reconnecter `cortex.exe`.
+- **Outils IA et santé** : consultez les contrôles en lecture seule de `cortex doctor`, copiez un résumé de diagnostic et enregistrez les outils compatibles en un clic depuis **Réglages** (`cortex register --json`).
+- **Service d'IA en arrière-plan et Profils d'équipe** : basculez entre le mode par client et le mode serveur partagé, surveillez ou arrêtez le démon partagé, importez ou exportez des profils d'équipe partageables et consultez les statistiques locales anonymisées dans **Historique**.
+- **Écrans quotidiens allégés** : terminologie unifiée sur **Synchronisation**, menu latéral ordonné par fréquence, **Recherche** compactée avec présélection du premier résultat et ouverture par double-clic, présélections rapides `HH:mm` dans **Programmation Confluence** et cinquième étape facultative pour les outils IA sur **Accueil**.
+
 ## Corrections de l'audit (2026.0909.00)
 
 Les réponses volumineuses disposent d'une limite de transport dédiée ; toute sortie tronquée est refusée explicitement. L'arbre affiche uniquement les lignes visibles. Annuler ou Échap arrête aussi la préparation de la confirmation après fermeture de l'éditeur.
@@ -25,7 +34,7 @@ Une indexation locale réussie peut être prête sans Confluence. Les nouveaux t
 
 ## Améliorations de récupération (2026.0909.00)
 
-Pendant le chargement de l'arbre, Annuler ou Échap interrompt la lecture et conserve vos choix. Fermer l'éditeur interrompt aussi la lecture. Si l'enregistrement échoue, Réessayer restaure la portée et le lien non enregistrés tant que la configuration sauvegardée n'a pas changé. Les consignes de récupération apparaissent directement sur Base locale, hors des options avancées.
+Pendant le chargement de l'arbre, Annuler ou Échap interrompt la lecture et conserve vos choix. Fermer l'éditeur interrompt aussi la lecture. Si l'enregistrement échoue, Réessayer restaure la portée et le lien non enregistrés tant que la configuration sauvegardée n'a pas changé. Les consignes de récupération apparaissent directement sur Synchronisation, hors des options avancées.
 
 ## Fusionner une page que la source collecte déjà (2026.0908.00)
 
@@ -114,8 +123,8 @@ Ces améliorations sont disponibles dans la release appariée Cortex et Companio
 
 **Accueil** affiche les dates observées d'indexation et de collecte Confluence,
 la prochaine collecte planifiée, l'activité et la prochaine action utile. Le
-guide propose quatre étapes : choisir les documents, connecter éventuellement
-Confluence, synchroniser, puis essayer une recherche. La configuration est
+guide propose cinq étapes : choisir les documents, connecter éventuellement
+Confluence, synchroniser, essayer une recherche et connecter éventuellement vos outils d'IA. La configuration est
 vérifiée depuis son état enregistré, jamais depuis un brouillon de chemin.
 L'indexation indique une réussite observée dans les opérations conservées.
 
@@ -155,7 +164,7 @@ automatisés et les scénarios de recette manuelle restants.
    installation Cortex, y compris le dossier parent utilisé par l'installeur
    combiné. Choisir un dossier de base de connaissances existant, puis sélectionner
    **Enregistrer le dossier**.
-4. Ouvrir **Pages Confluence** et coller le lien HTTPS d'une page ou d'un espace.
+4. Ouvrir **Mes sources** et coller le lien HTTPS d'une page ou d'un espace.
    Sélectionner **Voir les documents à ajouter**. Companion déduit l'instance et
    l'espace. Les liens courts et `viewpage.action` nécessitent une clé d'espace.
 5. Si la connexion manque ou est refusée, saisir le jeton et sa date d'expiration
@@ -165,19 +174,19 @@ automatisés et les scénarios de recette manuelle restants.
    nombre de pages mesuré et le stockage approximatif, puis confirmer le nombre.
    Un lien d'espace désigne sa page d'accueil ; tout l'espace inclut aussi les pages
    hors de son arborescence. Annuler laisse la configuration active intacte.
-7. Sélectionner **Collecter maintenant**. Companion collecte toutes les sources
+7. Sélectionner **Mettre à jour mes documents**. Companion collecte toutes les sources
    Confluence configurées, puis indexe seulement après une collecte réussie.
-   Suivre le statut et utiliser **Rechercher un document** quand l'index est à jour.
+   Suivre le statut et utiliser **Recherche** quand l'index est à jour.
 8. Les sources existantes sont visibles dans **Mes sources**. Seules les options
    avancées du convertisseur restent repliées. L'installeur combiné fournit le convertisseur.
-   Les actions indépendantes restent accessibles dans **Base locale**.
+   Les actions indépendantes restent accessibles dans **Synchronisation**.
 
 L'action de synchronisation locale exécute `cortex sync --json` ; elle n'exige
 aucune configuration Confluence. L'action de collecte Confluence est distincte et
 passe toujours `--force`, car la cadence ne doit jamais primer sur un geste
 explicite de l'utilisateur.
 
-L'écran **Pages Confluence** crée lui-même la configuration initiale. L'utilisateur
+L'écran **Mes sources** crée lui-même la configuration initiale. L'utilisateur
 n'a aucun fichier TOML à trouver ni à modifier. Les configurations existantes
 conservent leurs valeurs avancées exactes et passent par le même chemin de mutation
 compare-and-swap. Les configurations créées par des versions qui omettaient
@@ -204,7 +213,7 @@ progression est perdu.
 | Raccourci | Action |
 |---|---|
 | `F5` | Recharger l'écran courant |
-| `Ctrl+S` | Enregistrer le dossier documentaire lorsque son champ a le focus ; sinon enregistrer et connecter Cortex dans Réglages |
+| `Ctrl+S` | Enregistrer le dossier documentaire lorsque son champ a le focus, ou enregistrer et connecter Cortex lorsque le champ du chemin CLI a le focus |
 | `Entree` | Valide le champ en cours de saisie : URL de page ou d'espace, PAT, dossier, chemin, heure |
 | `Tab` / `Maj+Tab` | Passer d'un contrôle à l'autre ; le contrôle actif est entouré |
 | `Echap` | Annuler la boîte de dialogue de confirmation ouverte |
@@ -317,7 +326,7 @@ git config core.hooksPath .githooks
 
 ### Preuves d'interopérabilité
 
-Cinq scripts Python sous `tests/interop/` prouvent le contrat que Companion partage
+Neuf scripts Python sous `tests/interop/` prouvent le contrat que Companion partage
 avec la CLI Cortex sur une même machine. Le workflow `interoperability` des deux
 dépôts les exécute contre `main` du dépôt partenaire à chaque push et pull request.
 Pour un changement coordonné, son paramètre manuel `peer_ref` permet de choisir la
@@ -330,17 +339,25 @@ les deux dépôts côte à côte et couvrent les schémas TOML v1, v2 et v3.
 - `renderer_differential_proof.py` rend la même configuration par la sonde C# et par
   le rendu Python de `confluence_writer`, puis compare les octets.
 - `search_contract_proof.py` transmet les résultats JSON Python au vrai parseur C#
-  et vérifie les trois modes de recherche, y compris le texte Unicode.
+  et vérifie les modes de recherche, y compris le texte Unicode.
 - `confluence_contract_proof.py` transmet les documents Python resolve, preview, pages,
   catalog et status aux enregistrements C# qui les lisent, et vérifie chaque valeur qui
   traverse, pas seulement l'acceptation du document.
+- `daemon_and_server_contract_proof.py` vérifie les contrats JSON du serveur partagé
+  et de l'état du démon entre Python et C#.
+- `stats_and_profile_contract_proof.py` vérifie les contrats JSON de `cortex stats --json`
+  et d'import/export des profils d'équipe entre Python et C#.
+- `doctor_and_clients_contract_proof.py` vérifie les contrats JSON de `cortex doctor --json`
+  et `cortex register --json` entre Python et C#.
 - `cli_surface_proof.py` fait le chemin inverse : la sonde C# capture chaque ligne de
   commande Cortex que le bureau construit, depuis le code qui la construit, et Cortex
   l'analyse avec le parseur qui l'exécute, en s'arrêtant avant toute exécution. Une
   sous-commande renommée, une option parente déplacée après sa sous-commande ou un
   drapeau retiré échouent ici plutôt que sur le bureau de l'utilisateur.
+- `daemon_pipe_proof.py` vérifie la recherche et l'annulation sur le tube nommé Windows
+  contre le vrai démon partagé Cortex.
 
-Les cinq exigent `dotnet` dans le PATH, une compilation Debug de
+Les neuf exigent `dotnet` dans le PATH, une compilation Debug de
 `tests/CortexCompanion.LockProbe` et un interpréteur Python avec les dépendances de
 Cortex installées ; toutes sauf la preuve du verrou attendent en plus un clone de
 Cortex à côté de ce dépôt, dans `../Cortex`. La preuve des lignes de commande lit
@@ -353,7 +370,11 @@ python tests/interop/lock_interop_proof.py
 python tests/interop/renderer_differential_proof.py
 python tests/interop/search_contract_proof.py
 python tests/interop/confluence_contract_proof.py
+python tests/interop/daemon_and_server_contract_proof.py
+python tests/interop/stats_and_profile_contract_proof.py
+python tests/interop/doctor_and_clients_contract_proof.py
 python tests/interop/cli_surface_proof.py
+python tests/interop/daemon_pipe_proof.py
 ```
 
 Le workflow manuel `release-pair` valide une paire exacte de commits sources.
@@ -401,15 +422,15 @@ Sous licence Apache 2.0.
 
 ## Recherche et fraîcheur
 
-L'écran **Recherche** affiche les extraits indexés et propose des filtres et l'ouverture de la source. **Base locale** distingue la génération publiée de la dernière indexation réussie observée. Voir [les limites et les commandes de validation](docs/validation.fr.md).
+L'écran **Recherche** affiche les extraits indexés et propose des filtres et l'ouverture de la source. **Synchronisation** distingue la génération publiée de la dernière indexation réussie observée. Voir [les limites et les commandes de validation](docs/validation.fr.md).
 
 La recherche est disponible avec toute version de Cortex acceptée par Companion, le
 plancher accepté étant la CLI livrée avec lui. **Interrompre** ou Échap
 annule la recherche. Modifier ses critères efface les résultats obsolètes ; les
 derniers critères exécutés restent affichés. Une source impossible à ouvrir présente
-une explication. La fraîcheur est directement visible dans Recherche et Base locale,
+une explication. La fraîcheur est directement visible dans Recherche et Synchronisation,
 avec un accès à la synchronisation et aux réglages.
 
 Recharger ou revisiter les réglages et la programmation conserve les saisies non
 enregistrées du dossier, de l'heure et de la fréquence. Pour la première authentification
-Confluence, ouvrir **Pages Confluence** et remplir la connexion dans le même écran.
+Confluence, ouvrir **Mes sources** et remplir la connexion dans le même écran.
