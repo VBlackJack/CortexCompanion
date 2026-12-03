@@ -125,8 +125,10 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         }
 
         await using NamedPipeClientStream pipe = CreatePipeClient(pipeName);
+        BoundedLineReader reader = new(pipe);
         if (!await TryConnectAndOpenAsync(
             pipe,
+            reader,
             userSid,
             DesktopFrameKind,
             token,
@@ -158,8 +160,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         string responseLine;
         try
         {
-            responseLine = await ReadBoundedLineAsync(
-                pipe,
+            responseLine = await reader.ReadLineAsync(
                 AppConstants.DaemonMessageMaxBytes,
                 readCts.Token);
         }
@@ -230,6 +231,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
         string? replyLine = await ExchangeOpeningFrameLineAsync(
             pipe,
+            new BoundedLineReader(pipe),
             StatusFrameKind,
             token,
             expectedFingerprint,
@@ -308,6 +310,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
         string? replyLine = await ExchangeOpeningFrameLineAsync(
             pipe,
+            new BoundedLineReader(pipe),
             kind,
             token,
             expectedFingerprint,
@@ -608,6 +611,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
     private async Task<bool> TryConnectAndOpenAsync(
         NamedPipeClientStream pipe,
+        BoundedLineReader reader,
         SecurityIdentifier expectedUserSid,
         string kind,
         string token,
@@ -627,6 +631,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
         string? replyLine = await ExchangeOpeningFrameLineAsync(
             pipe,
+            reader,
             kind,
             token,
             expectedFingerprint,
@@ -654,6 +659,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
     private static async Task<string?> ExchangeOpeningFrameLineAsync(
         Stream pipe,
+        BoundedLineReader reader,
         string kind,
         string token,
         string expectedFingerprint,
@@ -684,8 +690,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         {
             await pipe.WriteAsync(openingBytes, handshakeCts.Token);
             await pipe.FlushAsync(handshakeCts.Token);
-            return await ReadBoundedLineAsync(
-                pipe,
+            return await reader.ReadLineAsync(
                 AppConstants.DaemonOpeningFrameMaxBytes,
                 handshakeCts.Token);
         }
@@ -841,49 +846,71 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         }
     }
 
-    private static async Task<string> ReadBoundedLineAsync(
-        Stream stream,
-        int maxBytes,
-        CancellationToken cancellationToken)
+    internal sealed class BoundedLineReader(Stream stream, int bufferSize = 4096)
     {
-        using MemoryStream buffer = new();
-        byte[] oneByte = new byte[1];
-        while (true)
+        private readonly Stream _stream = stream;
+        private readonly byte[] _chunk = new byte[bufferSize];
+        private int _offset;
+        private int _count;
+
+        public async Task<string> ReadLineAsync(int maxBytes, CancellationToken cancellationToken)
         {
-            int read = await stream.ReadAsync(oneByte.AsMemory(0, 1), cancellationToken);
-            if (read == 0)
+            using MemoryStream buffer = new();
+            while (true)
             {
-                throw new EndOfStreamException("Daemon closed the connection before terminating a line.");
+                if (_offset == _count)
+                {
+                    _offset = 0;
+                    _count = await _stream.ReadAsync(_chunk.AsMemory(0, _chunk.Length), cancellationToken);
+                    if (_count == 0)
+                    {
+                        throw new EndOfStreamException("Daemon closed the connection before terminating a line.");
+                    }
+                }
+
+                int available = _count - _offset;
+                int newlineIndex = Array.IndexOf(_chunk, (byte)'\n', _offset, available);
+                if (newlineIndex >= 0)
+                {
+                    int segmentLength = newlineIndex - _offset;
+                    if (buffer.Length + segmentLength >= maxBytes)
+                    {
+                        throw new InvalidDataException("Daemon line exceeded the protocol size bound.");
+                    }
+
+                    if (segmentLength > 0)
+                    {
+                        buffer.Write(_chunk, _offset, segmentLength);
+                    }
+
+                    _offset = newlineIndex + 1;
+                    break;
+                }
+
+                if (buffer.Length + available >= maxBytes)
+                {
+                    throw new InvalidDataException("Daemon line exceeded the protocol size bound.");
+                }
+
+                buffer.Write(_chunk, _offset, available);
+                _offset = _count;
             }
 
-            if (buffer.Length >= maxBytes)
+            byte[] raw = buffer.ToArray();
+            int length = raw.Length;
+            if (length > 0 && raw[length - 1] == (byte)'\r')
             {
-                throw new InvalidDataException("Daemon line exceeded the protocol size bound.");
+                length--;
             }
 
-            byte current = oneByte[0];
-            if (current == (byte)'\n')
+            try
             {
-                break;
+                return StrictUtf8.GetString(raw, 0, length);
             }
-
-            buffer.WriteByte(current);
-        }
-
-        byte[] raw = buffer.ToArray();
-        int length = raw.Length;
-        if (length > 0 && raw[length - 1] == (byte)'\r')
-        {
-            length--;
-        }
-
-        try
-        {
-            return StrictUtf8.GetString(raw, 0, length);
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw new InvalidDataException("Daemon returned invalid UTF-8 bytes.", exception);
+            catch (DecoderFallbackException exception)
+            {
+                throw new InvalidDataException("Daemon returned invalid UTF-8 bytes.", exception);
+            }
         }
     }
 
