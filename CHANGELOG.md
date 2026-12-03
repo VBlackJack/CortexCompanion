@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [2026.1203.00] - 2026-12-03
+
+### Added
+
+- Add Light, Dark, and Follow Windows theme support (`LightTheme.xaml`, `ThemeService`, WCAG AA contrast verification) plus a top-level `Appearance and language` card in Settings with immediate preference saving without reconnecting the CLI.
+- Add the `AI tools and health` card in Settings for read-only `cortex doctor --json` diagnostics, a copyable support report, and one-click client registration via `cortex register --json`.
+- Add `Background AI service` controls in Settings and status visibility on Home for shared server mode (`cortex config set-server-mode`, `cortex daemon status`, `cortex daemon stop`).
+- Add team profile import and export in Settings (`cortex profile export` / `cortex profile import`) and local anonymized usage metrics in History (`cortex stats --json`).
+- Add quick start-time preset buttons (`02:00`, `08:00`, `12:30`, `18:00`) and explicit `HH:mm` guidance in Confluence scheduling, plus step 5 (`Connect your AI tools (optional)`) in the Home getting-started guide.
+
+### Changed
+
+- Require Cortex `2026.1203.00` or newer (`MinSupportedCliVersion`).
+- Unify terminology from `Local database` / `Base locale` to `Synchronization` / `Synchronisation`, simplify plain-language labels across Server, Team profiles, and Activity behind details expanders, and reorder the seven left-navigation items by daily frequency.
+- Reorganize Settings with `AI tools and health` and `Appearance and language` promoted above collapsible `Sections`, `Team profiles`, `Confluence credentials`, and `Background AI service` expanders; collapse `Versions and updates` on Home unless an update is available.
+- Compact the Search screen with auto-selection of the first result, double-click source opening, `Open` and `Copy` actions moved into the Preview pane, and refined 1px/2px layout borders; harmonize History heading and button styling with semantic success feedback.
+- Buffer Windows named pipe line reads and observe stderr faults in `CortexDaemonClient`, update `Tomlyn` to `2.11.1` and `MSTest` to `4.5.3`, and run the shared daemon pipe proof in `release-pair`.
+
+### Fixed
+
+- Scope `Ctrl+S` in Settings to the document folder and CLI path fields instead of a view-wide shortcut that bypassed folder edits.
+- Show empty-search recovery on degraded zero-hit searches and delimit CLI query arguments cleanly.
+
 ## [2026.1202.01] - 2026-12-02
 
 ### Changed
