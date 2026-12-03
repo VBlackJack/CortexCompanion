@@ -782,4 +782,33 @@
   <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>Le profil d'équipe n'a pas pu être exporté ({0}). Vérifiez qu'un dossier documentaire valide est enregistré.</value></data>
   <data name="BooleanYes" xml:space="preserve"><value>oui</value></data>
   <data name="BooleanNo" xml:space="preserve"><value>non</value></data>
+  <data name="SettingsHealthTitle" xml:space="preserve"><value>Outils IA et santé</value></data>
+  <data name="SettingsHealthDescription" xml:space="preserve"><value>Vérifiez que Cortex fonctionne correctement et qu'il est connecté à vos applications d'IA sur ce poste.</value></data>
+  <data name="SettingsHealthStatusIdle" xml:space="preserve"><value>Lancez une vérification à tout moment, ou connectez vos applications d'IA détectées en un clic.</value></data>
+  <data name="SettingsHealthUnavailable" xml:space="preserve"><value>La connexion aux outils d'IA et le diagnostic apparaissent une fois Cortex prêt.</value></data>
+  <data name="SettingsHealthChecking" xml:space="preserve"><value>Vérification de Cortex et des outils d'IA en cours...</value></data>
+  <data name="SettingsHealthConnectingClients" xml:space="preserve"><value>Connexion de Cortex à vos outils d'IA installés...</value></data>
+  <data name="SettingsHealthAllGood" xml:space="preserve"><value>Tout fonctionne correctement ({0} outil(s) IA connecté(s)).</value></data>
+  <data name="SettingsHealthWarnings" xml:space="preserve"><value>Cortex fonctionne, avec {0} avertissement(s) à vérifier ({1} outil(s) IA connecté(s)).</value></data>
+  <data name="SettingsHealthAttentionNeeded" xml:space="preserve"><value>Action requise : {0} vérification(s) signale(nt) un problème.</value></data>
+  <data name="SettingsHealthConnectSucceeded" xml:space="preserve"><value>Outils d'IA connectés ({0} configuré(s), {1} non installé(s)).</value></data>
+  <data name="SettingsHealthConnectPartial" xml:space="preserve"><value>Certains outils d'IA n'ont pas pu être connectés ({0} ok, {1} en échec).</value></data>
+  <data name="SettingsHealthConnectAiTools" xml:space="preserve"><value>Connecter mes outils IA</value></data>
+  <data name="SettingsHealthCheckNow" xml:space="preserve"><value>Vérifier la santé</value></data>
+  <data name="SettingsHealthCopyReport" xml:space="preserve"><value>Copier le rapport d'aide</value></data>
+  <data name="SettingsHealthReportCopied" xml:space="preserve"><value>Rapport d'aide copié dans le presse-papiers (aucun contenu de document inclus).</value></data>
+  <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Impossible de copier le rapport dans le presse-papiers.</value></data>
+  <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>La vérification n'a pas pu aboutir. Vérifiez les réglages techniques ou réessayez.</value></data>
+  <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>La connexion aux outils d'IA a échoué. Fermez vos applications d'IA puis réessayez.</value></data>
+  <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Détails du diagnostic pour le support</value></data>
+  <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>Outils d'IA sur ce poste</value></data>
+  <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connecté</value></data>
+  <data name="SettingsHealthClientNeedsRepair" xml:space="preserve"><value>Connexion requise</value></data>
+  <data name="SettingsHealthClientNotInstalled" xml:space="preserve"><value>Non installé</value></data>
+  <data name="SettingsHealthClientUnknown" xml:space="preserve"><value>État inconnu</value></data>
+  <data name="SettingsHealthClientStatus" xml:space="preserve"><value>{0} : {1}</value></data>
+  <data name="SettingsHealthFixClients" xml:space="preserve"><value>Conseil : cliquez sur "Connecter mes outils IA" pour lier les applications manquantes, puis redémarrez vos outils d'IA.</value></data>
+  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Conseil : l'index de recherche doit être actualisé ou réparé. Ouvrez Base documentaire locale et lancez une mise à jour.</value></data>
+  <data name="SettingsHealthFixLock" xml:space="preserve"><value>Conseil : un verrou d'indexation est actif. Attendez la fin de la synchronisation ou arrêtez le service partagé ci-dessus.</value></data>
+  <data name="SettingsHealthFixMcp" xml:space="preserve"><value>Conseil : le test du serveur IA a échoué. Vérifiez que votre dossier documentaire existe et contrôlez les réglages techniques ci-dessous.</value></data>
 </root>

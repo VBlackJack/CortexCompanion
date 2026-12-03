@@ -61,7 +61,9 @@ public partial class App : Application, IDisposable
                 new CortexDaemonControlClient(processRunner),
                 new ServerModeConfirmationService(),
                 new TeamProfileClient(processRunner),
-                new TeamProfileConfirmationService());
+                new TeamProfileConfirmationService(),
+                new CortexDoctorClient(processRunner),
+                new WpfClipboardService());
             MainViewModel viewModel = new(
                 runtimeCoordinator,
                 settings,

@@ -60,7 +60,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ICortexDaemonControlClient? daemonControlClient = null,
         IServerModeConfirmationService? serverModeConfirmations = null,
         ITeamProfileClient? teamProfileClient = null,
-        ITeamProfileConfirmationService? profileConfirmations = null)
+        ITeamProfileConfirmationService? profileConfirmations = null,
+        ICortexDoctorClient? doctorClient = null,
+        IClipboardService? clipboardService = null)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _cliPathDiscovery = cliPathDiscovery ?? throw new ArgumentNullException(nameof(cliPathDiscovery));
@@ -97,6 +99,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             item => !IsBusy && IsCliReady && item.CanUseDefaultLocation);
         InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
         InitializeTeamProfileSection(teamProfileClient, profileConfirmations);
+        InitializeDoctorSection(doctorClient, clipboardService);
     }
 
     /// <summary>Gets or sets the Cortex executable selected by the user.</summary>
@@ -655,6 +658,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ConfluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
         ApplySectionRoots(null, null);
         ClearServerModeProjection();
+        ClearDoctorProjection();
     }
 
     private void RaiseCommandStates()
@@ -671,6 +675,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _useDefaultSectionLocationCommand.RaiseCanExecuteChanged();
         RaiseServerModeCommandStates();
         RaiseTeamProfileCommandStates();
+        RaiseDoctorCommandStates();
         OnPropertyChanged(nameof(CanStoreConfluenceCredential));
     }
 
