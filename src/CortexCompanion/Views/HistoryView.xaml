@@ -22,8 +22,12 @@
                         <TextBlock x:Name="StatsWindowLabel" Text="{x:Static localization:UiStrings.HistoryStatsWindowLabel}" Margin="{StaticResource MarginLabelBottom}" />
                         <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=StatsWindowLabel}" ItemsSource="{Binding StatsWindowOptions}" SelectedItem="{Binding SelectedStatsWindow, Mode=TwoWay}" DisplayMemberPath="DisplayName" Width="{StaticResource SettingsInputWidth}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}" />
                         <TextBlock Text="{Binding StatsStatusText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding StatsStatusText}" />
-                        <TextBlock Text="{Binding StatsLatencyText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasStatsDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding StatsBreakdownText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasStatsDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Expander Header="{x:Static localization:UiStrings.TechnicalDetailsHeader}" AutomationProperties.Name="{x:Static localization:UiStrings.TechnicalDetailsHeader}" IsExpanded="False" Visibility="{Binding HasStatsDetails, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="{StaticResource MarginStackItem}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding StatsLatencyText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                                <TextBlock Text="{Binding StatsBreakdownText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="{StaticResource MarginStackItem}" />
+                            </StackPanel>
+                        </Expander>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="{x:Static localization:UiStrings.HistoryStatsRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryStatsRefresh}" Command="{Binding RefreshStatsCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}" />
                             <Button Content="{x:Static localization:UiStrings.HistoryStatsReset}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryStatsReset}" Command="{Binding ResetStatsCommand}" Style="{StaticResource SecondaryButtonStyle}" />

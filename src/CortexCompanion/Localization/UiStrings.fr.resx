@@ -682,13 +682,13 @@
   <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Rechargez les sections avant de modifier l'emplacement de l'une d'elles.</value></data>
   <data name="SettingsSectionChangeCancelled" xml:space="preserve"><value>L'emplacement de la section n'a pas été modifié.</value></data>
   <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choisissez un dossier existant avec un chemin absolu.</value></data>
-  <data name="SettingsServerTitle" xml:space="preserve"><value>Serveur partagé et service en arrière-plan</value></data>
-  <data name="SettingsServerDescription" xml:space="preserve"><value>Choisissez si les clients MCP lancent chacun un processus Cortex dédié ou partagent un service en arrière-plan.</value></data>
-  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Mode du serveur</value></data>
-  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Par client (processus séparé)</value></data>
-  <data name="SettingsServerModeShared" xml:space="preserve"><value>Service partagé (démarrage partagé entre clients)</value></data>
-  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Chaque client démarre et gère son propre processus Cortex.</value></data>
-  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>Les clients se connectent par le canal local authentifié à un service partagé.</value></data>
+  <data name="SettingsServerTitle" xml:space="preserve"><value>Service d'IA en arrière-plan</value></data>
+  <data name="SettingsServerDescription" xml:space="preserve"><value>Choisissez si vos outils d'IA partagent un seul service Cortex en arrière-plan (recommandé pour économiser la mémoire et démarrer plus vite) ou s'ils utilisent chacun leur propre copie.</value></data>
+  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Mode de démarrage</value></data>
+  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Copie séparée par outil d'IA</value></data>
+  <data name="SettingsServerModeShared" xml:space="preserve"><value>Service partagé en arrière-plan (recommandé)</value></data>
+  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Chaque application d'IA démarre et arrête sa propre instance Cortex.</value></data>
+  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>Toutes vos applications d'IA utilisent un seul service Cortex en mémoire.</value></data>
   <data name="SettingsServerModeSave" xml:space="preserve"><value>Appliquer le mode du serveur</value></data>
   <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>Le mode du serveur apparaît une fois Cortex connecté.</value></data>
   <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Enregistrez un dossier documentaire avant de modifier le mode du serveur.</value></data>
@@ -728,10 +728,11 @@
   <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>Le service partagé se termine toujours après le délai d'attente.</value></data>
   <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>Le point de terminaison du service a refusé la demande d'arrêt ({0}).</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
-  <data name="HomeDaemonHeading" xml:space="preserve"><value>Service partagé</value></data>
-  <data name="HomeDaemonAttention" xml:space="preserve"><value>Problème du service partagé ({0}). Ouvrez Réglages pour vérifier ou arrêter le point de terminaison.</value></data>
-  <data name="HistoryStatsTitle" xml:space="preserve"><value>Statistiques d'utilisation locales</value></data>
-  <data name="HistoryStatsDescription" xml:space="preserve"><value>Agrégées localement à partir de vos recherches et indexations (sans texte de requête ni chemin privé).</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Service en arrière-plan</value></data>
+  <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Détails techniques</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Problème du service partagé ({0}). Ouvrez Réglages pour vérifier ou arrêter le service.</value></data>
+  <data name="HistoryStatsTitle" xml:space="preserve"><value>Activité de recherche</value></data>
+  <data name="HistoryStatsDescription" xml:space="preserve"><value>Totaux d'activité locaux issus de vos recherches et mises à jour (aucune donnée ne quitte ce poste).</value></data>
   <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Période</value></data>
   <data name="HistoryStatsWindow30Days" xml:space="preserve"><value>30 derniers jours</value></data>
   <data name="HistoryStatsWindowAllTime" xml:space="preserve"><value>Tout l'historique</value></data>
@@ -752,8 +753,8 @@
   <data name="HistoryStatsResetAbsent" xml:space="preserve"><value>Aucun fichier de statistiques locales n'était présent.</value></data>
   <data name="HistoryStatsResetCancelled" xml:space="preserve"><value>Les statistiques locales ont été conservées.</value></data>
   <data name="HistoryStatsResetFailed" xml:space="preserve"><value>Les statistiques locales n'ont pas pu être supprimées.</value></data>
-  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Profils d'équipe</value></data>
-  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Exportez les réglages non secrets de l'espace et du serveur pour votre équipe, ou prévisualisez et appliquez un profil.</value></data>
+  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Profils de configuration d'équipe</value></data>
+  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Partagez vos réglages (sans jeton ni mot de passe) avec vos collègues, ou appliquez un fichier d'équipe.</value></data>
   <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choisissez un fichier profil pour le valider et l'importer, ou exportez votre configuration actuelle.</value></data>
   <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Les profils d'équipe sont disponibles une fois Cortex connecté.</value></data>
   <data name="SettingsProfilesImport" xml:space="preserve"><value>Importer un profil d'équipe...</value></data>
