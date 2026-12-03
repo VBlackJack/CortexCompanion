@@ -1,0 +1,256 @@
+// Copyright 2026 Julien Bombled
+// Licensed under the Apache License, Version 2.0.
+
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using CortexCompanion.Commands;
+using CortexCompanion.Interfaces;
+using CortexCompanion.Localization;
+using CortexCompanion.Logging;
+using CortexCompanion.Models;
+using CortexCompanion.Services;
+
+namespace CortexCompanion.ViewModels;
+
+/// <summary>Coordinates on-demand AI tool registration and read-only health diagnostics.</summary>
+public sealed partial class SettingsViewModel
+{
+    private ICortexDoctorClient? _doctorClient;
+    private IClipboardService? _clipboardService;
+    private AsyncRelayCommand _copySupportReportCommand = null!;
+    private AsyncRelayCommand _checkHealthCommand = null!;
+    private AsyncRelayCommand _connectAiToolsCommand = null!;
+    private DoctorReport? _latestDoctorReport;
+    private string _healthStatusText = UiStrings.SettingsHealthUnavailable;
+    private string _healthRemediationText = string.Empty;
+    private string _healthDetailsText = string.Empty;
+
+    /// <summary>Gets the detected AI client health summary items.</summary>
+    public ObservableCollection<AiClientHealthItem> DetectedClients { get; } = [];
+
+    /// <summary>Gets the plain-language health summary shown in Settings.</summary>
+    public string HealthStatusText
+    {
+        get => _healthStatusText;
+        private set => SetProperty(ref _healthStatusText, value);
+    }
+
+    /// <summary>Gets the optional guided remediation notice derived from doctor checks.</summary>
+    public string HealthRemediationText
+    {
+        get => _healthRemediationText;
+        private set
+        {
+            if (SetProperty(ref _healthRemediationText, value))
+            {
+                OnPropertyChanged(nameof(HasHealthRemediation));
+            }
+        }
+    }
+
+    /// <summary>Gets whether any actionable guided fix tip is active.</summary>
+    public bool HasHealthRemediation => !string.IsNullOrWhiteSpace(HealthRemediationText);
+
+    /// <summary>Gets the full support-oriented diagnostic check lines.</summary>
+    public string HealthDetailsText
+    {
+        get => _healthDetailsText;
+        private set => SetProperty(ref _healthDetailsText, value);
+    }
+
+    /// <summary>Gets whether a client list has been populated by diagnostics.</summary>
+    public bool HasDetectedClients => DetectedClients.Count > 0;
+
+    /// <summary>Gets whether a support report is ready to inspect or copy.</summary>
+    public bool HasDoctorReport => _latestDoctorReport is not null;
+
+    /// <summary>Gets the command that runs `cortex doctor --json` on demand.</summary>
+    public ICommand CheckHealthCommand => _checkHealthCommand;
+
+    /// <summary>Gets the command that runs `cortex register --yes --clients all --json` and refreshes health.</summary>
+    public ICommand ConnectAiToolsCommand => _connectAiToolsCommand;
+
+    /// <summary>Gets the command that copies the redacted plain-text diagnostic report.</summary>
+    public ICommand CopySupportReportCommand => _copySupportReportCommand;
+
+    private void InitializeDoctorSection(
+        ICortexDoctorClient? doctorClient,
+        IClipboardService? clipboardService)
+    {
+        _doctorClient = doctorClient;
+        _clipboardService = clipboardService;
+        _checkHealthCommand = new AsyncRelayCommand(CheckHealthAsync, CanRunDoctorAction);
+        _connectAiToolsCommand = new AsyncRelayCommand(ConnectAiToolsAsync, CanRunDoctorAction);
+        _copySupportReportCommand = new AsyncRelayCommand(CopySupportReportAsync, CanCopySupportReport);
+        UpdateDoctorAvailability();
+    }
+
+    private bool CanRunDoctorAction() =>
+        !IsBusy && IsCliReady && _doctorClient is not null;
+
+    private bool CanCopySupportReport() =>
+        !IsBusy && _latestDoctorReport is not null && _clipboardService is not null;
+
+    private void UpdateDoctorAvailability()
+    {
+        if (!IsCliReady || _doctorClient is null)
+        {
+            HealthStatusText = UiStrings.SettingsHealthUnavailable;
+        }
+        else if (HealthStatusText == UiStrings.SettingsHealthUnavailable)
+        {
+            HealthStatusText = UiStrings.SettingsHealthStatusIdle;
+        }
+    }
+
+    private void ClearDoctorProjection()
+    {
+        _latestDoctorReport = null;
+        DetectedClients.Clear();
+        HealthRemediationText = string.Empty;
+        HealthDetailsText = string.Empty;
+        OnPropertyChanged(nameof(HasDetectedClients));
+        OnPropertyChanged(nameof(HasDoctorReport));
+        UpdateDoctorAvailability();
+        _copySupportReportCommand?.RaiseCanExecuteChanged();
+    }
+
+    private void RaiseDoctorCommandStates()
+    {
+        UpdateDoctorAvailability();
+        _checkHealthCommand?.RaiseCanExecuteChanged();
+        _connectAiToolsCommand?.RaiseCanExecuteChanged();
+        _copySupportReportCommand?.RaiseCanExecuteChanged();
+    }
+
+    private async Task CheckHealthAsync()
+    {
+        if (_doctorClient is null || !TryGetActiveCliPath(out string? cliPath) || cliPath is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        HealthStatusText = UiStrings.SettingsHealthChecking;
+        StatusMessage = UiStrings.SettingsHealthChecking;
+        try
+        {
+            DoctorReport report = await _doctorClient.RunDoctorAsync(
+                cliPath,
+                _activeSettings.EffectiveCliTimeout,
+                CancellationToken.None);
+            ApplyDoctorReport(report, statusOverride: null);
+        }
+        catch (CortexCliContractException exception)
+        {
+            FileLogger.Error("Cortex doctor diagnostic check failed", exception);
+            HealthStatusText = UiStrings.SettingsHealthCheckFailed;
+            StatusMessage = UiStrings.SettingsHealthCheckFailed;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ConnectAiToolsAsync()
+    {
+        if (_doctorClient is null || !TryGetActiveCliPath(out string? cliPath) || cliPath is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        HealthStatusText = UiStrings.SettingsHealthConnectingClients;
+        StatusMessage = UiStrings.SettingsHealthConnectingClients;
+        try
+        {
+            ClientRegistrationReport registration = await _doctorClient.RegisterAllClientsAsync(
+                cliPath,
+                _activeSettings.EffectiveCliTimeout,
+                CancellationToken.None);
+            string summary = registration.AllSuccessful
+                ? UiStrings.FormatSettingsHealthConnectSucceeded(
+                    registration.RegisteredCount,
+                    registration.SkippedCount)
+                : UiStrings.FormatSettingsHealthConnectPartial(
+                    registration.RegisteredCount,
+                    registration.FailedCount);
+            DoctorReport report = await _doctorClient.RunDoctorAsync(
+                cliPath,
+                _activeSettings.EffectiveCliTimeout,
+                CancellationToken.None);
+            ApplyDoctorReport(report, summary);
+        }
+        catch (CortexCliContractException exception)
+        {
+            FileLogger.Error("Cortex client registration failed", exception);
+            HealthStatusText = UiStrings.SettingsHealthConnectFailed;
+            StatusMessage = UiStrings.SettingsHealthConnectFailed;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void ApplyDoctorReport(DoctorReport report, string? statusOverride)
+    {
+        _latestDoctorReport = report;
+        DetectedClients.Clear();
+        foreach (AiClientHealthItem item in report.GetAiClients())
+        {
+            DetectedClients.Add(item);
+        }
+
+        IReadOnlyList<string> tips = report.GetRemediationTips();
+        HealthRemediationText = tips.Count > 0 ? string.Join(Environment.NewLine, tips) : string.Empty;
+        HealthDetailsText = report.RenderSupportText();
+
+        string summary = statusOverride ?? FormatHealthSummary(report);
+        HealthStatusText = summary;
+        StatusMessage = summary;
+
+        OnPropertyChanged(nameof(HasDetectedClients));
+        OnPropertyChanged(nameof(HasDoctorReport));
+        _copySupportReportCommand.RaiseCanExecuteChanged();
+    }
+
+    private static string FormatHealthSummary(DoctorReport report)
+    {
+        if (report.Summary.Failures > 0)
+        {
+            return UiStrings.FormatSettingsHealthAttentionNeeded(report.Summary.Failures);
+        }
+
+        if (report.WarningCount > 0)
+        {
+            return UiStrings.FormatSettingsHealthWarnings(report.WarningCount, report.ConnectedClientCount);
+        }
+
+        return UiStrings.FormatSettingsHealthAllGood(report.ConnectedClientCount);
+    }
+
+    private Task CopySupportReportAsync()
+    {
+        if (_latestDoctorReport is null || _clipboardService is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            _clipboardService.SetText(_latestDoctorReport.RenderSupportText());
+            HealthStatusText = UiStrings.SettingsHealthReportCopied;
+            StatusMessage = UiStrings.SettingsHealthReportCopied;
+        }
+        catch (Exception exception)
+        {
+            FileLogger.Error("Copying support report to clipboard failed", exception);
+            HealthStatusText = UiStrings.SettingsHealthCopyFailed;
+            StatusMessage = UiStrings.SettingsHealthCopyFailed;
+        }
+
+        return Task.CompletedTask;
+    }
+}

@@ -260,6 +260,12 @@ internal static class Program
                     arguments[2],
                     arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedStatsExit) ? parsedStatsExit : 0)
                 : UsageExitCode,
+            "validate-doctor-register" => arguments.Length >= 3
+                ? await ValidateDoctorRegisterAsync(
+                    arguments[1],
+                    arguments[2],
+                    arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedDoctorExit) ? parsedDoctorExit : 0)
+                : UsageExitCode,
             _ => UsageExitCode,
         };
     }
@@ -386,6 +392,37 @@ internal static class Program
                     cliPath, path, true, false, timeout, CancellationToken.None),
                 _ => await new TeamProfileClient(runner).ApplyAsync(
                     cliPath, path, false, true, timeout, CancellationToken.None),
+            };
+            Console.WriteLine(JsonSerializer.Serialize(value));
+            return 0;
+        }
+        catch (CortexCliContractException exception)
+        {
+            await Console.Error.WriteLineAsync(exception.Message);
+            return ContractRefusedExitCode;
+        }
+    }
+
+    private static async Task<int> ValidateDoctorRegisterAsync(string kind, string path, int exitCode)
+    {
+        if (kind is not ("doctor" or "register"))
+        {
+            await Console.Error.WriteLineAsync($"Unknown contract kind: {kind}");
+            return UsageExitCode;
+        }
+
+        string payload = await File.ReadAllTextAsync(path);
+        ExitFixtureRunner runner = new(exitCode, payload);
+        string cliPath = Environment.ProcessPath ?? "fixture";
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+        try
+        {
+            object value = kind switch
+            {
+                "doctor" => await new CortexDoctorClient(runner).RunDoctorAsync(
+                    cliPath, timeout, CancellationToken.None),
+                _ => await new CortexDoctorClient(runner).RegisterAllClientsAsync(
+                    cliPath, timeout, CancellationToken.None),
             };
             Console.WriteLine(JsonSerializer.Serialize(value));
             return 0;
@@ -540,6 +577,16 @@ internal static class Program
                     Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
                     runner => new TeamProfileClient(runner).ApplyAsync(
                         cliPath, Path.Combine(root, "team-profile.toml"), false, true, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "doctor.json",
+                    Inputs(),
+                    runner => new CortexDoctorClient(runner).RunDoctorAsync(
+                        cliPath, CliSurfaceTimeout, CancellationToken.None)),
+                await CaptureAsync(
+                    "register.all",
+                    Inputs(),
+                    runner => new CortexDoctorClient(runner).RegisterAllClientsAsync(
+                        cliPath, CliSurfaceTimeout, CancellationToken.None)),
                 await CaptureAsync(
                     "confluence.catalog",
                     Inputs(("config_path", confluenceConfig), ("space_key", CliSurfaceSpaceKey)),

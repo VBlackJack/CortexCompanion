@@ -782,4 +782,33 @@
   <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>The team profile could not be exported ({0}). Ensure a valid document folder is saved.</value></data>
   <data name="BooleanYes" xml:space="preserve"><value>yes</value></data>
   <data name="BooleanNo" xml:space="preserve"><value>no</value></data>
+  <data name="SettingsHealthTitle" xml:space="preserve"><value>AI tools and health</value></data>
+  <data name="SettingsHealthDescription" xml:space="preserve"><value>Check that Cortex is healthy and connected to your AI apps on this computer.</value></data>
+  <data name="SettingsHealthStatusIdle" xml:space="preserve"><value>Run a health check anytime, or connect all detected AI apps in one click.</value></data>
+  <data name="SettingsHealthUnavailable" xml:space="preserve"><value>AI tool connections and health checks appear once Cortex is ready.</value></data>
+  <data name="SettingsHealthChecking" xml:space="preserve"><value>Checking Cortex health and AI tool connections...</value></data>
+  <data name="SettingsHealthConnectingClients" xml:space="preserve"><value>Connecting Cortex to your installed AI tools...</value></data>
+  <data name="SettingsHealthAllGood" xml:space="preserve"><value>Everything looks good ({0} AI tool(s) connected).</value></data>
+  <data name="SettingsHealthWarnings" xml:space="preserve"><value>Cortex works, with {0} warning(s) to review ({1} AI tool(s) connected).</value></data>
+  <data name="SettingsHealthAttentionNeeded" xml:space="preserve"><value>Action needed: {0} check(s) reported an issue.</value></data>
+  <data name="SettingsHealthConnectSucceeded" xml:space="preserve"><value>AI tools connected ({0} configured, {1} not installed).</value></data>
+  <data name="SettingsHealthConnectPartial" xml:space="preserve"><value>Some AI tools could not be connected ({0} ok, {1} failed).</value></data>
+  <data name="SettingsHealthConnectAiTools" xml:space="preserve"><value>Connect my AI tools</value></data>
+  <data name="SettingsHealthCheckNow" xml:space="preserve"><value>Check health</value></data>
+  <data name="SettingsHealthCopyReport" xml:space="preserve"><value>Copy support report</value></data>
+  <data name="SettingsHealthReportCopied" xml:space="preserve"><value>Support report copied to the clipboard (no document contents included).</value></data>
+  <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Could not copy the support report to the clipboard.</value></data>
+  <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>Health check could not finish. Review technical settings or try again.</value></data>
+  <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>Connecting AI tools failed. Close your AI apps and try again.</value></data>
+  <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Diagnostic details for support</value></data>
+  <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>AI tools on this computer</value></data>
+  <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="SettingsHealthClientNeedsRepair" xml:space="preserve"><value>Needs connection</value></data>
+  <data name="SettingsHealthClientNotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="SettingsHealthClientUnknown" xml:space="preserve"><value>Status unknown</value></data>
+  <data name="SettingsHealthClientStatus" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="SettingsHealthFixClients" xml:space="preserve"><value>Tip: Click "Connect my AI tools" to link missing or outdated AI apps, then restart your AI apps.</value></data>
+  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Tip: Your search index needs a refresh or repair. Open Local Knowledge Base and run an update.</value></data>
+  <data name="SettingsHealthFixLock" xml:space="preserve"><value>Tip: A background indexing lock is still held. Wait for any sync in progress to finish or stop the background service above.</value></data>
+  <data name="SettingsHealthFixMcp" xml:space="preserve"><value>Tip: The AI server test failed. Check that your document folder exists and review technical settings below.</value></data>
 </root>

@@ -184,6 +184,11 @@ _EXPECTED: dict[str, Expectation] = {
             "json": True,
         },
     ),
+    "doctor.json": Expectation("doctor", {"json": True, "python": None}),
+    "register.all": Expectation(
+        "register",
+        {"yes": True, "clients": "all", "json": True},
+    ),
     "confluence.catalog": Expectation(
         "confluence",
         {

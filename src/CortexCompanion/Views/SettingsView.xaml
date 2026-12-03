@@ -288,6 +288,75 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource PageCardStyle}"
+                    Margin="{StaticResource MarginSectionBottom}"
+                    IsEnabled="{Binding IsCliReady}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsHealthTitle}"
+                               FontSize="{StaticResource FontSizeTitle}"
+                               FontWeight="SemiBold"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsHealthDescription}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding HealthStatusText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding HealthStatusText}"
+                               AutomationProperties.LiveSetting="Polite"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding HealthRemediationText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding HealthRemediationText}"
+                               AutomationProperties.LiveSetting="Assertive"
+                               Foreground="{DynamicResource WarningBrush}"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasHealthRemediation, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <StackPanel Visibility="{Binding HasDetectedClients, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Margin="{StaticResource MarginStackItem}">
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsHealthClientsHeading}"
+                                   FontWeight="SemiBold"
+                                   Margin="{StaticResource MarginLabelBottom}" />
+                        <ItemsControl ItemsSource="{Binding DetectedClients}"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsHealthClientsHeading}"
+                                      Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding AccessibleSummary}"
+                                               TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <WrapPanel Margin="{StaticResource MarginStackItem}">
+                        <Button Content="{x:Static localization:UiStrings.SettingsHealthConnectAiTools}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsHealthConnectAiTools}"
+                                Command="{Binding ConnectAiToolsCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsHealthCheckNow}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsHealthCheckNow}"
+                                Command="{Binding CheckHealthCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsHealthCopyReport}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsHealthCopyReport}"
+                                Command="{Binding CopySupportReportCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </WrapPanel>
+                    <Expander Header="{x:Static localization:UiStrings.SettingsHealthDetailsHeader}"
+                              AutomationProperties.Name="{x:Static localization:UiStrings.SettingsHealthDetailsHeader}"
+                              IsExpanded="False"
+                              Visibility="{Binding HasDoctorReport, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding HealthDetailsText}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="{StaticResource MarginStackItem}" />
+                    </Expander>
+                </StackPanel>
+            </Border>
+
             <Expander x:Name="TechnicalSettings" Header="{x:Static localization:UiStrings.ExperienceTechnical}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceTechnical}" IsExpanded="{Binding NeedsCliSetup, Mode=OneWay}">
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginSectionBottom}">
