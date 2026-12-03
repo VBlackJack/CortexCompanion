@@ -16,7 +16,8 @@ version propre à la recherche.
 Saisir une question, choisir éventuellement une section et un type de source,
 puis sélectionner **Rechercher**. La section correspond à un filtre exact.
 Les résultats affichent le titre, le chemin, la date connue et un extrait.
-Sélectionner un résultat puis **Ouvrir la source** pour consulter le document.
+Le premier résultat est sélectionné automatiquement et un double-clic ou
+**Ouvrir la source** permet de consulter le document.
 Une cible absente ou refusée laisse ce bouton désactivé.
 
 Les filtres avancés sont initialement repliés. Sélectionner un résultat affiche
@@ -32,7 +33,7 @@ Cette règle diffère des workers de synchronisation qui peuvent survivre à la 
 
 ## Lire la fraîcheur des données
 
-**Base locale** distingue la dernière collecte réussie, la génération publiée et
+**Synchronisation** distingue la dernière collecte réussie, la génération publiée et
 la dernière génération dont l'indexation réussie a été observée dans les résultats
 durables de Companion. Le lecteur examine au plus 100 répertoires d'exécution récents.
 Un run local plus récent, incomplet ou en échec, empêche de confirmer la concordance.
@@ -73,9 +74,13 @@ dotnet test CortexCompanion.sln -c Release --no-restore
 dotnet build tests/CortexCompanion.LockProbe/CortexCompanion.LockProbe.csproj --no-restore
 python tests/interop/search_contract_proof.py
 python tests/interop/confluence_contract_proof.py
+python tests/interop/daemon_and_server_contract_proof.py
+python tests/interop/stats_and_profile_contract_proof.py
+python tests/interop/doctor_and_clients_contract_proof.py
 python tests/interop/cli_surface_proof.py
 python tests/interop/renderer_differential_proof.py
 python tests/interop/lock_interop_proof.py
+python tests/interop/daemon_pipe_proof.py
 ```
 
 Les preuves Python attendent un dépôt `Cortex` voisin et ses dépendances installées.
@@ -178,3 +183,9 @@ Recette manuelle : changer de dossier enregistré, redémarrer, le mettre à jou
 | Zone | Scénario | Résultat attendu |
 |---|---|---|
 | Réglages et accueil | Monter une section sur un autre dossier avec `cortex config set-root`, renommer ce dossier, puis ouvrir Réglages et appuyer sur F5 | La carte Sections affiche la section comme montée avec l'avertissement "Dossier introuvable", l'accueil la nomme et l'annonce ; choisir "Monter ailleurs" sur le dossier renommé et confirmer rétablit la liste, affiche l'invite de redémarrage, et l'Historique libelle "Corriger les dossiers de section configurés" une mise à jour partielle faite pendant l'absence du dossier |
+
+## Contrôles UX et adoption entreprise (2026.1203.00)
+
+- Les contrôles de contraste automatisés valident `DarkTheme.xaml` et `LightTheme.xaml` sur les seuils WCAG AA pour le texte et 3:1 pour les bordures et anneaux de focus, ainsi que la résolution du thème `Suivre Windows`.
+- Les tests des Réglages vérifient l'enregistrement direct d'`Apparence et langue` dans `settings.json` sans relancer la connexion CLI, ainsi que la portée de `Ctrl+S` limitée au dossier documentaire et au chemin CLI.
+- Les tests de services et de modèles de vue couvrent `Outils IA et santé` (`cortex doctor --json`, `cortex register --json`), la bascule et l'arrêt du `Service d'IA en arrière-plan` et l'import/export des `Profils d'équipe`.

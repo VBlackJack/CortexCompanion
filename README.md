@@ -8,6 +8,15 @@ synchronization, or scheduling.
 
 Since paired release 2026.0909.02, Cortex includes ingestion recovery fixes and multilingual vector search by default. After upgrading, use the document update action to collect sources and synchronize the index; the first successful collection regenerates older publication revisions.
 
+## Enterprise adoption and UX refresh (2026.1203.00)
+
+Paired release 2026.1203.00 brings desktop themes, one-click tool diagnostics, shared daemon controls, team profiles, and clearer daily navigation:
+
+- **Appearance and language**: choose **Follow Windows**, **Light**, or **Dark** themes (all WCAG AA contrast checked) alongside **Interface language** directly at the top of **Settings**, saving preferences without reconnecting `cortex.exe`.
+- **AI tools and health**: inspect read-only `cortex doctor` health checks, copy a diagnostic summary, and register supported AI tools in one click from **Settings** (`cortex register --json`).
+- **Background AI service and Team profiles**: toggle per-client vs shared server mode, monitor or stop the shared Cortex daemon, import or export shareable team profiles, and inspect local anonymized usage metrics in **History**.
+- **Streamlined daily screens**: unified **Synchronization** terminology, frequency-ordered left navigation, compact **Search** with automatic first-result selection and double-click opening, explicit `HH:mm` quick presets in **Confluence scheduling**, and a fifth optional AI-tool connection step on **Home**.
+
 ## Audit corrections (2026.0909.00)
 
 Large source responses now have a dedicated bounded transport budget; incomplete output is rejected explicitly. The source tree renders only visible rows. Cancel or Escape also stops review preparation after the editor closes.
@@ -25,7 +34,7 @@ A successful local-only update can be ready without Confluence. New indexing run
 
 ## Recovery improvements (2026.0909.00)
 
-While a page tree is loading, Cancel or Escape stops the read and keeps your selection. Closing the editor also cancels the read. If saving fails, Retry restores your unsaved scope and link as long as the saved configuration has not changed. Required recovery guidance appears directly on Local knowledge base, outside advanced options.
+While a page tree is loading, Cancel or Escape stops the read and keeps your selection. Closing the editor also cancels the read. If saving fails, Retry restores your unsaved scope and link as long as the saved configuration has not changed. Required recovery guidance appears directly on Synchronization, outside advanced options.
 
 ## Merge a page the source already collects (2026.0908.00)
 
@@ -108,9 +117,9 @@ with a person discovering Cortex.
 This experience is available in the paired Cortex and Companion 2026.0906.01 release.
 
 **Home** shows observed indexing and Confluence collection times, the next
-scheduled collection, current activity and a contextual next step. Its four-step
-guide links to document setup, optional Confluence setup, synchronization and a
-first search. Configuration completion uses the saved state, never an unsaved
+scheduled collection, current activity and a contextual next step. Its five-step
+guide links to document setup, optional Confluence setup, synchronization, a
+first search, and optional AI tool connection. Configuration completion uses the saved state, never an unsaved
 path draft. Indexing completion is an observation of a retained successful run.
 
 **Search** keeps advanced filters collapsed initially. Select a result to read
@@ -143,31 +152,31 @@ remaining manual acceptance scenarios.
    public build is not code-signed. If Microsoft Defender SmartScreen warns you,
    first compare the installer's SHA-256 with the checksum published in that release;
    only then choose **More info** and **Run anyway**.
-3. Open **Réglages**. Companion normally detects the `cortex.exe` from the same
+3. Open **Settings**. Companion normally detects the `cortex.exe` from the same
    Cortex installation, including the parent folder used by the combined installer.
-   Choose an existing knowledge-base folder, then select **Enregistrer le dossier**.
-4. Open **Pages Confluence** and paste the full HTTPS link of a page or space.
-   Select **Voir les documents a ajouter**. Companion infers the instance and
+   Choose an existing knowledge-base folder, then select **Save folder**.
+4. Open **My sources** and paste the full HTTPS link of a page or space.
+   Select **View documents to add**. Companion infers the instance and
    space. Legacy short links and `viewpage.action` require a space key.
 5. If connection details are missing or refused, enter the token and expiry date
-   in the same screen, then select **Enregistrer le jeton et continuer**. The pasted link
+   in the same screen, then select **Save token and continue**. The pasted link
    stays in place. The token goes directly to Windows Credential Manager.
 6. Choose this page, this page and its children, or the whole space. Review the
    measured page count and approximate storage, then confirm the count. A space
    link resolves its homepage; the whole-space choice also includes pages outside
    that homepage tree. Cancelling leaves the active configuration unchanged.
-7. Select **Collecter maintenant**. Companion collects all configured Confluence
+7. Select **Update my documents**. Companion collects all configured Confluence
    sources, then indexes only after confirmed collection success. Follow the
-   resulting status and use **Rechercher un document** when indexing is current.
-8. Existing sources are visible in **Mes sources**. Advanced converter options remain collapsed.
+   resulting status and use **Search** when indexing is current.
+8. Existing sources are visible in **My sources**. Advanced converter options remain collapsed.
    The combined installer supplies the converter; no manual path is needed.
-   Independent collection and indexing actions remain available in **Base locale**.
+   Independent collection and indexing actions remain available in **Synchronization**.
 
 The local synchronization action runs `cortex sync --json`; it does not require
 Confluence. The Confluence collection action is distinct and always passes
 `--force` because cadence must not override an explicit user gesture.
 
-The **Pages Confluence** screen creates the initial configuration itself. Users do not
+The **My sources** screen creates the initial configuration itself. Users do not
 need to find or edit a TOML file. Existing configurations keep their exact advanced
 values and continue through the compare-and-swap mutation path.
 Configurations created by releases that omitted `console_path` are repaired
@@ -192,7 +201,7 @@ display is lost.
 | Shortcut | Action |
 |---|---|
 | `F5` | Reload the current screen |
-| `Ctrl+S` | Save the document folder when its field has focus; otherwise save and connect Cortex in Settings |
+| `Ctrl+S` | Save the document folder when its field has focus, or save and connect Cortex when the CLI path field has focus |
 | `Tab` / `Shift+Tab` | Move between controls; the focused control is outlined |
 | `Esc` | Cancel the open confirmation dialog |
 | `Enter` | Submit the field being edited: page URL, space URL, PAT, folder, path, start time |
@@ -224,7 +233,7 @@ main window to catch invalid WPF bindings before publication.
 The Settings screen provides a bounded Cortex CLI timeout of 15, 30, 60, or
 120 seconds. The default is 30 seconds, including when Companion loads a
 settings file created by an older release. Select a longer value before using
-**Enregistrer et connecter** on a computer where `cortex.exe` needs more time
+**Save and connect** on a computer where `cortex.exe` needs more time
 to answer.
 
 The selected value is shared by the `cortex.exe --version` compatibility
@@ -294,7 +303,7 @@ git config core.hooksPath .githooks
 
 ### Interoperability proofs
 
-Five Python scripts under `tests/interop/` prove the contract Companion shares with
+Nine Python scripts under `tests/interop/` prove the contract Companion shares with
 the Cortex CLI on one machine. The `interoperability` workflow in both repositories
 runs them against the peer repository's `main` on every push and pull request.
 For coordinated changes, its manual `peer_ref` input selects the matching peer
@@ -307,17 +316,25 @@ branch or commit. The scripts can also be run locally against sibling checkouts.
   probe and the Python `confluence_writer` renderer and compares the bytes for
   schemas v1, v2, and v3, including empty selections and subtree roots.
 - `search_contract_proof.py` passes Python JSON search results through the real C#
-  parser and checks the three retrieval modes, including Unicode text.
+  parser and checks the retrieval modes, including Unicode text.
 - `confluence_contract_proof.py` passes the Python resolve, preview, pages, catalog
   and status documents through the C# records that parse them, and checks every
   value that crosses, not just that the document was accepted.
+- `daemon_and_server_contract_proof.py` verifies the shared server configuration and
+  daemon status JSON contracts across Python and C#.
+- `stats_and_profile_contract_proof.py` verifies `cortex stats --json` and team
+  profile import/export JSON contracts across Python and C#.
+- `doctor_and_clients_contract_proof.py` verifies `cortex doctor --json` and
+  `cortex register --json` payloads across Python and C#.
 - `cli_surface_proof.py` goes the other way: the C# probe captures every Cortex
   command line the desktop builds, from the code that builds it, and Cortex parses
   each with the parser that runs it, stopping before anything runs. A renamed
   subcommand, a parent option moved after its subcommand or a dropped flag fails
   here instead of on the user's desktop.
+- `daemon_pipe_proof.py` verifies Windows named-pipe search and cancellation against
+  the real shared Cortex daemon.
 
-All five need `dotnet` on the PATH, a Debug build of `tests/CortexCompanion.LockProbe`
+All nine need `dotnet` on the PATH, a Debug build of `tests/CortexCompanion.LockProbe`
 and a Python interpreter with the Cortex dependencies installed; all but the lock
 proof also expect a Cortex checkout next to this repository, in `../Cortex`. The
 command-line proof reads `CORTEX_CHECKOUT` when a branch checkout lives elsewhere.
@@ -329,7 +346,11 @@ python tests/interop/lock_interop_proof.py
 python tests/interop/renderer_differential_proof.py
 python tests/interop/search_contract_proof.py
 python tests/interop/confluence_contract_proof.py
+python tests/interop/daemon_and_server_contract_proof.py
+python tests/interop/stats_and_profile_contract_proof.py
+python tests/interop/doctor_and_clients_contract_proof.py
 python tests/interop/cli_surface_proof.py
+python tests/interop/daemon_pipe_proof.py
 ```
 
 The manual `release-pair` workflow validates an exact pair of source commits.
@@ -374,14 +395,14 @@ Licensed under the Apache License 2.0.
 
 ## Search and freshness
 
-The **Recherche** screen provides indexed excerpts, filters and source opening. **Base locale** distinguishes the published generation from the latest observed successful index run. See [validation commands and coverage limits](docs/validation.md).
+The **Search** screen provides indexed excerpts, filters and source opening. **Synchronization** distinguishes the published generation from the latest observed successful index run. See [validation commands and coverage limits](docs/validation.md).
 
 Desktop search is available with every Cortex this build accepts, since the accepted
-floor is the CLI it ships with. Use **Interrompre** or Escape to cancel a search. Editing its
+floor is the CLI it ships with. Use **Stop** or Escape to cancel a search. Editing its
 criteria clears obsolete results, and the last submitted criteria remain visible.
 Unavailable source opening includes an explanation. Freshness is shown directly in
-Recherche and Base locale, with navigation to synchronization and settings.
+Search and Synchronization, with navigation to synchronization and settings.
 
 Refreshing or revisiting settings and scheduling preserves unsaved path, time and
 preset edits. To configure Confluence authentication for the first time, follow
-**Pages Confluence** and complete the inline connection form.
+**My sources** and complete the inline connection form.

@@ -8,7 +8,7 @@ Search and freshness are available starting with release 2026.0906.00.
 Home, the getting-started guide, history, the search preview/copy action and
 on-demand update checks are available starting with release 2026.0906.01.
 
-The **Recherche** destination queries the Cortex JSON search contract. It offers
+The **Search** destination queries the Cortex JSON search contract. It offers
 an exact section filter, a source-kind filter, bounded excerpts and explicit
 source opening. Empty results, degraded ranking, timeout and transport/contract
 failure are separate states. Reconnecting settings cancels the obsolete runtime's
@@ -16,12 +16,13 @@ search; closing the window also cancels a read-only search. Every Cortex this
 build accepts carries the search contract, so search follows the startup
 handshake and has no version floor of its own.
 
-Advanced filters start collapsed. Select a result to inspect its preview, then
-use **Copier l'extrait et sa référence** to copy the excerpt, title and source.
+Advanced filters start collapsed. Select a result to inspect its preview (the
+first hit is selected automatically, and double-clicking opens its source), then
+use **Copy excerpt and reference** to copy the excerpt, title and source.
 Editing the query or filters clears the obsolete results and selection.
-**Interrompre** or Escape cancels an active search.
+**Stop** or Escape cancels an active search.
 
-The **Base locale** screen distinguishes the last successful collection from the
+The **Synchronization** screen distinguishes the last successful collection from the
 published generation and the latest successful index generation observed in
 Companion's durable runs. The reader examines at most 100 recent run directories.
 A newer unfinished or failed run prevents a current confirmation. Missing,
@@ -58,9 +59,13 @@ dotnet test CortexCompanion.sln -c Release --no-restore
 dotnet build tests/CortexCompanion.LockProbe/CortexCompanion.LockProbe.csproj --no-restore
 python tests/interop/search_contract_proof.py
 python tests/interop/confluence_contract_proof.py
+python tests/interop/daemon_and_server_contract_proof.py
+python tests/interop/stats_and_profile_contract_proof.py
+python tests/interop/doctor_and_clients_contract_proof.py
 python tests/interop/cli_surface_proof.py
 python tests/interop/renderer_differential_proof.py
 python tests/interop/lock_interop_proof.py
+python tests/interop/daemon_pipe_proof.py
 ```
 
 The Python proofs expect a sibling `Cortex` checkout with its dependencies installed.
@@ -160,3 +165,9 @@ Manual acceptance: change the saved folder, restart, update it, and verify readi
 | Area | Scenario | Expected behavior |
 |---|---|---|
 | Settings and overview | Mount a section on another folder with `cortex config set-root`, rename that folder, then open Settings and press F5 | The Sections card shows the section as mounted with a "Folder not found" warning, the overview names it and announces it; choosing "Mount elsewhere" on the renamed folder and confirming restores the listing, shows the restart hint, and History labels a partial update made while the folder was missing "Fix the configured section roots" |
+
+## UX and enterprise adoption checks (2026.1203.00)
+
+- Automated contrast checks verify both `DarkTheme.xaml` and `LightTheme.xaml` against WCAG AA text contrast and 3:1 border/focus-ring thresholds, alongside `Follow Windows` theme resolution.
+- Settings tests verify saving `Appearance and language` updates `settings.json` directly without triggering a CLI reconnect, and confirm `Ctrl+S` stays scoped to the knowledge-base path and CLI path fields.
+- Service and ViewModel tests verify `AI tools and health` (`cortex doctor --json`, `cortex register --json`), `Background AI service` shared-daemon toggle/stop, and `Team profiles` export/import flows.
