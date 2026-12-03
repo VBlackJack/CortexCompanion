@@ -17,4 +17,10 @@ public interface IFileDialogService
 
     /// <summary>Selects the optional Confluence converter executable.</summary>
     string? SelectConfluenceConverterExecutable(string? currentPath);
+
+    /// <summary>Selects a shared team profile file to validate and import.</summary>
+    string? SelectProfileToImport() => null;
+
+    /// <summary>Selects a destination file path when exporting a team profile.</summary>
+    string? SelectProfileExportPath() => null;
 }

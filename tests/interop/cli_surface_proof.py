@@ -127,6 +127,63 @@ _EXPECTED: dict[str, Expectation] = {
     ),
     "daemon.status": Expectation("daemon", {"operation": "status", "json": True}),
     "daemon.stop": Expectation("daemon", {"operation": "stop", "wait": True, "json": True}),
+    "stats.days": Expectation(
+        "stats",
+        {"days": 30, "all": False, "json": True, "reset": False, "yes": False},
+    ),
+    "stats.all": Expectation(
+        "stats",
+        {"days": None, "all": True, "json": True, "reset": False, "yes": False},
+    ),
+    "stats.reset": Expectation(
+        "stats",
+        {"days": None, "all": False, "json": True, "reset": True, "yes": True},
+    ),
+    "profile.validate": Expectation(
+        "profile",
+        {"operation": "validate", "file": FromInput("profile_path"), "json": True},
+    ),
+    "profile.export": Expectation(
+        "profile",
+        {
+            "operation": "export",
+            "output": FromInput("output_path"),
+            "name": None,
+            "description": None,
+            "no_confluence": False,
+            "json": True,
+        },
+    ),
+    "profile.apply_dry_run": Expectation(
+        "profile",
+        {
+            "operation": "apply",
+            "file": FromInput("profile_path"),
+            "dry_run": True,
+            "replace_spaces": False,
+            "json": True,
+        },
+    ),
+    "profile.apply": Expectation(
+        "profile",
+        {
+            "operation": "apply",
+            "file": FromInput("profile_path"),
+            "dry_run": False,
+            "replace_spaces": False,
+            "json": True,
+        },
+    ),
+    "profile.apply_replace_spaces": Expectation(
+        "profile",
+        {
+            "operation": "apply",
+            "file": FromInput("profile_path"),
+            "dry_run": False,
+            "replace_spaces": True,
+            "json": True,
+        },
+    ),
     "confluence.catalog": Expectation(
         "confluence",
         {

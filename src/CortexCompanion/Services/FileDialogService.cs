@@ -68,6 +68,33 @@ public sealed class FileDialogService : IFileDialogService
         return NormalizeSelection(dialog.ShowDialog(), dialog.FileName);
     }
 
+    /// <inheritdoc />
+    public string? SelectProfileToImport()
+    {
+        OpenFileDialog dialog = new()
+        {
+            CheckFileExists = true,
+            Filter = UiStrings.ProfileFileDialogFilter,
+            Multiselect = false,
+            Title = UiStrings.ProfileOpenDialogTitle,
+        };
+        return NormalizeSelection(dialog.ShowDialog(), dialog.FileName);
+    }
+
+    /// <inheritdoc />
+    public string? SelectProfileExportPath()
+    {
+        SaveFileDialog dialog = new()
+        {
+            AddExtension = true,
+            FileName = UiStrings.ProfileDefaultExportFileName,
+            Filter = UiStrings.ProfileFileDialogFilter,
+            OverwritePrompt = true,
+            Title = UiStrings.ProfileSaveDialogTitle,
+        };
+        return NormalizeSelection(dialog.ShowDialog(), dialog.FileName);
+    }
+
     private static void SetInitialDirectory(FileDialog dialog, string? currentPath)
     {
         string? directory = string.IsNullOrWhiteSpace(currentPath)

@@ -730,4 +730,56 @@
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Service partagé</value></data>
   <data name="HomeDaemonAttention" xml:space="preserve"><value>Problème du service partagé ({0}). Ouvrez Réglages pour vérifier ou arrêter le point de terminaison.</value></data>
+  <data name="HistoryStatsTitle" xml:space="preserve"><value>Statistiques d'utilisation locales</value></data>
+  <data name="HistoryStatsDescription" xml:space="preserve"><value>Agrégées localement à partir de vos recherches et indexations (sans texte de requête ni chemin privé).</value></data>
+  <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Période</value></data>
+  <data name="HistoryStatsWindow30Days" xml:space="preserve"><value>30 derniers jours</value></data>
+  <data name="HistoryStatsWindowAllTime" xml:space="preserve"><value>Tout l'historique</value></data>
+  <data name="HistoryStatsUnavailable" xml:space="preserve"><value>Les statistiques locales apparaissent une fois Cortex connecté.</value></data>
+  <data name="HistoryStatsLoading" xml:space="preserve"><value>Chargement des statistiques locales...</value></data>
+  <data name="HistoryStatsEmpty" xml:space="preserve"><value>Aucun événement d'utilisation local enregistré sur cette période.</value></data>
+  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>Les statistiques d'utilisation n'ont pas pu être lues. Vérifiez qu'aucune autre opération Cortex ne détient le verrou.</value></data>
+  <data name="HistoryStatsSummary" xml:space="preserve"><value>{0} recherche(s) ({1} / semaine), {2} sans résultat, {3} dégradée(s), {4} indexation(s) ({5} erreur(s)).</value></data>
+  <data name="HistoryStatsLatency" xml:space="preserve"><value>Latence de recherche : p50 {0} ms, p95 {1} ms.</value></data>
+  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Latence de recherche : pas encore mesurée.</value></data>
+  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Modes : {0} | Surfaces : {1}</value></data>
+  <data name="HistoryStatsNoBreakdown" xml:space="preserve"><value>Aucun enregistrement</value></data>
+  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Actualiser les statistiques</value></data>
+  <data name="HistoryStatsReset" xml:space="preserve"><value>Réinitialiser les statistiques</value></data>
+  <data name="HistoryStatsResetConfirmTitle" xml:space="preserve"><value>Réinitialiser les statistiques locales</value></data>
+  <data name="HistoryStatsResetConfirmMessage" xml:space="preserve"><value>Supprimer le fichier local des statistiques anonymisées ? Vos documents et votre index ne sont pas affectés.</value></data>
+  <data name="HistoryStatsResetDone" xml:space="preserve"><value>Les statistiques d'utilisation locales ont été supprimées.</value></data>
+  <data name="HistoryStatsResetAbsent" xml:space="preserve"><value>Aucun fichier de statistiques locales n'était présent.</value></data>
+  <data name="HistoryStatsResetCancelled" xml:space="preserve"><value>Les statistiques locales ont été conservées.</value></data>
+  <data name="HistoryStatsResetFailed" xml:space="preserve"><value>Les statistiques locales n'ont pas pu être supprimées.</value></data>
+  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Profils d'équipe</value></data>
+  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Exportez les réglages non secrets de l'espace et du serveur pour votre équipe, ou prévisualisez et appliquez un profil.</value></data>
+  <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choisissez un fichier profil pour le valider et l'importer, ou exportez votre configuration actuelle.</value></data>
+  <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Les profils d'équipe sont disponibles une fois Cortex connecté.</value></data>
+  <data name="SettingsProfilesImport" xml:space="preserve"><value>Importer un profil d'équipe...</value></data>
+  <data name="SettingsProfilesExport" xml:space="preserve"><value>Exporter un profil d'équipe...</value></data>
+  <data name="SettingsProfilesReplaceSpaces" xml:space="preserve"><value>Remplacer les espaces Confluence existants au lieu de fusionner</value></data>
+  <data name="ProfileOpenDialogTitle" xml:space="preserve"><value>Sélectionner un profil d'équipe Cortex à importer</value></data>
+  <data name="ProfileSaveDialogTitle" xml:space="preserve"><value>Exporter le profil d'équipe Cortex</value></data>
+  <data name="ProfileFileDialogFilter" xml:space="preserve"><value>Fichiers profil d'équipe (*.toml)|*.toml|Tous les fichiers (*.*)|*.*</value></data>
+  <data name="ProfileDefaultExportFileName" xml:space="preserve"><value>cortex-profile.toml</value></data>
+  <data name="SettingsProfilesValidating" xml:space="preserve"><value>Validation et prévisualisation du profil d'équipe...</value></data>
+  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>Le profil sélectionné est invalide ({0}).</value></data>
+  <data name="SettingsProfilesPreviewFailed" xml:space="preserve"><value>Le profil n'a pas pu être prévisualisé ({0}). Vérifiez qu'un dossier documentaire est déjà enregistré.</value></data>
+  <data name="SettingsProfilesApplyConfirmTitle" xml:space="preserve"><value>Appliquer le profil d'équipe</value></data>
+  <data name="SettingsProfilesApplyConfirm" xml:space="preserve"><value>Profil "{0}" : config utilisateur modifiée = {1}, Confluence modifiée = {2} (+{3} ajouté(s), {4} mis à jour, {5} conservé(s)). Appliquer ces réglages maintenant ?</value></data>
+  <data name="SettingsProfilesApplyConfirmReplace" xml:space="preserve"><value>Profil "{0}" : config utilisateur modifiée = {1}, Confluence modifiée = {2} (+{3} ajouté(s) ; les espaces Confluence existants seront REMPLACÉS). Appliquer ces réglages maintenant ?</value></data>
+  <data name="SettingsProfilesApplying" xml:space="preserve"><value>Application du profil d'équipe...</value></data>
+  <data name="SettingsProfilesApplyCancelled" xml:space="preserve"><value>Le profil d'équipe n'a pas été appliqué.</value></data>
+  <data name="SettingsProfilesApplied" xml:space="preserve"><value>Profil d'équipe appliqué (config utilisateur modifiée : {0}, Confluence modifiée : {1}).</value></data>
+  <data name="SettingsProfilesAppliedWithActions" xml:space="preserve"><value>Profil d'équipe appliqué (config utilisateur modifiée : {0}, Confluence modifiée : {1}). {2}</value></data>
+  <data name="SettingsProfilesRestartHint" xml:space="preserve"><value>Redémarrez les clients MCP connectés (et arrêtez le service actif si besoin).</value></data>
+  <data name="SettingsProfilesReindexHint" xml:space="preserve"><value>Mettez à jour vos documents pour appliquer les modifications d'indexation.</value></data>
+  <data name="SettingsProfilesApplyFailed" xml:space="preserve"><value>Le profil d'équipe n'a pas pu être appliqué ({0}).</value></data>
+  <data name="SettingsProfilesExporting" xml:space="preserve"><value>Exportation du profil d'équipe actuel...</value></data>
+  <data name="SettingsProfilesExported" xml:space="preserve"><value>Profil d'équipe exporté vers {0}.</value></data>
+  <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Profil d'équipe exporté vers {0} (avertissements : {1}).</value></data>
+  <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>Le profil d'équipe n'a pas pu être exporté ({0}). Vérifiez qu'un dossier documentaire valide est enregistré.</value></data>
+  <data name="BooleanYes" xml:space="preserve"><value>oui</value></data>
+  <data name="BooleanNo" xml:space="preserve"><value>non</value></data>
 </root>
