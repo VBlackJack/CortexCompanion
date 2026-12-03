@@ -25,6 +25,7 @@ public sealed class SearchViewModel : ViewModelBase
     private RetrievalModeChoice _retrievalMode = RetrievalModes[0];
     private long _criteriaRevision;
     private bool _hasExecuted;
+    private bool _lastSearchSucceeded;
     private string _executedCriteria = string.Empty;
     private string _searchSummary = string.Empty;
     private string _query = string.Empty;
@@ -114,7 +115,7 @@ public sealed class SearchViewModel : ViewModelBase
     public string Status { get => _status; private set { if (SetProperty(ref _status, value)) { OnPropertyChanged(nameof(HasNoResults)); } } }
 
     /// <summary>Distinguishes an empty successful search from an error or initial state.</summary>
-    public bool HasNoResults => _hasExecuted && Results.Count == 0 && Status == UiStrings.SearchEmpty;
+    public bool HasNoResults => _hasExecuted && _lastSearchSucceeded && Results.Count == 0;
 
     /// <summary>Clears filters without submitting a new query automatically.</summary>
     public ICommand ClearFiltersCommand => _clearFilters;
@@ -156,6 +157,7 @@ public sealed class SearchViewModel : ViewModelBase
     {
         _criteriaRevision++;
         if (!_hasExecuted) { return; }
+        _lastSearchSucceeded = false;
         Results.Clear();
         Selected = null;
         SearchSummary = string.Empty;
@@ -167,6 +169,7 @@ public sealed class SearchViewModel : ViewModelBase
 
     private async Task SearchAsync()
     {
+        _lastSearchSucceeded = false;
         Results.Clear();
         Selected = null;
         SearchSummary = string.Empty;
@@ -190,8 +193,10 @@ public sealed class SearchViewModel : ViewModelBase
             foreach (SearchHit hit in response.Results) { Results.Add(hit); }
             SearchSummary = UiStrings.FormatSearchSummary(
                 FormatEffectiveMode(response.Mode), stopwatch.ElapsedMilliseconds);
+            _lastSearchSucceeded = true;
             Status = response.Degraded ? UiStrings.SearchDegraded :
                 Results.Count == 0 ? UiStrings.SearchEmpty : UiStrings.SearchComplete;
+            OnPropertyChanged(nameof(HasNoResults));
         }
         catch (OperationCanceledException) { Status = UiStrings.SearchCancelled; }
         catch (TimeoutException) { Status = UiStrings.SearchTimeout; }
