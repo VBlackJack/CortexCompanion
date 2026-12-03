@@ -9,7 +9,7 @@ using CortexCompanion.Models;
 namespace CortexCompanion.Services;
 
 /// <summary>Implements the Cortex configuration JSON contract without reading TOML files.</summary>
-public sealed partial class CortexConfigClient : ICortexConfigClient, ISectionRootsClient
+public sealed partial class CortexConfigClient : ICortexConfigClient, ISectionRootsClient, IServerConfigClient
 {
     private readonly IProcessRunner _processRunner;
 

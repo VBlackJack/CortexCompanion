@@ -56,7 +56,10 @@ public partial class App : Application, IDisposable
                 fileDialogs,
                 new ConfluenceCredentialTargetProvider(),
                 new WindowsCredentialManagerStore(),
-                new SectionRootConfirmationService());
+                new SectionRootConfirmationService(),
+                configClient,
+                new CortexDaemonControlClient(processRunner),
+                new ServerModeConfirmationService());
             MainViewModel viewModel = new(runtimeCoordinator, settings,
                 new HistoryViewModel(new OperationHistoryReader(paths)));
             MainWindow window = new(viewModel, new RunInterruptionConfirmationService());

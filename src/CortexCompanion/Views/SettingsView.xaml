@@ -191,6 +191,67 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource PageCardStyle}"
+                    Margin="{StaticResource MarginSectionBottom}"
+                    IsEnabled="{Binding IsCliReady}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsServerTitle}"
+                               FontSize="{StaticResource FontSizeTitle}"
+                               FontWeight="SemiBold"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsServerDescription}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding ServerConfigStateText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding ServerConfigStateText}"
+                               AutomationProperties.LiveSetting="Polite"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock x:Name="ServerModeLabel"
+                               Text="{x:Static localization:UiStrings.SettingsServerModeLabel}"
+                               Margin="{StaticResource MarginLabelBottom}" />
+                    <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ServerModeLabel}"
+                              ItemsSource="{Binding ServerModeOptions}"
+                              SelectedItem="{Binding SelectedServerMode, Mode=TwoWay}"
+                              DisplayMemberPath="DisplayName"
+                              Width="{StaticResource SettingsInputWidth}"
+                              HorizontalAlignment="Left"
+                              Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding SelectedServerMode.Description}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <Button Content="{x:Static localization:UiStrings.SettingsServerModeSave}"
+                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerModeSave}"
+                            Command="{Binding ApplyServerModeCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Left"
+                            Margin="{StaticResource MarginSectionBottom}" />
+                    <TextBlock Text="{Binding DaemonStateText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding DaemonStateText}"
+                               AutomationProperties.LiveSetting="Polite"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding DaemonDetailsText}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasDaemonDetails, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
+                                Command="{Binding RefreshDaemonStatusCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsDaemonStop}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStop}"
+                                Command="{Binding StopDaemonCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Expander x:Name="TechnicalSettings" Header="{x:Static localization:UiStrings.ExperienceTechnical}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceTechnical}" IsExpanded="{Binding NeedsCliSetup, Mode=OneWay}">
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginSectionBottom}">

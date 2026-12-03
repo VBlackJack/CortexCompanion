@@ -55,7 +55,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IFileDialogService fileDialogs,
         IConfluenceCredentialTargetProvider credentialTargetProvider,
         IConfluenceCredentialStore credentialStore,
-        ISectionRootConfirmationService sectionRootConfirmations)
+        ISectionRootConfirmationService sectionRootConfirmations,
+        IServerConfigClient? serverConfigClient = null,
+        ICortexDaemonControlClient? daemonControlClient = null,
+        IServerModeConfirmationService? serverModeConfirmations = null)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _cliPathDiscovery = cliPathDiscovery ?? throw new ArgumentNullException(nameof(cliPathDiscovery));
@@ -90,6 +93,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _useDefaultSectionLocationCommand = new AsyncRelayCommand<SectionRootItem>(
             UseDefaultSectionLocationAsync,
             item => !IsBusy && IsCliReady && item.CanUseDefaultLocation);
+        InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
     }
 
     /// <summary>Gets or sets the Cortex executable selected by the user.</summary>
@@ -514,6 +518,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         await RefreshSectionRootsCoreAsync(cliPath, cancellationToken);
         await RefreshConfluenceCredentialTargetAsync(cliPath, cancellationToken);
+        await RefreshServerAndDaemonCoreAsync(cliPath, cancellationToken);
         return configRefreshed;
     }
 
@@ -646,6 +651,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ConfluenceCredentialTarget = string.Empty;
         ConfluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
         ApplySectionRoots(null, null);
+        ClearServerModeProjection();
     }
 
     private void RaiseCommandStates()
@@ -660,6 +666,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _saveKnowledgeBaseCommand.RaiseCanExecuteChanged();
         _mountSectionElsewhereCommand.RaiseCanExecuteChanged();
         _useDefaultSectionLocationCommand.RaiseCanExecuteChanged();
+        RaiseServerModeCommandStates();
         OnPropertyChanged(nameof(CanStoreConfluenceCredential));
     }
 

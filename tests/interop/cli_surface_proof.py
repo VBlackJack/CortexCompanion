@@ -115,6 +115,18 @@ _EXPECTED: dict[str, Expectation] = {
             "expected_hash": FromInput("expected_hash"),
         },
     ),
+    "config.server": Expectation("config", {"operation": "server", "json": True}),
+    "config.set_server_mode": Expectation(
+        "config",
+        {
+            "operation": "set-server-mode",
+            "json": True,
+            "mode": FromInput("mode"),
+            "expected_hash": FromInput("expected_hash"),
+        },
+    ),
+    "daemon.status": Expectation("daemon", {"operation": "status", "json": True}),
+    "daemon.stop": Expectation("daemon", {"operation": "stop", "wait": True, "json": True}),
     "confluence.catalog": Expectation(
         "confluence",
         {

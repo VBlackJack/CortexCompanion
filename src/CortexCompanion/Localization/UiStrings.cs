@@ -179,6 +179,34 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsConfluenceCredentialReadyFormat"));
     private static readonly CompositeFormat LabelledValueFormat =
         CompositeFormat.Parse(GetString("LabelledValueFormat"));
+    private static readonly CompositeFormat SettingsServerConfigReadyFormat =
+        CompositeFormat.Parse(GetString("SettingsServerConfigReady"));
+    private static readonly CompositeFormat SettingsServerModeConfirmFormat =
+        CompositeFormat.Parse(GetString("SettingsServerModeConfirm"));
+    private static readonly CompositeFormat SettingsServerModeConfirmWithRunningDaemonFormat =
+        CompositeFormat.Parse(GetString("SettingsServerModeConfirmWithRunningDaemon"));
+    private static readonly CompositeFormat SettingsServerModeSavedFormat =
+        CompositeFormat.Parse(GetString("SettingsServerModeSaved"));
+    private static readonly CompositeFormat SettingsServerModeSavedRestartFormat =
+        CompositeFormat.Parse(GetString("SettingsServerModeSavedRestart"));
+    private static readonly CompositeFormat SettingsServerModeUnchangedFormat =
+        CompositeFormat.Parse(GetString("SettingsServerModeUnchanged"));
+    private static readonly CompositeFormat SettingsDaemonRunningFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonRunning"));
+    private static readonly CompositeFormat SettingsDaemonRunningSyncFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonRunningSync"));
+    private static readonly CompositeFormat SettingsDaemonRunningDrainingFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonRunningDraining"));
+    private static readonly CompositeFormat SettingsDaemonEndpointUnavailableFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonEndpointUnavailable"));
+    private static readonly CompositeFormat SettingsDaemonDetailsFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonDetails"));
+    private static readonly CompositeFormat SettingsDaemonStopConfirmActiveFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonStopConfirmActive"));
+    private static readonly CompositeFormat SettingsDaemonStopUnavailableOutcomeFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonStopUnavailableOutcome"));
+    private static readonly CompositeFormat HomeDaemonAttentionFormat =
+        CompositeFormat.Parse(GetString("HomeDaemonAttention"));
     /// <summary>Gets the application title.</summary>
     public static string AppTitle => GetString(nameof(AppTitle));
 
@@ -1076,6 +1104,164 @@ public static partial class UiStrings
     public static string SearchGoToSync => GetString(nameof(SearchGoToSync));
     /// <summary>Gets the navigation label for Confluence setup.</summary>
     public static string SettingsGoToConfluence => GetString(nameof(SettingsGoToConfluence));
+
+    /// <summary>Gets the heading of the shared server and daemon settings card.</summary>
+    public static string SettingsServerTitle => GetString(nameof(SettingsServerTitle));
+
+    /// <summary>Gets the explanation of shared server vs per-client operation.</summary>
+    public static string SettingsServerDescription => GetString(nameof(SettingsServerDescription));
+
+    /// <summary>Gets the server mode combo-box label.</summary>
+    public static string SettingsServerModeLabel => GetString(nameof(SettingsServerModeLabel));
+
+    /// <summary>Gets the display name of the per-client server mode.</summary>
+    public static string SettingsServerModePerClient => GetString(nameof(SettingsServerModePerClient));
+
+    /// <summary>Gets the display name of the shared daemon mode.</summary>
+    public static string SettingsServerModeShared => GetString(nameof(SettingsServerModeShared));
+
+    /// <summary>Gets the description of per-client server mode.</summary>
+    public static string SettingsServerModePerClientDescription => GetString(nameof(SettingsServerModePerClientDescription));
+
+    /// <summary>Gets the description of shared daemon mode.</summary>
+    public static string SettingsServerModeSharedDescription => GetString(nameof(SettingsServerModeSharedDescription));
+
+    /// <summary>Gets the label for the apply server mode action.</summary>
+    public static string SettingsServerModeSave => GetString(nameof(SettingsServerModeSave));
+
+    /// <summary>Gets the placeholder before Cortex connects.</summary>
+    public static string SettingsServerConfigUnavailable => GetString(nameof(SettingsServerConfigUnavailable));
+
+    /// <summary>Gets the guidance shown when no saved document folder exists yet.</summary>
+    public static string SettingsServerConfigRequiresSavedFolder => GetString(nameof(SettingsServerConfigRequiresSavedFolder));
+
+    /// <summary>Gets the notice shown when Cortex configuration is invalid.</summary>
+    public static string SettingsServerConfigInvalid => GetString(nameof(SettingsServerConfigInvalid));
+
+    /// <summary>Gets the fallback message when `config server --json` fails.</summary>
+    public static string SettingsServerConfigReadFailed => GetString(nameof(SettingsServerConfigReadFailed));
+
+    /// <summary>Formats the resolved `[server]` mode and idle delay summary.</summary>
+    public static string FormatSettingsServerConfigReady(string modeLabel, int idleTimeoutSeconds) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerConfigReadyFormat, modeLabel, idleTimeoutSeconds);
+
+    /// <summary>Gets the title for the server mode confirmation dialog.</summary>
+    public static string SettingsServerModeConfirmTitle => GetString(nameof(SettingsServerModeConfirmTitle));
+
+    /// <summary>Formats the server mode confirmation prompt.</summary>
+    public static string FormatSettingsServerModeConfirm(string modeLabel) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerModeConfirmFormat, modeLabel);
+
+    /// <summary>Formats the server mode confirmation prompt when a shared daemon is running.</summary>
+    public static string FormatSettingsServerModeConfirmWithRunningDaemon(string modeLabel) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerModeConfirmWithRunningDaemonFormat, modeLabel);
+
+    /// <summary>Gets the in-flight status shown while persisting `[server].mode`.</summary>
+    public static string SettingsServerModeSaving => GetString(nameof(SettingsServerModeSaving));
+
+    /// <summary>Formats the saved server mode message.</summary>
+    public static string FormatSettingsServerModeSaved(string modeLabel) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerModeSavedFormat, modeLabel);
+
+    /// <summary>Formats the saved server mode message noting client restart.</summary>
+    public static string FormatSettingsServerModeSavedRestart(string modeLabel) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerModeSavedRestartFormat, modeLabel);
+
+    /// <summary>Formats the unchanged server mode message.</summary>
+    public static string FormatSettingsServerModeUnchanged(string modeLabel) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsServerModeUnchangedFormat, modeLabel);
+
+    /// <summary>Gets the conflict reload message for server mode changes.</summary>
+    public static string SettingsServerModeConflict => GetString(nameof(SettingsServerModeConflict));
+
+    /// <summary>Gets the failure message when saving server mode fails.</summary>
+    public static string SettingsServerModeSaveFailed => GetString(nameof(SettingsServerModeSaveFailed));
+
+    /// <summary>Gets the message requesting saved settings before changing server mode.</summary>
+    public static string SettingsServerModeRefreshRequired => GetString(nameof(SettingsServerModeRefreshRequired));
+
+    /// <summary>Gets the status shown when a server mode change is cancelled.</summary>
+    public static string SettingsServerModeChangeCancelled => GetString(nameof(SettingsServerModeChangeCancelled));
+
+    /// <summary>Gets the action label for refreshing shared daemon status.</summary>
+    public static string SettingsDaemonStatusRefresh => GetString(nameof(SettingsDaemonStatusRefresh));
+
+    /// <summary>Gets the action label for stopping the shared daemon.</summary>
+    public static string SettingsDaemonStop => GetString(nameof(SettingsDaemonStop));
+
+    /// <summary>Gets the placeholder before daemon status is queried.</summary>
+    public static string SettingsDaemonStateUnavailable => GetString(nameof(SettingsDaemonStateUnavailable));
+
+    /// <summary>Gets the fallback message when daemon status could not be read.</summary>
+    public static string SettingsDaemonStateReadFailed => GetString(nameof(SettingsDaemonStateReadFailed));
+
+    /// <summary>Formats the summary when the shared daemon is running.</summary>
+    public static string FormatSettingsDaemonRunning(int pid, int sessions, int inFlight) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningFormat, pid, sessions, inFlight);
+
+    /// <summary>Formats the summary when the shared daemon is running an indexing sync.</summary>
+    public static string FormatSettingsDaemonRunningSync(int pid, int sessions) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningSyncFormat, pid, sessions);
+
+    /// <summary>Formats the summary when the shared daemon is draining before exit.</summary>
+    public static string FormatSettingsDaemonRunningDraining(int pid, int sessions) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningDrainingFormat, pid, sessions);
+
+    /// <summary>Gets the summary when the shared daemon is stopped.</summary>
+    public static string SettingsDaemonStopped => GetString(nameof(SettingsDaemonStopped));
+
+    /// <summary>Formats the summary when the daemon endpoint is unavailable.</summary>
+    public static string FormatSettingsDaemonEndpointUnavailable(string reason) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonEndpointUnavailableFormat, reason);
+
+    /// <summary>Formats the daemon endpoint detail line.</summary>
+    public static string FormatSettingsDaemonDetails(string endpoint) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonDetailsFormat, endpoint);
+
+    /// <summary>Gets the in-flight status shown while probing the daemon.</summary>
+    public static string SettingsDaemonChecking => GetString(nameof(SettingsDaemonChecking));
+
+    /// <summary>Gets the title of the stop shared daemon confirmation dialog.</summary>
+    public static string SettingsDaemonStopConfirmTitle => GetString(nameof(SettingsDaemonStopConfirmTitle));
+
+    /// <summary>Gets the confirmation prompt when no active daemon sessions or sync are observed.</summary>
+    public static string SettingsDaemonStopConfirmIdle => GetString(nameof(SettingsDaemonStopConfirmIdle));
+
+    /// <summary>Formats the confirmation prompt warning about active daemon sessions or calls.</summary>
+    public static string FormatSettingsDaemonStopConfirmActive(int sessions, int inFlight) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonStopConfirmActiveFormat, sessions, inFlight);
+
+    /// <summary>Gets the in-flight status shown while stopping the daemon.</summary>
+    public static string SettingsDaemonStopping => GetString(nameof(SettingsDaemonStopping));
+
+    /// <summary>Gets the status shown when stopping the daemon is cancelled.</summary>
+    public static string SettingsDaemonStopCancelled => GetString(nameof(SettingsDaemonStopCancelled));
+
+    /// <summary>Gets the outcome message when the daemon stopped cleanly.</summary>
+    public static string SettingsDaemonStoppedOutcome => GetString(nameof(SettingsDaemonStoppedOutcome));
+
+    /// <summary>Gets the outcome message when the daemon acknowledged stop and is draining.</summary>
+    public static string SettingsDaemonStoppingOutcome => GetString(nameof(SettingsDaemonStoppingOutcome));
+
+    /// <summary>Gets the outcome message when no daemon was running.</summary>
+    public static string SettingsDaemonNotRunningOutcome => GetString(nameof(SettingsDaemonNotRunningOutcome));
+
+    /// <summary>Gets the outcome message when waiting for daemon drain timed out.</summary>
+    public static string SettingsDaemonStopTimeoutOutcome => GetString(nameof(SettingsDaemonStopTimeoutOutcome));
+
+    /// <summary>Formats the outcome message when the daemon endpoint refused stop.</summary>
+    public static string FormatSettingsDaemonStopUnavailableOutcome(string reason) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonStopUnavailableOutcomeFormat, reason);
+
+    /// <summary>Gets the fallback message when stopping the daemon throws a contract error.</summary>
+    public static string SettingsDaemonStopFailed => GetString(nameof(SettingsDaemonStopFailed));
+
+    /// <summary>Gets the shared daemon column heading on the Home status expander.</summary>
+    public static string HomeDaemonHeading => GetString(nameof(HomeDaemonHeading));
+
+    /// <summary>Formats the Home alert shown only when the daemon endpoint reports an unavailable failure.</summary>
+    public static string FormatHomeDaemonAttention(string reason) =>
+        string.Format(CultureInfo.CurrentCulture, HomeDaemonAttentionFormat, reason);
 
     private static string FormatOptionalDate(DateTimeOffset? value) => value is null
         ? ValueUnknown

@@ -248,6 +248,12 @@ internal static class Program
             "validate-confluence" => arguments.Length >= 3
                 ? await ValidateConfluenceAsync(arguments[1], arguments[2])
                 : UsageExitCode,
+            "validate-server-daemon" => arguments.Length >= 3
+                ? await ValidateServerDaemonAsync(
+                    arguments[1],
+                    arguments[2],
+                    arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedExit) ? parsedExit : 0)
+                : UsageExitCode,
             _ => UsageExitCode,
         };
     }
@@ -295,10 +301,58 @@ internal static class Program
         return 0;
     }
 
+    private static async Task<int> ValidateServerDaemonAsync(string kind, string path, int exitCode)
+    {
+        if (kind is not (
+            "config-server" or
+            "set-server-mode" or
+            "daemon-status" or
+            "daemon-stop" or
+            "daemon-stop-nowait"))
+        {
+            await Console.Error.WriteLineAsync($"Unknown contract kind: {kind}");
+            return UsageExitCode;
+        }
+
+        string payload = await File.ReadAllTextAsync(path);
+        ExitFixtureRunner runner = new(exitCode, payload);
+        string cliPath = Environment.ProcessPath ?? "fixture";
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+        try
+        {
+            object value = kind switch
+            {
+                "config-server" => await new CortexConfigClient(runner).GetServerConfigAsync(
+                    cliPath, timeout, CancellationToken.None),
+                "set-server-mode" => await new CortexConfigClient(runner).SetServerModeAsync(
+                    cliPath, ServerModeNames.Shared, CliSurfaceExpectedHash, timeout, CancellationToken.None),
+                "daemon-status" => await new CortexDaemonControlClient(runner).GetDaemonStatusAsync(
+                    cliPath, timeout, CancellationToken.None),
+                "daemon-stop" => await new CortexDaemonControlClient(runner).StopDaemonAsync(
+                    cliPath, wait: true, timeout, CancellationToken.None),
+                _ => await new CortexDaemonControlClient(runner).StopDaemonAsync(
+                    cliPath, wait: false, timeout, CancellationToken.None),
+            };
+            Console.WriteLine(JsonSerializer.Serialize(value));
+            return 0;
+        }
+        catch (CortexCliContractException exception)
+        {
+            await Console.Error.WriteLineAsync(exception.Message);
+            return ContractRefusedExitCode;
+        }
+    }
+
     private sealed class SearchFixtureRunner(string payload) : IProcessRunner
     {
         public Task<ProcessRunResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(ProcessRunResult.Completed(0, payload, string.Empty));
+    }
+
+    private sealed class ExitFixtureRunner(int exitCode, string payload) : IProcessRunner
+    {
+        public Task<ProcessRunResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(ProcessRunResult.Completed(exitCode, payload, string.Empty));
     }
 
     private sealed class ThrowingProcessRunner : IProcessRunner
@@ -377,6 +431,24 @@ internal static class Program
                     Inputs(("section", CliSurfaceSection), ("expected_hash", CliSurfaceExpectedHash)),
                     runner => new CortexConfigClient(runner).ClearSectionRootAsync(
                         cliPath, CliSurfaceSection, CliSurfaceExpectedHash, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "config.server",
+                    Inputs(),
+                    runner => new CortexConfigClient(runner).GetServerConfigAsync(cliPath, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "config.set_server_mode",
+                    Inputs(("mode", ServerModeNames.Shared), ("expected_hash", CliSurfaceExpectedHash)),
+                    runner => new CortexConfigClient(runner).SetServerModeAsync(
+                        cliPath, ServerModeNames.Shared, CliSurfaceExpectedHash, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "daemon.status",
+                    Inputs(),
+                    runner => new CortexDaemonControlClient(runner).GetDaemonStatusAsync(cliPath, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "daemon.stop",
+                    Inputs(),
+                    runner => new CortexDaemonControlClient(runner).StopDaemonAsync(
+                        cliPath, wait: true, CliSurfaceTimeout)),
                 await CaptureAsync(
                     "confluence.catalog",
                     Inputs(("config_path", confluenceConfig), ("space_key", CliSurfaceSpaceKey)),
