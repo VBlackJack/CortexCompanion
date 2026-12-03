@@ -59,9 +59,16 @@ public partial class App : Application, IDisposable
                 new SectionRootConfirmationService(),
                 configClient,
                 new CortexDaemonControlClient(processRunner),
-                new ServerModeConfirmationService());
-            MainViewModel viewModel = new(runtimeCoordinator, settings,
-                new HistoryViewModel(new OperationHistoryReader(paths)));
+                new ServerModeConfirmationService(),
+                new TeamProfileClient(processRunner),
+                new TeamProfileConfirmationService());
+            MainViewModel viewModel = new(
+                runtimeCoordinator,
+                settings,
+                new HistoryViewModel(
+                    new OperationHistoryReader(paths),
+                    new UsageStatsClient(processRunner),
+                    new UsageStatsConfirmationService()));
             MainWindow window = new(viewModel, new RunInterruptionConfirmationService());
             MainWindow = window;
             window.Show();

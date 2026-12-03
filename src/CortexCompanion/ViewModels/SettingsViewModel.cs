@@ -58,7 +58,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ISectionRootConfirmationService sectionRootConfirmations,
         IServerConfigClient? serverConfigClient = null,
         ICortexDaemonControlClient? daemonControlClient = null,
-        IServerModeConfirmationService? serverModeConfirmations = null)
+        IServerModeConfirmationService? serverModeConfirmations = null,
+        ITeamProfileClient? teamProfileClient = null,
+        ITeamProfileConfirmationService? profileConfirmations = null)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _cliPathDiscovery = cliPathDiscovery ?? throw new ArgumentNullException(nameof(cliPathDiscovery));
@@ -94,6 +96,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             UseDefaultSectionLocationAsync,
             item => !IsBusy && IsCliReady && item.CanUseDefaultLocation);
         InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
+        InitializeTeamProfileSection(teamProfileClient, profileConfirmations);
     }
 
     /// <summary>Gets or sets the Cortex executable selected by the user.</summary>
@@ -667,6 +670,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _mountSectionElsewhereCommand.RaiseCanExecuteChanged();
         _useDefaultSectionLocationCommand.RaiseCanExecuteChanged();
         RaiseServerModeCommandStates();
+        RaiseTeamProfileCommandStates();
         OnPropertyChanged(nameof(CanStoreConfluenceCredential));
     }
 

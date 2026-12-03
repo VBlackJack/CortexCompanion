@@ -39,7 +39,16 @@ public sealed partial class MainViewModel : ViewModelBase
         NavigateCommand = new RelayCommand<NavigationPage>(Navigate);
         History = history ?? new HistoryViewModel(new OperationHistoryReader(new AppPaths()));
         Updates = updates ?? new UpdatesViewModel(new ReleaseUpdateClient());
+        Settings.TeamProfileAppliedAsync += OnTeamProfileAppliedAsync;
         InitializeOverview();
+    }
+
+    private async Task OnTeamProfileAppliedAsync(bool confluenceChanged)
+    {
+        if (confluenceChanged && Pages.RefreshCommand.CanExecute(null))
+        {
+            await ((Commands.AsyncRelayCommand)Pages.RefreshCommand).ExecuteAsync(null);
+        }
     }
 
     /// <summary>Gets the configured Confluence pages screen.</summary>
@@ -250,6 +259,7 @@ public sealed partial class MainViewModel : ViewModelBase
         IsReadOnly = runtime.Handshake.IsReadOnly;
         HandshakeStatusText = CliHandshakePresenter.Format(runtime.Handshake);
         Updates.CortexVersion = runtime.Handshake.DetectedVersion?.ToString() ?? UiStrings.ValueUnknown;
+        History.UpdateRuntime(runtime.CliPath, !IsReadOnly, TimeSpan.FromSeconds(Settings.CliTimeoutSeconds));
         Sync.PropertyChanged += OnOverviewChanged;
         RefreshOverview();
         if (IsReadOnly)

@@ -252,6 +252,42 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource PageCardStyle}"
+                    Margin="{StaticResource MarginSectionBottom}"
+                    IsEnabled="{Binding IsCliReady}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsProfilesTitle}"
+                               FontSize="{StaticResource FontSizeTitle}"
+                               FontWeight="SemiBold"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsProfilesDescription}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding ProfileStatusText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding ProfileStatusText}"
+                               AutomationProperties.LiveSetting="Polite"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <CheckBox Content="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
+                              AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              IsChecked="{Binding ReplaceExistingConfluenceSpaces, Mode=TwoWay}"
+                              Margin="{StaticResource MarginStackItem}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{x:Static localization:UiStrings.SettingsProfilesImport}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesImport}"
+                                Command="{Binding ImportProfileCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsProfilesExport}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesExport}"
+                                Command="{Binding ExportProfileCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Expander x:Name="TechnicalSettings" Header="{x:Static localization:UiStrings.ExperienceTechnical}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceTechnical}" IsExpanded="{Binding NeedsCliSetup, Mode=OneWay}">
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginSectionBottom}">

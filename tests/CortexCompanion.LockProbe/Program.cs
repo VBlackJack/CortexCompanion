@@ -254,6 +254,12 @@ internal static class Program
                     arguments[2],
                     arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedExit) ? parsedExit : 0)
                 : UsageExitCode,
+            "validate-stats-profile" => arguments.Length >= 3
+                ? await ValidateStatsProfileAsync(
+                    arguments[1],
+                    arguments[2],
+                    arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedStatsExit) ? parsedStatsExit : 0)
+                : UsageExitCode,
             _ => UsageExitCode,
         };
     }
@@ -332,6 +338,54 @@ internal static class Program
                     cliPath, wait: true, timeout, CancellationToken.None),
                 _ => await new CortexDaemonControlClient(runner).StopDaemonAsync(
                     cliPath, wait: false, timeout, CancellationToken.None),
+            };
+            Console.WriteLine(JsonSerializer.Serialize(value));
+            return 0;
+        }
+        catch (CortexCliContractException exception)
+        {
+            await Console.Error.WriteLineAsync(exception.Message);
+            return ContractRefusedExitCode;
+        }
+    }
+
+    private static async Task<int> ValidateStatsProfileAsync(string kind, string path, int exitCode)
+    {
+        if (kind is not (
+            "stats" or
+            "stats-all" or
+            "stats-reset" or
+            "profile-validate" or
+            "profile-export" or
+            "profile-apply-dry-run" or
+            "profile-apply"))
+        {
+            await Console.Error.WriteLineAsync($"Unknown contract kind: {kind}");
+            return UsageExitCode;
+        }
+
+        string payload = await File.ReadAllTextAsync(path);
+        ExitFixtureRunner runner = new(exitCode, payload);
+        string cliPath = Environment.ProcessPath ?? "fixture";
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+        try
+        {
+            object value = kind switch
+            {
+                "stats" => await new UsageStatsClient(runner).GetStatsAsync(
+                    cliPath, 30, false, timeout, CancellationToken.None),
+                "stats-all" => await new UsageStatsClient(runner).GetStatsAsync(
+                    cliPath, null, true, timeout, CancellationToken.None),
+                "stats-reset" => await new UsageStatsClient(runner).ResetStatsAsync(
+                    cliPath, timeout, CancellationToken.None),
+                "profile-validate" => await new TeamProfileClient(runner).ValidateAsync(
+                    cliPath, path, timeout, CancellationToken.None),
+                "profile-export" => await new TeamProfileClient(runner).ExportAsync(
+                    cliPath, path, timeout, CancellationToken.None),
+                "profile-apply-dry-run" => await new TeamProfileClient(runner).ApplyAsync(
+                    cliPath, path, true, false, timeout, CancellationToken.None),
+                _ => await new TeamProfileClient(runner).ApplyAsync(
+                    cliPath, path, false, true, timeout, CancellationToken.None),
             };
             Console.WriteLine(JsonSerializer.Serialize(value));
             return 0;
@@ -449,6 +503,43 @@ internal static class Program
                     Inputs(),
                     runner => new CortexDaemonControlClient(runner).StopDaemonAsync(
                         cliPath, wait: true, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "stats.days",
+                    Inputs(),
+                    runner => new UsageStatsClient(runner).GetStatsAsync(cliPath, 30, false, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "stats.all",
+                    Inputs(),
+                    runner => new UsageStatsClient(runner).GetStatsAsync(cliPath, null, true, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "stats.reset",
+                    Inputs(),
+                    runner => new UsageStatsClient(runner).ResetStatsAsync(cliPath, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.validate",
+                    Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ValidateAsync(
+                        cliPath, Path.Combine(root, "team-profile.toml"), CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.export",
+                    Inputs(("output_path", Path.Combine(root, "exported-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ExportAsync(
+                        cliPath, Path.Combine(root, "exported-profile.toml"), CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.apply_dry_run",
+                    Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ApplyAsync(
+                        cliPath, Path.Combine(root, "team-profile.toml"), true, false, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.apply",
+                    Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ApplyAsync(
+                        cliPath, Path.Combine(root, "team-profile.toml"), false, false, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.apply_replace_spaces",
+                    Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ApplyAsync(
+                        cliPath, Path.Combine(root, "team-profile.toml"), false, true, CliSurfaceTimeout)),
                 await CaptureAsync(
                     "confluence.catalog",
                     Inputs(("config_path", confluenceConfig), ("space_key", CliSurfaceSpaceKey)),

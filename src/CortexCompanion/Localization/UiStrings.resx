@@ -730,4 +730,56 @@
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The daemon could not be stopped. Refresh status and check the application log.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Shared daemon</value></data>
   <data name="HomeDaemonAttention" xml:space="preserve"><value>Shared daemon issue ({0}). Open Settings to inspect or stop the endpoint.</value></data>
+  <data name="HistoryStatsTitle" xml:space="preserve"><value>Local usage statistics</value></data>
+  <data name="HistoryStatsDescription" xml:space="preserve"><value>Aggregated locally from your own searches and indexing runs (no query text or private paths).</value></data>
+  <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Timeframe</value></data>
+  <data name="HistoryStatsWindow30Days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="HistoryStatsWindowAllTime" xml:space="preserve"><value>All recorded history</value></data>
+  <data name="HistoryStatsUnavailable" xml:space="preserve"><value>Local statistics appear once Cortex is connected.</value></data>
+  <data name="HistoryStatsLoading" xml:space="preserve"><value>Loading local usage statistics...</value></data>
+  <data name="HistoryStatsEmpty" xml:space="preserve"><value>No local usage events recorded in this period yet.</value></data>
+  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>Usage statistics could not be read. Check that no other Cortex operation holds the metrics lock.</value></data>
+  <data name="HistoryStatsSummary" xml:space="preserve"><value>{0} search(es) ({1} / week), {2} zero-hit, {3} degraded, {4} indexing run(s) ({5} error(s)).</value></data>
+  <data name="HistoryStatsLatency" xml:space="preserve"><value>Search latency: p50 {0} ms, p95 {1} ms.</value></data>
+  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Search latency: not measured yet.</value></data>
+  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Modes: {0} | Surfaces: {1}</value></data>
+  <data name="HistoryStatsNoBreakdown" xml:space="preserve"><value>None recorded</value></data>
+  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Refresh statistics</value></data>
+  <data name="HistoryStatsReset" xml:space="preserve"><value>Reset statistics</value></data>
+  <data name="HistoryStatsResetConfirmTitle" xml:space="preserve"><value>Reset local usage statistics</value></data>
+  <data name="HistoryStatsResetConfirmMessage" xml:space="preserve"><value>Delete the local anonymized usage statistics file? Your documents and search index are not affected.</value></data>
+  <data name="HistoryStatsResetDone" xml:space="preserve"><value>Local usage statistics were deleted.</value></data>
+  <data name="HistoryStatsResetAbsent" xml:space="preserve"><value>No local usage statistics file was present.</value></data>
+  <data name="HistoryStatsResetCancelled" xml:space="preserve"><value>Local usage statistics were kept.</value></data>
+  <data name="HistoryStatsResetFailed" xml:space="preserve"><value>Local usage statistics could not be deleted.</value></data>
+  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Team profiles</value></data>
+  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Export non-secret workspace and server settings to share with teammates, or preview and apply a team profile.</value></data>
+  <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choose a profile file to validate and import, or export your current configuration.</value></data>
+  <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Team profiles are available once Cortex is connected.</value></data>
+  <data name="SettingsProfilesImport" xml:space="preserve"><value>Import team profile...</value></data>
+  <data name="SettingsProfilesExport" xml:space="preserve"><value>Export team profile...</value></data>
+  <data name="SettingsProfilesReplaceSpaces" xml:space="preserve"><value>Replace existing Confluence spaces instead of merging</value></data>
+  <data name="ProfileOpenDialogTitle" xml:space="preserve"><value>Select a Cortex team profile to import</value></data>
+  <data name="ProfileSaveDialogTitle" xml:space="preserve"><value>Export Cortex team profile</value></data>
+  <data name="ProfileFileDialogFilter" xml:space="preserve"><value>Team profile files (*.toml)|*.toml|All files (*.*)|*.*</value></data>
+  <data name="ProfileDefaultExportFileName" xml:space="preserve"><value>cortex-profile.toml</value></data>
+  <data name="SettingsProfilesValidating" xml:space="preserve"><value>Validating and previewing team profile...</value></data>
+  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>The selected profile is invalid ({0}).</value></data>
+  <data name="SettingsProfilesPreviewFailed" xml:space="preserve"><value>The profile could not be previewed ({0}). Ensure a document folder is saved first.</value></data>
+  <data name="SettingsProfilesApplyConfirmTitle" xml:space="preserve"><value>Apply team profile</value></data>
+  <data name="SettingsProfilesApplyConfirm" xml:space="preserve"><value>Profile "{0}": user config changed = {1}, Confluence changed = {2} (+{3} added, {4} updated, {5} kept). Apply these settings now?</value></data>
+  <data name="SettingsProfilesApplyConfirmReplace" xml:space="preserve"><value>Profile "{0}": user config changed = {1}, Confluence changed = {2} (+{3} added; existing Confluence spaces will be REPLACED). Apply these settings now?</value></data>
+  <data name="SettingsProfilesApplying" xml:space="preserve"><value>Applying team profile...</value></data>
+  <data name="SettingsProfilesApplyCancelled" xml:space="preserve"><value>The team profile was not applied.</value></data>
+  <data name="SettingsProfilesApplied" xml:space="preserve"><value>Team profile applied (user config changed: {0}, Confluence changed: {1}).</value></data>
+  <data name="SettingsProfilesAppliedWithActions" xml:space="preserve"><value>Team profile applied (user config changed: {0}, Confluence changed: {1}). {2}</value></data>
+  <data name="SettingsProfilesRestartHint" xml:space="preserve"><value>Restart connected MCP clients (and stop the running daemon if active).</value></data>
+  <data name="SettingsProfilesReindexHint" xml:space="preserve"><value>Update your documents to apply section/filter changes to the search index.</value></data>
+  <data name="SettingsProfilesApplyFailed" xml:space="preserve"><value>The team profile could not be applied ({0}).</value></data>
+  <data name="SettingsProfilesExporting" xml:space="preserve"><value>Exporting current team profile...</value></data>
+  <data name="SettingsProfilesExported" xml:space="preserve"><value>Team profile exported to {0}.</value></data>
+  <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Team profile exported to {0} (warnings: {1}).</value></data>
+  <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>The team profile could not be exported ({0}). Ensure a valid document folder is saved.</value></data>
+  <data name="BooleanYes" xml:space="preserve"><value>yes</value></data>
+  <data name="BooleanNo" xml:space="preserve"><value>no</value></data>
 </root>

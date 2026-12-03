@@ -1,0 +1,33 @@
+// Copyright 2026 Julien Bombled
+// Licensed under the Apache License, Version 2.0.
+
+using CortexCompanion.Models;
+
+namespace CortexCompanion.Interfaces;
+
+/// <summary>Validates, exports, and applies non-secret Cortex team profiles through the JSON CLI contract.</summary>
+public interface ITeamProfileClient
+{
+    /// <summary>Validates a profile TOML file without modifying local configuration.</summary>
+    Task<TeamProfileValidationResult> ValidateAsync(
+        string cliPath,
+        string profilePath,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Exports non-secret local settings into a target profile TOML file.</summary>
+    Task<TeamProfileExportResult> ExportAsync(
+        string cliPath,
+        string outputPath,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Previews or applies a validated team profile with optional Confluence space replacement.</summary>
+    Task<TeamProfileApplyResult> ApplyAsync(
+        string cliPath,
+        string profilePath,
+        bool dryRun,
+        bool replaceSpaces,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default);
+}
