@@ -70,7 +70,7 @@ public sealed class SearchClient(
             }
         }
 
-        List<string> arguments = ["search", query, "--json"];
+        List<string> arguments = ["search", "--json"];
         if (!string.IsNullOrWhiteSpace(section))
         {
             arguments.AddRange(["--section", section.Trim()]);
@@ -85,6 +85,9 @@ public sealed class SearchClient(
         {
             arguments.AddRange(["--retrieval-mode", retrievalMode]);
         }
+
+        arguments.Add("--");
+        arguments.Add(query);
 
         ProcessRunResult result = await runner.RunAsync(
             new ProcessRequest(cliPath, arguments, timeout, OutputLimit), cancellationToken);

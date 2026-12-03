@@ -140,6 +140,31 @@ public sealed class CortexDaemonClientTests
             () => realClient.TrySearchAsync("q", string.Empty, string.Empty, " ", TimeSpan.FromSeconds(5), CancellationToken.None));
     }
 
+    [TestMethod]
+    public async Task BoundedLineReaderReadsMultipleBufferedLinesAndEnforcesExactByteLimit()
+    {
+        string firstLine = "{\"status\":\"accepted\"}";
+        string secondLine = new('x', 9_000);
+        byte[] payload = Encoding.UTF8.GetBytes($"{firstLine}\r\n{secondLine}\n");
+        using MemoryStream stream = new(payload);
+        CortexDaemonClient.BoundedLineReader reader = new(stream, bufferSize: 4096);
+
+        string readFirst = await reader.ReadLineAsync(64, CancellationToken.None);
+        string readSecond = await reader.ReadLineAsync(16_384, CancellationToken.None);
+
+        Assert.AreEqual(firstLine, readFirst);
+        Assert.AreEqual(secondLine, readSecond);
+
+        using MemoryStream exactStream = new(Encoding.UTF8.GetBytes("1234\n"));
+        CortexDaemonClient.BoundedLineReader exactReader = new(exactStream);
+        Assert.AreEqual("1234", await exactReader.ReadLineAsync(5, CancellationToken.None));
+
+        using MemoryStream overStream = new(Encoding.UTF8.GetBytes("12345\n"));
+        CortexDaemonClient.BoundedLineReader overReader = new(overStream);
+        await Assert.ThrowsAsync<InvalidDataException>(
+            () => overReader.ReadLineAsync(5, CancellationToken.None));
+    }
+
     private sealed class StubDaemonClient(Func<CancellationToken, Task<SearchResponse?>> search)
         : ICortexDaemonClient
     {

@@ -150,8 +150,31 @@ public sealed class SearchClientTests
         SearchResponse response = await client.SearchAsync("quote \" and & text", "ops", "note", CancellationToken.None);
         Assert.IsTrue(response.Degraded);
         Assert.IsNotNull(runner.LastRequest);
-        Assert.AreEqual("quote \" and & text", runner.LastRequest.Arguments[1]);
-        Assert.AreEqual("note", runner.LastRequest.Arguments[^1]);
+        Assert.AreEqual("--", runner.LastRequest.Arguments[^2]);
+        Assert.AreEqual("quote \" and & text", runner.LastRequest.Arguments[^1]);
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), "--section");
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), "ops");
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), "--source-kind");
+        CollectionAssert.Contains(runner.LastRequest.Arguments.ToList(), "note");
+    }
+
+    [TestMethod]
+    public async Task DegradedEmptySearchShowsEmptyRecoveryPanelWhileKeepingDegradedStatus()
+    {
+        string payload = System.Text.Json.JsonSerializer.Serialize(
+            new SearchResponse(1, "search", "succeeded", "vector-only", true, []));
+        SearchViewModel viewModel = new(new SearchClient(
+            new StubProcessRunner(ProcessRunResult.Completed(0, payload, string.Empty)),
+            "cortex.exe",
+            TimeSpan.FromSeconds(30)))
+        {
+            Query = "--help",
+        };
+
+        await ((AsyncRelayCommand)viewModel.SearchCommand).ExecuteAsync(null);
+
+        Assert.AreEqual(UiStrings.SearchDegraded, viewModel.Status);
+        Assert.IsTrue(viewModel.HasNoResults);
     }
 
     [TestMethod]

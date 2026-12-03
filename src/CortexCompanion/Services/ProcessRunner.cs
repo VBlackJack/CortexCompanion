@@ -281,6 +281,8 @@ public sealed class ProcessRunner : IProcessRunner
         }
         catch (DecoderFallbackException)
         {
+            ObserveFault(standardOutputTask);
+            ObserveFault(standardErrorTask);
             return new ProcessOutputCapture(true, false, string.Empty, string.Empty);
         }
     }

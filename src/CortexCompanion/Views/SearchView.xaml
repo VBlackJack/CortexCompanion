@@ -38,7 +38,7 @@
    </Expander>
    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding Status}"/>
    <TextBlock Text="{Binding ExecutedCriteria}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
-   <TextBlock Text="{Binding SearchSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+   <TextBlock Text="{Binding SearchSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding SearchSummary}"/>
 
    <TextBlock Text="{Binding OpenStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding OpenStatus}"/>
    <WrapPanel Margin="{StaticResource MarginStackItem}">
