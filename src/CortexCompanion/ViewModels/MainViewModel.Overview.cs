@@ -90,6 +90,18 @@ public sealed partial class MainViewModel
     /// <summary>Names the sections that are no longer indexed because their folder is missing.</summary>
     public string MissingSectionRootsNotice => HasMissingSectionRoots ? Settings.MissingSectionRootsNotice : string.Empty;
 
+    /// <summary>Gets whether the shared daemon endpoint reported an unavailable failure.</summary>
+    public bool HasDaemonAttention => Settings.HasDaemonAttention;
+
+    /// <summary>Names the shared daemon endpoint problem when unavailable, or empty otherwise.</summary>
+    public string DaemonAttentionNotice => Settings.DaemonAttentionNotice;
+
+    /// <summary>Gets the compact saved server mode text for the Home details expander.</summary>
+    public string ServerModeSummary => Settings.HomeServerModeText;
+
+    /// <summary>Gets the compact shared daemon runtime summary for the Home details expander.</summary>
+    public string DaemonStatusSummary => Settings.HomeDaemonStatusText;
+
     /// <summary>
     /// Gets whether the confirmed index could not reach a configured section. The live Settings
     /// listing names the section more precisely, so this run evidence only shows without it.
@@ -246,5 +258,9 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(MissingSectionRootsNotice));
         OnPropertyChanged(nameof(HasUnavailableSections));
         OnPropertyChanged(nameof(UnavailableSectionsNotice));
+        OnPropertyChanged(nameof(HasDaemonAttention));
+        OnPropertyChanged(nameof(DaemonAttentionNotice));
+        OnPropertyChanged(nameof(ServerModeSummary));
+        OnPropertyChanged(nameof(DaemonStatusSummary));
     }
 }

@@ -682,4 +682,52 @@
   <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Rechargez les sections avant de modifier l'emplacement de l'une d'elles.</value></data>
   <data name="SettingsSectionChangeCancelled" xml:space="preserve"><value>L'emplacement de la section n'a pas été modifié.</value></data>
   <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choisissez un dossier existant avec un chemin absolu.</value></data>
+  <data name="SettingsServerTitle" xml:space="preserve"><value>Serveur partagé et service en arrière-plan</value></data>
+  <data name="SettingsServerDescription" xml:space="preserve"><value>Choisissez si les clients MCP lancent chacun un processus Cortex dédié ou partagent un service en arrière-plan.</value></data>
+  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Mode du serveur</value></data>
+  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Par client (processus séparé)</value></data>
+  <data name="SettingsServerModeShared" xml:space="preserve"><value>Service partagé (démarrage partagé entre clients)</value></data>
+  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Chaque client démarre et gère son propre processus Cortex.</value></data>
+  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>Les clients se connectent par le canal local authentifié à un service partagé.</value></data>
+  <data name="SettingsServerModeSave" xml:space="preserve"><value>Appliquer le mode du serveur</value></data>
+  <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>Le mode du serveur apparaît une fois Cortex connecté.</value></data>
+  <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Enregistrez un dossier documentaire avant de modifier le mode du serveur.</value></data>
+  <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>La configuration du serveur ne peut pas être lue tant que la configuration Cortex est invalide.</value></data>
+  <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>Le mode du serveur n'a pas pu être lu. Actualisez pour réessayer ; les détails figurent dans le journal de l'application.</value></data>
+  <data name="SettingsServerConfigReady" xml:space="preserve"><value>Mode enregistré : {0} (arrêt après {1} s d'inactivité).</value></data>
+  <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Modifier le mode du serveur Cortex</value></data>
+  <data name="SettingsServerModeConfirm" xml:space="preserve"><value>Cortex enregistrera "{0}" comme mode du serveur. Redémarrez les clients connectés pour qu'ils utilisent ce réglage.</value></data>
+  <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>Cortex enregistrera "{0}" comme mode du serveur. Un service partagé est actif ; arrêtez-le ensuite ou redémarrez les clients connectés pour que le nouveau mode s'applique.</value></data>
+  <data name="SettingsServerModeSaving" xml:space="preserve"><value>Cortex enregistre le mode du serveur...</value></data>
+  <data name="SettingsServerModeSaved" xml:space="preserve"><value>Mode du serveur défini sur "{0}".</value></data>
+  <data name="SettingsServerModeSavedRestart" xml:space="preserve"><value>Mode du serveur défini sur "{0}". Redémarrez les applications connectées (et arrêtez le service actif si besoin) pour appliquer le changement.</value></data>
+  <data name="SettingsServerModeUnchanged" xml:space="preserve"><value>Le mode du serveur est déjà "{0}".</value></data>
+  <data name="SettingsServerModeConflict" xml:space="preserve"><value>La configuration a changé depuis son affichage. Les réglages du serveur ont été rechargés ; vérifiez-les et réessayez.</value></data>
+  <data name="SettingsServerModeSaveFailed" xml:space="preserve"><value>Le mode du serveur n'a pas pu être enregistré. Actualisez, puis réessayez ; les détails figurent dans le journal de l'application.</value></data>
+  <data name="SettingsServerModeRefreshRequired" xml:space="preserve"><value>Enregistrez un dossier documentaire et actualisez les réglages avant de modifier le mode du serveur.</value></data>
+  <data name="SettingsServerModeChangeCancelled" xml:space="preserve"><value>Le mode du serveur n'a pas été modifié.</value></data>
+  <data name="SettingsDaemonStatusRefresh" xml:space="preserve"><value>Actualiser l'état du service</value></data>
+  <data name="SettingsDaemonStop" xml:space="preserve"><value>Arrêter le service partagé</value></data>
+  <data name="SettingsDaemonStateUnavailable" xml:space="preserve"><value>L'état du service partagé apparaît une fois Cortex connecté.</value></data>
+  <data name="SettingsDaemonStateReadFailed" xml:space="preserve"><value>L'état du service n'a pas pu être vérifié. Actualisez pour réessayer ; les détails figurent dans le journal de l'application.</value></data>
+  <data name="SettingsDaemonRunning" xml:space="preserve"><value>Service actif (PID {0}, {1} session(s), {2} appel(s) en cours).</value></data>
+  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Service actif (PID {0}, synchronisation d'indexation en cours, {1} session(s)).</value></data>
+  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Service en cours d'arrêt (PID {0}, {1} session(s)).</value></data>
+  <data name="SettingsDaemonStopped" xml:space="preserve"><value>Service arrêté.</value></data>
+  <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>Service indisponible ({0}).</value></data>
+  <data name="SettingsDaemonDetails" xml:space="preserve"><value>Point de terminaison : {0}</value></data>
+  <data name="SettingsDaemonChecking" xml:space="preserve"><value>Vérification de l'état du service partagé...</value></data>
+  <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Arrêter le service partagé Cortex</value></data>
+  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Arrêter le service partagé Cortex en cours d'exécution ? Les clients pourront le relancer au besoin.</value></data>
+  <data name="SettingsDaemonStopConfirmActive" xml:space="preserve"><value>Arrêter le service partagé Cortex maintenant ? {0} session(s) cliente(s) et {1} appel(s) actif(s) (ou une indexation) sont en cours et peuvent être interrompus.</value></data>
+  <data name="SettingsDaemonStopping" xml:space="preserve"><value>Arrêt du service partagé Cortex...</value></data>
+  <data name="SettingsDaemonStopCancelled" xml:space="preserve"><value>Le service partagé reste actif.</value></data>
+  <data name="SettingsDaemonStoppedOutcome" xml:space="preserve"><value>Le service partagé s'est arrêté proprement.</value></data>
+  <data name="SettingsDaemonStoppingOutcome" xml:space="preserve"><value>Arrêt demandé ; le service partagé se termine.</value></data>
+  <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>Aucun service partagé n'était en cours d'exécution.</value></data>
+  <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>Le service partagé se termine toujours après le délai d'attente.</value></data>
+  <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>Le point de terminaison du service a refusé la demande d'arrêt ({0}).</value></data>
+  <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Service partagé</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Problème du service partagé ({0}). Ouvrez Réglages pour vérifier ou arrêter le point de terminaison.</value></data>
 </root>

@@ -682,4 +682,52 @@
   <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Reload the sections before changing where one is read from.</value></data>
   <data name="SettingsSectionChangeCancelled" xml:space="preserve"><value>The section location was not changed.</value></data>
   <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choose an existing folder with an absolute path.</value></data>
+  <data name="SettingsServerTitle" xml:space="preserve"><value>Shared server and background daemon</value></data>
+  <data name="SettingsServerDescription" xml:space="preserve"><value>Choose whether MCP clients launch a dedicated Cortex process each or share one background daemon.</value></data>
+  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Server mode</value></data>
+  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Per client (separate process)</value></data>
+  <data name="SettingsServerModeShared" xml:space="preserve"><value>Shared daemon (faster startup across clients)</value></data>
+  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Each client starts and owns its own Cortex process.</value></data>
+  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>Clients connect over the authenticated local pipe to one shared daemon.</value></data>
+  <data name="SettingsServerModeSave" xml:space="preserve"><value>Apply server mode</value></data>
+  <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>The server mode appears once Cortex is connected.</value></data>
+  <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Save a document folder before switching the server mode.</value></data>
+  <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>The server configuration cannot be read while the Cortex configuration is invalid.</value></data>
+  <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>The server mode could not be read. Refresh to try again; the details are in the application log.</value></data>
+  <data name="SettingsServerConfigReady" xml:space="preserve"><value>Saved mode: {0} (idle exit after {1} s).</value></data>
+  <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Change Cortex server mode</value></data>
+  <data name="SettingsServerModeConfirm" xml:space="preserve"><value>Cortex will record "{0}" as the server mode. Restart connected clients so they use the updated setting.</value></data>
+  <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>Cortex will record "{0}" as the server mode. A shared daemon is currently running; stop it afterwards or restart connected clients so the new mode takes effect.</value></data>
+  <data name="SettingsServerModeSaving" xml:space="preserve"><value>Cortex is saving the server mode...</value></data>
+  <data name="SettingsServerModeSaved" xml:space="preserve"><value>Server mode set to "{0}".</value></data>
+  <data name="SettingsServerModeSavedRestart" xml:space="preserve"><value>Server mode set to "{0}". Restart connected applications (and stop the running daemon if active) to apply the change.</value></data>
+  <data name="SettingsServerModeUnchanged" xml:space="preserve"><value>Server mode is already "{0}".</value></data>
+  <data name="SettingsServerModeConflict" xml:space="preserve"><value>The configuration changed since it was displayed. Server settings have been reloaded; review them and try again.</value></data>
+  <data name="SettingsServerModeSaveFailed" xml:space="preserve"><value>The server mode could not be saved. Refresh, then try again; the details are in the application log.</value></data>
+  <data name="SettingsServerModeRefreshRequired" xml:space="preserve"><value>Save a document folder and refresh settings before changing the server mode.</value></data>
+  <data name="SettingsServerModeChangeCancelled" xml:space="preserve"><value>The server mode was not changed.</value></data>
+  <data name="SettingsDaemonStatusRefresh" xml:space="preserve"><value>Refresh daemon status</value></data>
+  <data name="SettingsDaemonStop" xml:space="preserve"><value>Stop shared daemon</value></data>
+  <data name="SettingsDaemonStateUnavailable" xml:space="preserve"><value>Shared daemon status appears once Cortex is connected.</value></data>
+  <data name="SettingsDaemonStateReadFailed" xml:space="preserve"><value>The daemon status could not be checked. Refresh to try again; the details are in the application log.</value></data>
+  <data name="SettingsDaemonRunning" xml:space="preserve"><value>Daemon running (PID {0}, {1} session(s), {2} active call(s)).</value></data>
+  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Daemon running (PID {0}, indexing sync active, {1} session(s)).</value></data>
+  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Daemon draining before exit (PID {0}, {1} session(s)).</value></data>
+  <data name="SettingsDaemonStopped" xml:space="preserve"><value>Daemon stopped.</value></data>
+  <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>Daemon unavailable ({0}).</value></data>
+  <data name="SettingsDaemonDetails" xml:space="preserve"><value>Endpoint: {0}</value></data>
+  <data name="SettingsDaemonChecking" xml:space="preserve"><value>Checking shared daemon status...</value></data>
+  <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Stop shared Cortex daemon</value></data>
+  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Stop the running Cortex shared daemon? Clients can start a fresh instance when needed.</value></data>
+  <data name="SettingsDaemonStopConfirmActive" xml:space="preserve"><value>Stop the running Cortex shared daemon now? {0} client session(s) and {1} active call(s) (or an indexing run) are currently active and may be interrupted.</value></data>
+  <data name="SettingsDaemonStopping" xml:space="preserve"><value>Stopping shared Cortex daemon...</value></data>
+  <data name="SettingsDaemonStopCancelled" xml:space="preserve"><value>The shared daemon was left running.</value></data>
+  <data name="SettingsDaemonStoppedOutcome" xml:space="preserve"><value>The shared daemon stopped cleanly.</value></data>
+  <data name="SettingsDaemonStoppingOutcome" xml:space="preserve"><value>Stop requested; the shared daemon is draining.</value></data>
+  <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>No shared daemon was running.</value></data>
+  <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>The shared daemon is still draining after the wait timeout.</value></data>
+  <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>The daemon endpoint refused the stop request ({0}).</value></data>
+  <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The daemon could not be stopped. Refresh status and check the application log.</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Shared daemon</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Shared daemon issue ({0}). Open Settings to inspect or stop the endpoint.</value></data>
 </root>

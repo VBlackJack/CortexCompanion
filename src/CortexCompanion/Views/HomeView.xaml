@@ -13,6 +13,7 @@
                     <TextBlock Text="{Binding SkippedSourcesNotice}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasSkippedSources, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding SkippedSourcesNotice}" />
                     <TextBlock Text="{Binding MissingSectionRootsNotice}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Foreground="{DynamicResource WarningBrush}" Visibility="{Binding HasMissingSectionRoots, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Assertive" accessibility:LiveRegionBehavior.Announcement="{Binding MissingSectionRootsNotice}" />
                     <TextBlock Text="{Binding UnavailableSectionsNotice}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasUnavailableSections, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding UnavailableSectionsNotice}" />
+                    <TextBlock Text="{Binding DaemonAttentionNotice}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Foreground="{DynamicResource WarningBrush}" Visibility="{Binding HasDaemonAttention, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Assertive" accessibility:LiveRegionBehavior.Announcement="{Binding DaemonAttentionNotice}" />
                     <Button Content="{Binding RecommendedAction}" AutomationProperties.Name="{Binding RecommendedAction}" Command="{Binding ContinueSetupCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
@@ -37,6 +38,11 @@
                     <TextBlock Text="{x:Static localization:UiStrings.HomeActivity}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Sync.RunResult}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
                     <TextBlock Text="{Binding Sync.ProgressText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                    </StackPanel>
+                    <StackPanel Margin="{StaticResource MarginInlineSm}">
+                    <TextBlock Text="{x:Static localization:UiStrings.HomeDaemonHeading}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding ServerModeSummary}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding DaemonStatusSummary}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
                     </StackPanel>
                     </UniformGrid>
                     <Button Content="{x:Static localization:UiStrings.HomeRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.HomeRefresh}" Command="{Binding RefreshOverviewCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" />
