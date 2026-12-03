@@ -12,7 +12,8 @@ namespace CortexCompanion.Models;
 public sealed record AppSettings(
     string? CliPath,
     int? CliHandshakeTimeoutSeconds = null,
-    string? UiLanguage = null)
+    string? UiLanguage = null,
+    string? UiTheme = null)
 {
     /// <summary>
     /// Gets the validated timeout shared by every bounded Cortex CLI operation.
@@ -29,6 +30,10 @@ public sealed record AppSettings(
     /// <summary>Gets the interface language, or null when Windows decides.</summary>
     [JsonIgnore]
     public string? EffectiveUiLanguage => AppConstants.NormalizeUiLanguage(UiLanguage);
+
+    /// <summary>Gets the interface theme, or null when Windows decides.</summary>
+    [JsonIgnore]
+    public string? EffectiveUiTheme => AppConstants.NormalizeUiTheme(UiTheme);
 
     /// <summary>Gets an empty settings instance for a first launch or invalid file.</summary>
     public static AppSettings Empty { get; } = new(

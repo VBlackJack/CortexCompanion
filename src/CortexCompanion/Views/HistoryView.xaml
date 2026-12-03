@@ -9,9 +9,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="{x:Static localization:UiStrings.HistoryNavigation}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontSize="{StaticResource FontSizeTitle}" />
+            <TextBlock Text="{x:Static localization:UiStrings.HistoryNavigation}"
+                       Style="{StaticResource PageTitleStyle}"
+                       TextWrapping="Wrap" />
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding Status}" />
-            <Button Content="{x:Static localization:UiStrings.HistoryRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryRefresh}" Command="{Binding RefreshCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}" />
+            <Button Content="{x:Static localization:UiStrings.HistoryRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryRefresh}" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}" />
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>

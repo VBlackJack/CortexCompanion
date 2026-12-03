@@ -80,6 +80,7 @@ public partial class App : Application, IDisposable
             {
                 SettingsLoadResult settingsResult = await settingsStore.LoadAsync(
                     _applicationCancellation.Token);
+                ThemeService.ApplyTheme(this, settingsResult.Settings.EffectiveUiTheme);
                 await viewModel.InitializeAsync(settingsResult, _applicationCancellation.Token);
                 FileLogger.Info("Cortex Companion startup complete");
             }

@@ -31,7 +31,7 @@
                 Grid.Column="0"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="{StaticResource SpacingXs}"
+                BorderThickness="{StaticResource BorderNavigationPane}"
                 Padding="{StaticResource PaddingNavigation}">
             <StackPanel AutomationProperties.Name="{x:Static localization:UiStrings.NavigationLabel}">
                 <TextBlock Text="{x:Static localization:UiStrings.AppTitle}"
@@ -42,16 +42,6 @@
                              AutomationProperties.Name="{x:Static localization:UiStrings.HomeNavigation}"
                              Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:NavigationPage.Home}"
                              IsChecked="{Binding IsHomeSelected, Mode=TwoWay}" Style="{StaticResource NavigationRadioButtonStyle}" />
-                <RadioButton Content="{x:Static localization:UiStrings.HistoryNavigation}"
-                             AutomationProperties.Name="{x:Static localization:UiStrings.HistoryNavigation}"
-                             Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:NavigationPage.History}"
-                             IsChecked="{Binding IsHistorySelected, Mode=TwoWay}" Style="{StaticResource NavigationRadioButtonStyle}" />
-                <RadioButton Content="{x:Static localization:UiStrings.SyncNavigation}"
-                             AutomationProperties.Name="{x:Static localization:UiStrings.SyncNavigation}"
-                             Command="{Binding NavigateCommand}"
-                             CommandParameter="{x:Static models:NavigationPage.LocalKnowledgeBase}"
-                             IsChecked="{Binding IsLocalKnowledgeBaseSelected, Mode=TwoWay}"
-                             Style="{StaticResource NavigationRadioButtonStyle}" />
                 <RadioButton Content="{x:Static localization:UiStrings.SearchNavigation}"
                              AutomationProperties.Name="{x:Static localization:UiStrings.SearchNavigation}"
                              Command="{Binding NavigateCommand}"
@@ -64,6 +54,19 @@
                              CommandParameter="{x:Static models:NavigationPage.ConfluencePages}"
                              IsChecked="{Binding IsConfluencePagesSelected, Mode=TwoWay}"
                              Style="{StaticResource NavigationRadioButtonStyle}" />
+                <RadioButton Content="{x:Static localization:UiStrings.SyncNavigation}"
+                             AutomationProperties.Name="{x:Static localization:UiStrings.SyncNavigation}"
+                             Command="{Binding NavigateCommand}"
+                             CommandParameter="{x:Static models:NavigationPage.LocalKnowledgeBase}"
+                             IsChecked="{Binding IsLocalKnowledgeBaseSelected, Mode=TwoWay}"
+                             Style="{StaticResource NavigationRadioButtonStyle}" />
+                <Border Height="{StaticResource SeparatorHeight}"
+                        Background="{DynamicResource BorderBrush}"
+                        Margin="{StaticResource MarginNavSeparator}" />
+                <RadioButton Content="{x:Static localization:UiStrings.HistoryNavigation}"
+                             AutomationProperties.Name="{x:Static localization:UiStrings.HistoryNavigation}"
+                             Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:NavigationPage.History}"
+                             IsChecked="{Binding IsHistorySelected, Mode=TwoWay}" Style="{StaticResource NavigationRadioButtonStyle}" />
                 <RadioButton Content="{x:Static localization:UiStrings.SchedulingNavigation}"
                              AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingNavigation}"
                              Command="{Binding NavigateCommand}"

@@ -42,6 +42,8 @@ public sealed partial class PagesViewModel
     public bool NoMatchingSources => !string.IsNullOrWhiteSpace(SourceSearch) && !VisibleSpaces.Any();
     /// <summary>Gets whether the configured source list is empty.</summary>
     public bool HasNoSources => Spaces.Count == 0;
+    /// <summary>Gets whether at least one Confluence space is configured.</summary>
+    public bool HasConfiguredSources => Spaces.Count > 0;
     /// <summary>Controls the optional source form without clearing its draft.</summary>
     public bool ShowAddSource { get => _showAddSource; set => SetProperty(ref _showAddSource, value); }
     /// <summary>Combines this workflow with observed background activity to prevent concurrent edits.</summary>
@@ -83,7 +85,7 @@ public sealed partial class PagesViewModel
         _retrySourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
     }
 
-    private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); }
+    private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); }
     private void NotifySourceState() { OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); }
     private void SetSourceError(string message) { HasSourceError = true; StateMessage = message; NotifySourceState(); }
     private void ClearSourceError() { HasSourceError = false; }

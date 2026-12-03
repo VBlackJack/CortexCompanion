@@ -101,6 +101,9 @@ public sealed class SearchViewModel : ViewModelBase
     /// <summary>Gets the effective mode and elapsed latency summary of the last completed search.</summary>
     public string SearchSummary { get => _searchSummary; private set => SetProperty(ref _searchSummary, value); }
 
+    /// <summary>Gets whether a search request is currently running.</summary>
+    public bool IsSearching => _cancellation is not null;
+
     /// <summary>Gets the result list for the most recent successful request.</summary>
     public ObservableCollection<SearchHit> Results { get; } = [];
 
@@ -182,6 +185,7 @@ public sealed class SearchViewModel : ViewModelBase
         using CancellationTokenSource cancellation = new();
         _cancellation = cancellation;
         _cancel.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(IsSearching));
         Stopwatch stopwatch = Stopwatch.StartNew();
         try
         {
@@ -191,6 +195,7 @@ public sealed class SearchViewModel : ViewModelBase
             if (revision != _criteriaRevision) { Status = UiStrings.SearchCriteriaChanged; return; }
             stopwatch.Stop();
             foreach (SearchHit hit in response.Results) { Results.Add(hit); }
+            Selected = Results.Count > 0 ? Results[0] : null;
             SearchSummary = UiStrings.FormatSearchSummary(
                 FormatEffectiveMode(response.Mode), stopwatch.ElapsedMilliseconds);
             _lastSearchSucceeded = true;
@@ -210,6 +215,7 @@ public sealed class SearchViewModel : ViewModelBase
         {
             _cancellation = null;
             _cancel.RaiseCanExecuteChanged();
+            OnPropertyChanged(nameof(IsSearching));
             if (revision != _criteriaRevision) { Status = UiStrings.SearchCriteriaChanged; }
         }
     }

@@ -45,6 +45,11 @@
     <Thickness x:Key="SpacingLg">20</Thickness>
     <Thickness x:Key="SpacingXl">24</Thickness>
     <Thickness x:Key="BorderThin">1</Thickness>
+    <Thickness x:Key="BorderNavigationItem">2</Thickness>
+    <Thickness x:Key="BorderNavigationPane">0,0,1,0</Thickness>
+    <Thickness x:Key="BorderStatusBar">0,1,0,0</Thickness>
+    <system:Double x:Key="SeparatorHeight">1</system:Double>
+    <Thickness x:Key="MarginNavSeparator">0,4,0,12</Thickness>
     <Thickness x:Key="PaddingButtonPrimary">16,8</Thickness>
     <Thickness x:Key="PaddingInput">8,6</Thickness>
     <Thickness x:Key="PaddingAlertBanner">12,8</Thickness>
@@ -71,7 +76,8 @@
     <CornerRadius x:Key="CornerRadiusCard">10</CornerRadius>
     <CornerRadius x:Key="CornerRadiusControl">8</CornerRadius>
     <GridLength x:Key="NavigationPaneWidth">220</GridLength>
-    <GridLength x:Key="SearchFormHeight">*</GridLength>
+    <GridLength x:Key="SearchFormHeight">Auto</GridLength>
+    <system:Double x:Key="SearchFormMaxHeight">210</system:Double>
     <GridLength x:Key="StatusBarHeight">Auto</GridLength>
     <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -259,7 +265,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="{StaticResource SpacingXs}" />
+        <Setter Property="BorderThickness" Value="{StaticResource BorderNavigationItem}" />
         <Setter Property="Padding" Value="{StaticResource PaddingButtonPrimary}" />
         <Setter Property="Margin" Value="{StaticResource MarginStackItem}" />
         <Setter Property="MinHeight" Value="{StaticResource ControlMinHeight}" />
@@ -367,7 +373,7 @@
     <Style x:Key="StatusBarStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource SpacingXs}" />
+        <Setter Property="BorderThickness" Value="{StaticResource BorderStatusBar}" />
         <Setter Property="Padding" Value="{StaticResource PaddingStatusBar}" />
     </Style>
 
@@ -728,7 +734,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="{StaticResource SpacingXs}" />
+        <Setter Property="BorderThickness" Value="{StaticResource BorderNavigationItem}" />
         <Setter Property="Padding" Value="{StaticResource PaddingButtonPrimary}" />
         <Setter Property="Margin" Value="{StaticResource MarginStackItem}" />
         <Setter Property="MinHeight" Value="{StaticResource ControlMinHeight}" />

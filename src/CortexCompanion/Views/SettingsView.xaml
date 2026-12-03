@@ -8,7 +8,6 @@
              xmlns:constants="clr-namespace:CortexCompanion.Constants">
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
-        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCliCommand}" />
     </UserControl.InputBindings>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="{StaticResource SettingsContentMaxWidth}"
@@ -19,9 +18,14 @@
                        Style="{StaticResource PlaceholderTextStyle}"
                        Margin="{StaticResource MarginSectionSeparator}" />
 
-            <Button Content="{x:Static localization:UiStrings.SettingsCliTitle}" AutomationProperties.Name="{x:Static localization:UiStrings.SettingsCliTitle}"
+            <Button Content="{x:Static localization:UiStrings.SettingsCliTitle}"
+                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsCliTitle}"
                     Visibility="{Binding NeedsCliSetup, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    Click="ConfigureCortexClick" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}" />
+                    Click="ConfigureCortexClick"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    HorizontalAlignment="Left"
+                    Margin="{StaticResource MarginStackItem}" />
+
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginSectionBottom}">
                 <StackPanel>
@@ -31,7 +35,18 @@
                     <TextBlock Text="{Binding StatusMessage}"
                                accessibility:LiveRegionBehavior.Announcement="{Binding StatusMessage}"
                                AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap" />
+                               TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStatusSuccess}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -53,7 +68,9 @@
                                Margin="{StaticResource MarginStackItem}" />
                     <TextBlock Text="{x:Static localization:UiStrings.SettingsKnowledgeBaseSelectionPending}"
                                TextWrapping="Wrap"
-                               Visibility="{Binding HasUnsavedKnowledgeBase, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                               Foreground="{DynamicResource WarningBrush}"
+                               Visibility="{Binding HasUnsavedKnowledgeBase, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               Margin="{StaticResource MarginStackItem}" />
                     <TextBlock x:Name="KnowledgeBasePathLabel"
                                Text="{x:Static localization:UiStrings.SettingsKnowledgeBasePathLabel}"
                                Margin="{StaticResource MarginLabelBottom}" />
@@ -95,208 +112,6 @@
                     Margin="{StaticResource MarginSectionBottom}"
                     IsEnabled="{Binding IsCliReady}">
                 <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionsTitle}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionsDescription}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding SectionRootsStateText}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding SectionRootsStateText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <ItemsControl ItemsSource="{Binding SectionRoots}"
-                                  AutomationProperties.Name="{x:Static localization:UiStrings.SettingsSectionsTitle}"
-                                  Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="{StaticResource MarginStackItem}">
-                                    <TextBlock Text="{Binding Section}"
-                                               FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding RootText}"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionMounted}"
-                                               Foreground="{DynamicResource InfoBrush}"
-                                               Visibility="{Binding IsMounted, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionFolderMissing}"
-                                               Foreground="{DynamicResource WarningBrush}"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap"
-                                               Visibility="{Binding IsMissing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    <StackPanel Orientation="Horizontal"
-                                                Margin="{StaticResource MarginBlockAbove}">
-                                        <Button Content="{x:Static localization:UiStrings.SettingsSectionMountElsewhere}"
-                                                AutomationProperties.Name="{Binding MountElsewhereAccessibleName}"
-                                                Command="{Binding DataContext.MountSectionElsewhereCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Visibility="{Binding CanMountElsewhere, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Margin="{StaticResource MarginInlineSm}" />
-                                        <Button Content="{x:Static localization:UiStrings.SettingsSectionUseDefault}"
-                                                AutomationProperties.Name="{Binding UseDefaultLocationAccessibleName}"
-                                                Command="{Binding DataContext.UseDefaultSectionLocationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Visibility="{Binding CanUseDefaultLocation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                Style="{StaticResource SecondaryButtonStyle}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginSectionBottom}"
-                    IsEnabled="{Binding IsCliReady}">
-                <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsConfluenceCredentialTitle}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsConfluenceCredentialDescription}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding ConfluenceCredentialStateText}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding ConfluenceCredentialStateText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <Button Content="{x:Static localization:UiStrings.SettingsGoToConfluence}" Style="{StaticResource SecondaryButtonStyle}"
-                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsGoToConfluence}"
-                            HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}"
-                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                            CommandParameter="{x:Static models:NavigationPage.ConfluencePages}" />
-                    <TextBlock x:Name="ConfluencePatLabel"
-                               Text="{x:Static localization:UiStrings.SettingsConfluenceCredentialPatLabel}"
-                               Margin="{StaticResource MarginLabelBottom}" />
-                    <PasswordBox x:Name="ConfluencePatInput"
-                                 AutomationProperties.LabeledBy="{Binding ElementName=ConfluencePatLabel}"
-                                 KeyDown="ConfluencePatKeyDown"
-                                 MaxLength="{x:Static constants:AppConstants.MaximumPatLength}"
-                                 Width="{StaticResource SettingsInputWidth}"
-                                 HorizontalAlignment="Left"
-                                 Margin="{StaticResource MarginStackItem}" />
-                    <Button Content="{x:Static localization:UiStrings.SettingsConfluenceCredentialSave}"
-                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsConfluenceCredentialSave}"
-                            IsEnabled="{Binding CanStoreConfluenceCredential}"
-                            Click="StoreConfluenceCredentialClick"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            HorizontalAlignment="Left" />
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginSectionBottom}"
-                    IsEnabled="{Binding IsCliReady}">
-                <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsServerTitle}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsServerDescription}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding ServerConfigStateText}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding ServerConfigStateText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock x:Name="ServerModeLabel"
-                               Text="{x:Static localization:UiStrings.SettingsServerModeLabel}"
-                               Margin="{StaticResource MarginLabelBottom}" />
-                    <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ServerModeLabel}"
-                              ItemsSource="{Binding ServerModeOptions}"
-                              SelectedItem="{Binding SelectedServerMode, Mode=TwoWay}"
-                              DisplayMemberPath="DisplayName"
-                              Width="{StaticResource SettingsInputWidth}"
-                              HorizontalAlignment="Left"
-                              Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding SelectedServerMode.Description}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <Button Content="{x:Static localization:UiStrings.SettingsServerModeSave}"
-                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerModeSave}"
-                            Command="{Binding ApplyServerModeCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            HorizontalAlignment="Left"
-                            Margin="{StaticResource MarginSectionBottom}" />
-                    <TextBlock Text="{Binding DaemonStateText}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding DaemonStateText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <Expander Header="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
-                              AutomationProperties.Name="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
-                              IsExpanded="False"
-                              Visibility="{Binding HasDaemonDetails, Converter={StaticResource BooleanToVisibilityConverter}}"
-                              Margin="{StaticResource MarginStackItem}">
-                        <TextBlock Text="{Binding DaemonDetailsText}"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap"
-                                   Margin="{StaticResource MarginStackItem}" />
-                    </Expander>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
-                                Command="{Binding RefreshDaemonStatusCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Margin="{StaticResource MarginInlineSm}" />
-                        <Button Content="{x:Static localization:UiStrings.SettingsDaemonStop}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStop}"
-                                Command="{Binding StopDaemonCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginSectionBottom}"
-                    IsEnabled="{Binding IsCliReady}">
-                <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsProfilesTitle}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsProfilesDescription}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding ProfileStatusText}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding ProfileStatusText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <CheckBox Content="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
-                              AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
-                              Foreground="{DynamicResource TextPrimaryBrush}"
-                              IsChecked="{Binding ReplaceExistingConfluenceSpaces, Mode=TwoWay}"
-                              Margin="{StaticResource MarginStackItem}" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="{x:Static localization:UiStrings.SettingsProfilesImport}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesImport}"
-                                Command="{Binding ImportProfileCommand}"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Margin="{StaticResource MarginInlineSm}" />
-                        <Button Content="{x:Static localization:UiStrings.SettingsProfilesExport}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesExport}"
-                                Command="{Binding ExportProfileCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginSectionBottom}"
-                    IsEnabled="{Binding IsCliReady}">
-                <StackPanel>
                     <TextBlock Text="{x:Static localization:UiStrings.SettingsHealthTitle}"
                                FontSize="{StaticResource FontSizeTitle}"
                                FontWeight="SemiBold"
@@ -309,7 +124,19 @@
                                accessibility:LiveRegionBehavior.Announcement="{Binding HealthStatusText}"
                                AutomationProperties.LiveSetting="Polite"
                                TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
+                               FontWeight="SemiBold"
+                               Margin="{StaticResource MarginStackItem}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsHealthAllGood}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <TextBlock Text="{Binding HealthRemediationText}"
                                accessibility:LiveRegionBehavior.Announcement="{Binding HealthRemediationText}"
                                AutomationProperties.LiveSetting="Assertive"
@@ -328,8 +155,7 @@
                                       Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding AccessibleSummary}"
-                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding AccessibleSummary}" TextWrapping="Wrap" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -362,81 +188,316 @@
                 </StackPanel>
             </Border>
 
-            <Expander x:Name="TechnicalSettings" Header="{x:Static localization:UiStrings.ExperienceTechnical}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceTechnical}" IsExpanded="{Binding NeedsCliSetup, Mode=OneWay}">
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginSectionBottom}">
                 <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsCliTitle}"
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsAppearanceTitle}"
                                FontSize="{StaticResource FontSizeTitle}"
                                FontWeight="SemiBold"
                                Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsCliDescription}"
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsAppearanceDescription}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
                                Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock x:Name="CliPathLabel"
-                               Text="{x:Static localization:UiStrings.SettingsCliPathLabel}"
-                               Margin="{StaticResource MarginLabelBottom}" />
-                    <Grid Margin="{StaticResource MarginStackItem}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="CliPathInput" Text="{Binding CliPath, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.LabeledBy="{Binding ElementName=CliPathLabel}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Return" Command="{Binding SaveCliCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button Grid.Column="1"
-                                Content="{x:Static localization:UiStrings.BrowseButton}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsBrowseCliAccessibleName}"
-                                Command="{Binding BrowseCliCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Margin="{StaticResource MarginInlineControl}" />
-                    </Grid>
-                    <TextBlock Text="{Binding CliValidationMessage}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding CliValidationMessage}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock x:Name="CliTimeoutLabel"
-                               Text="{x:Static localization:UiStrings.SettingsCliTimeoutLabel}"
-                               Margin="{StaticResource MarginLabelBottom}" />
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsCliTimeoutDescription}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginStackItem}" />
-                    <ComboBox ItemsSource="{Binding CliTimeoutOptions}"
-                              SelectedItem="{Binding CliTimeoutSeconds, Mode=TwoWay}"
-                              Width="{StaticResource SettingsInputWidth}"
-                              HorizontalAlignment="Left"
-                              AutomationProperties.Name="{x:Static localization:UiStrings.SettingsCliTimeoutLabel}"
-                              Margin="{StaticResource MarginSectionBottom}" />
-                    <TextBlock x:Name="LanguageLabel"
-                               Text="{x:Static localization:UiStrings.SettingsLanguageLabel}"
-                               Margin="{StaticResource MarginLabelBottom}" />
+                    <WrapPanel Margin="{StaticResource MarginStackItem}">
+                        <StackPanel Margin="{StaticResource MarginInlineField}">
+                            <TextBlock x:Name="ThemeLabel"
+                                       Text="{x:Static localization:UiStrings.SettingsThemeLabel}"
+                                       Margin="{StaticResource MarginLabelBottom}" />
+                            <ComboBox ItemsSource="{Binding UiThemeOptions}"
+                                      SelectedItem="{Binding SelectedUiTheme, Mode=TwoWay}"
+                                      DisplayMemberPath="Label"
+                                      Width="{StaticResource SettingsInputWidth}"
+                                      HorizontalAlignment="Left"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsThemeLabel}" />
+                        </StackPanel>
+                        <StackPanel Margin="{StaticResource MarginInlineField}">
+                            <TextBlock x:Name="LanguageLabel"
+                                       Text="{x:Static localization:UiStrings.SettingsLanguageLabel}"
+                                       Margin="{StaticResource MarginLabelBottom}" />
+                            <ComboBox ItemsSource="{Binding UiLanguageOptions}"
+                                      SelectedItem="{Binding SelectedUiLanguage, Mode=TwoWay}"
+                                      DisplayMemberPath="Label"
+                                      Width="{StaticResource SettingsInputWidth}"
+                                      HorizontalAlignment="Left"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsLanguageLabel}" />
+                        </StackPanel>
+                    </WrapPanel>
                     <TextBlock Text="{x:Static localization:UiStrings.SettingsLanguageDescription}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
                                Margin="{StaticResource MarginStackItem}" />
-                    <ComboBox ItemsSource="{Binding UiLanguageOptions}"
-                              SelectedItem="{Binding SelectedUiLanguage, Mode=TwoWay}"
-                              DisplayMemberPath="Label"
-                              Width="{StaticResource SettingsInputWidth}"
-                              HorizontalAlignment="Left"
-                              AutomationProperties.Name="{x:Static localization:UiStrings.SettingsLanguageLabel}"
-                              Margin="{StaticResource MarginSectionBottom}" />
-                    <Button Content="{x:Static localization:UiStrings.SettingsSaveAndConnect}"
-                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsSaveAndConnect}"
-                            ToolTip="{x:Static localization:UiStrings.ShortcutSaveHint}"
-                            Command="{Binding SaveCliCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}"
+                    <TextBlock Text="{Binding PreferencesStatusText}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding PreferencesStatusText}"
+                               AutomationProperties.LiveSetting="Polite"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPreferencesSaved}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="{x:Static localization:UiStrings.SettingsPreferencesSave}"
+                            AutomationProperties.Name="{x:Static localization:UiStrings.SettingsPreferencesSave}"
+                            Command="{Binding SavePreferencesCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
                             HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
 
+            <Expander Header="{x:Static localization:UiStrings.SettingsSectionsTitle}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsSectionsTitle}"
+                      IsExpanded="{Binding HasMissingSectionRoots, Mode=OneWay}"
+                      IsEnabled="{Binding IsCliReady}"
+                      Margin="{StaticResource MarginSectionBottom}">
+                <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionTop}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionsDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{Binding SectionRootsStateText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding SectionRootsStateText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <ItemsControl ItemsSource="{Binding SectionRoots}"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsSectionsTitle}"
+                                      Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="{StaticResource MarginStackItem}">
+                                        <TextBlock Text="{Binding Section}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding RootText}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionMounted}" Foreground="{DynamicResource InfoBrush}" Visibility="{Binding IsMounted, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <TextBlock Text="{x:Static localization:UiStrings.SettingsSectionFolderMissing}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="{Binding IsMissing, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <StackPanel Orientation="Horizontal" Margin="{StaticResource MarginBlockAbove}">
+                                            <Button Content="{x:Static localization:UiStrings.SettingsSectionMountElsewhere}" AutomationProperties.Name="{Binding MountElsewhereAccessibleName}" Command="{Binding DataContext.MountSectionElsewhereCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanMountElsewhere, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}" />
+                                            <Button Content="{x:Static localization:UiStrings.SettingsSectionUseDefault}" AutomationProperties.Name="{Binding UseDefaultLocationAccessibleName}" Command="{Binding DataContext.UseDefaultSectionLocationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanUseDefaultLocation, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Expander>
+
+            <Expander Header="{x:Static localization:UiStrings.SettingsProfilesTitle}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesTitle}"
+                      IsExpanded="False"
+                      IsEnabled="{Binding IsCliReady}"
+                      Margin="{StaticResource MarginSectionBottom}">
+                <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionTop}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsProfilesDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{Binding ProfileStatusText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding ProfileStatusText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <CheckBox Content="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
+                                  AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesReplaceSpaces}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  IsChecked="{Binding ReplaceExistingConfluenceSpaces, Mode=TwoWay}"
+                                  Margin="{StaticResource MarginStackItem}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{x:Static localization:UiStrings.SettingsProfilesImport}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesImport}"
+                                    Command="{Binding ImportProfileCommand}"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Margin="{StaticResource MarginInlineSm}" />
+                            <Button Content="{x:Static localization:UiStrings.SettingsProfilesExport}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsProfilesExport}"
+                                    Command="{Binding ExportProfileCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Expander>
+
+            <Expander Header="{x:Static localization:UiStrings.SettingsConfluenceCredentialTitle}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsConfluenceCredentialTitle}"
+                      IsExpanded="False"
+                      IsEnabled="{Binding IsCliReady}"
+                      Margin="{StaticResource MarginSectionBottom}">
+                <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionTop}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsConfluenceCredentialDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{Binding ConfluenceCredentialStateText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding ConfluenceCredentialStateText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsGoToConfluence}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsGoToConfluence}"
+                                HorizontalAlignment="Left"
+                                Margin="{StaticResource MarginStackItem}"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{x:Static models:NavigationPage.ConfluencePages}" />
+                        <TextBlock x:Name="ConfluencePatLabel"
+                                   Text="{x:Static localization:UiStrings.SettingsConfluenceCredentialPatLabel}"
+                                   Margin="{StaticResource MarginLabelBottom}" />
+                        <PasswordBox x:Name="ConfluencePatInput"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=ConfluencePatLabel}"
+                                     KeyDown="ConfluencePatKeyDown"
+                                     MaxLength="{x:Static constants:AppConstants.MaximumPatLength}"
+                                     Width="{StaticResource SettingsInputWidth}"
+                                     HorizontalAlignment="Left"
+                                     Margin="{StaticResource MarginStackItem}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsConfluenceCredentialSave}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsConfluenceCredentialSave}"
+                                IsEnabled="{Binding CanStoreConfluenceCredential}"
+                                Click="StoreConfluenceCredentialClick"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </Expander>
+
+            <Expander Header="{x:Static localization:UiStrings.SettingsServerTitle}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerTitle}"
+                      IsExpanded="{Binding HasDaemonAttention, Mode=OneWay}"
+                      IsEnabled="{Binding IsCliReady}"
+                      Margin="{StaticResource MarginSectionBottom}">
+                <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionTop}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsServerDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{Binding ServerConfigStateText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding ServerConfigStateText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock x:Name="ServerModeLabel"
+                                   Text="{x:Static localization:UiStrings.SettingsServerModeLabel}"
+                                   Margin="{StaticResource MarginLabelBottom}" />
+                        <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ServerModeLabel}"
+                                  ItemsSource="{Binding ServerModeOptions}"
+                                  SelectedItem="{Binding SelectedServerMode, Mode=TwoWay}"
+                                  DisplayMemberPath="DisplayName"
+                                  Width="{StaticResource SettingsInputWidth}"
+                                  HorizontalAlignment="Left"
+                                  Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{Binding SelectedServerMode.Description}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsServerModeSave}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerModeSave}"
+                                Command="{Binding ApplyServerModeCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Margin="{StaticResource MarginSectionBottom}" />
+                        <TextBlock Text="{Binding DaemonStateText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding DaemonStateText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <Expander Header="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
+                                  AutomationProperties.Name="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
+                                  IsExpanded="False"
+                                  Visibility="{Binding HasDaemonDetails, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                  Margin="{StaticResource MarginStackItem}">
+                            <TextBlock Text="{Binding DaemonDetailsText}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="{StaticResource MarginStackItem}" />
+                        </Expander>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
+                                    Command="{Binding RefreshDaemonStatusCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="{StaticResource MarginInlineSm}" />
+                            <Button Content="{x:Static localization:UiStrings.SettingsDaemonStop}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStop}"
+                                    Command="{Binding StopDaemonCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Expander>
+
+            <Expander x:Name="TechnicalSettings"
+                      Header="{x:Static localization:UiStrings.ExperienceTechnical}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceTechnical}"
+                      IsExpanded="{Binding NeedsCliSetup, Mode=OneWay}">
+                <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionTop}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsCliTitle}"
+                                   FontSize="{StaticResource FontSizeTitle}"
+                                   FontWeight="SemiBold"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsCliDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock x:Name="CliPathLabel"
+                                   Text="{x:Static localization:UiStrings.SettingsCliPathLabel}"
+                                   Margin="{StaticResource MarginLabelBottom}" />
+                        <Grid Margin="{StaticResource MarginStackItem}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CliPathInput"
+                                     Text="{Binding CliPath, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=CliPathLabel}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SaveCliCommand}" />
+                                    <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCliCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1"
+                                    Content="{x:Static localization:UiStrings.BrowseButton}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.SettingsBrowseCliAccessibleName}"
+                                    Command="{Binding BrowseCliCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="{StaticResource MarginInlineControl}" />
+                        </Grid>
+                        <TextBlock Text="{Binding CliValidationMessage}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding CliValidationMessage}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <TextBlock x:Name="CliTimeoutLabel"
+                                   Text="{x:Static localization:UiStrings.SettingsCliTimeoutLabel}"
+                                   Margin="{StaticResource MarginLabelBottom}" />
+                        <TextBlock Text="{x:Static localization:UiStrings.SettingsCliTimeoutDescription}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                        <ComboBox ItemsSource="{Binding CliTimeoutOptions}"
+                                  SelectedItem="{Binding CliTimeoutSeconds, Mode=TwoWay}"
+                                  Width="{StaticResource SettingsInputWidth}"
+                                  HorizontalAlignment="Left"
+                                  AutomationProperties.Name="{x:Static localization:UiStrings.SettingsCliTimeoutLabel}"
+                                  Margin="{StaticResource MarginSectionBottom}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsSaveAndConnect}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsSaveAndConnect}"
+                                ToolTip="{x:Static localization:UiStrings.ShortcutSaveHint}"
+                                Command="{Binding SaveCliCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
             </Expander>
         </StackPanel>
     </ScrollViewer>

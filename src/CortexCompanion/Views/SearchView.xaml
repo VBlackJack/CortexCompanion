@@ -1,104 +1,213 @@
 <!-- Copyright 2026 Julien Bombled. Licensed under the Apache License, Version 2.0. -->
 <UserControl x:Class="CortexCompanion.Views.SearchView"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:localization="clr-namespace:CortexCompanion.Localization"
- xmlns:services="clr-namespace:CortexCompanion.Services"
- xmlns:vm="clr-namespace:CortexCompanion.ViewModels"
- xmlns:models="clr-namespace:CortexCompanion.Models"
- xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility">
- <UserControl.InputBindings>
-  <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
-  <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
- </UserControl.InputBindings>
- <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="{StaticResource SearchFormHeight}"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-  <StackPanel>
-   <TextBlock Text="{x:Static localization:UiStrings.SearchNavigation}" FontSize="{StaticResource FontSizeTitle}" Margin="{StaticResource MarginHeadingBottom}"/>
-   <TextBlock Text="{Binding DataContext.DocumentsStatus, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}"/>
-   <TextBlock Text="{x:Static localization:UiStrings.SearchQuery}" Margin="{StaticResource MarginLabelBottom}"/>
-   <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Static services:SearchClient.QueryLimit}"
-    AutomationProperties.Name="{x:Static localization:UiStrings.SearchQuery}" Margin="{StaticResource MarginStackItem}"/>
-   <Expander Header="{x:Static localization:UiStrings.SearchAdvanced}" AutomationProperties.Name="{x:Static localization:UiStrings.SearchAdvanced}" IsExpanded="False">
-   <WrapPanel>
-    <StackPanel Margin="{StaticResource MarginInlineField}">
-     <TextBlock Text="{x:Static localization:UiStrings.SearchSection}"/>
-     <TextBox Text="{Binding Section, UpdateSourceTrigger=PropertyChanged}" Width="{StaticResource SettingsInputWidth}" AutomationProperties.Name="{x:Static localization:UiStrings.SearchSection}"/>
-    </StackPanel>
-    <StackPanel Margin="{StaticResource MarginInlineField}">
-     <TextBlock Text="{x:Static localization:UiStrings.SearchSource}"/>
-     <ComboBox ItemsSource="{x:Static vm:SearchViewModel.Choices}" SelectedItem="{Binding Source}" DisplayMemberPath="Label" AutomationProperties.Name="{x:Static localization:UiStrings.SearchSource}"/>
-    </StackPanel>
-    <StackPanel Margin="{StaticResource MarginInlineField}">
-     <TextBlock Text="{x:Static localization:UiStrings.SearchRetrievalMode}"/>
-     <ComboBox ItemsSource="{x:Static vm:SearchViewModel.RetrievalModes}" SelectedItem="{Binding SelectedRetrievalMode}" DisplayMemberPath="Label" AutomationProperties.Name="{x:Static localization:UiStrings.SearchRetrievalMode}"/>
-    </StackPanel>
-   </WrapPanel>
-   </Expander>
-   <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding Status}"/>
-   <TextBlock Text="{Binding ExecutedCriteria}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
-   <TextBlock Text="{Binding SearchSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding SearchSummary}"/>
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localization="clr-namespace:CortexCompanion.Localization"
+             xmlns:services="clr-namespace:CortexCompanion.Services"
+             xmlns:vm="clr-namespace:CortexCompanion.ViewModels"
+             xmlns:models="clr-namespace:CortexCompanion.Models"
+             xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="{StaticResource SearchFormHeight}" MaxHeight="{StaticResource SearchFormMaxHeight}" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <Grid Margin="{StaticResource MarginLabelBottom}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Static localization:UiStrings.SearchNavigation}"
+                               Style="{StaticResource PageTitleStyle}"
+                               Margin="{StaticResource MarginNone}"
+                               VerticalAlignment="Center" />
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Button Content="{x:Static localization:UiStrings.SearchGoToSync}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SearchGoToSync}"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{x:Static models:NavigationPage.LocalKnowledgeBase}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.SettingsNavigation}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SettingsNavigation}"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{x:Static models:NavigationPage.Settings}" />
+                    </WrapPanel>
+                </Grid>
+                <TextBlock Text="{Binding DataContext.DocumentsStatus, RelativeSource={RelativeSource AncestorType=Window}}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Margin="{StaticResource MarginLabelBottom}" />
+                <TextBlock Text="{x:Static localization:UiStrings.SearchQuery}" Margin="{StaticResource MarginLabelBottom}" />
+                <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                         MaxLength="{x:Static services:SearchClient.QueryLimit}"
+                         AutomationProperties.Name="{x:Static localization:UiStrings.SearchQuery}"
+                         Margin="{StaticResource MarginStackItem}" />
+                <Expander Header="{x:Static localization:UiStrings.SearchAdvanced}"
+                          AutomationProperties.Name="{x:Static localization:UiStrings.SearchAdvanced}"
+                          IsExpanded="False"
+                          Margin="{StaticResource MarginLabelBottom}">
+                    <WrapPanel>
+                        <StackPanel Margin="{StaticResource MarginInlineField}">
+                            <TextBlock Text="{x:Static localization:UiStrings.SearchSection}" />
+                            <TextBox Text="{Binding Section, UpdateSourceTrigger=PropertyChanged}"
+                                     Width="{StaticResource SettingsInputWidth}"
+                                     AutomationProperties.Name="{x:Static localization:UiStrings.SearchSection}" />
+                        </StackPanel>
+                        <StackPanel Margin="{StaticResource MarginInlineField}">
+                            <TextBlock Text="{x:Static localization:UiStrings.SearchSource}" />
+                            <ComboBox ItemsSource="{x:Static vm:SearchViewModel.Choices}"
+                                      SelectedItem="{Binding Source}"
+                                      DisplayMemberPath="Label"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchSource}" />
+                        </StackPanel>
+                        <StackPanel Margin="{StaticResource MarginInlineField}">
+                            <TextBlock Text="{x:Static localization:UiStrings.SearchRetrievalMode}" />
+                            <ComboBox ItemsSource="{x:Static vm:SearchViewModel.RetrievalModes}"
+                                      SelectedItem="{Binding SelectedRetrievalMode}"
+                                      DisplayMemberPath="Label"
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchRetrievalMode}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </Expander>
+                <TextBlock Text="{Binding Status}"
+                           TextWrapping="Wrap"
+                           Margin="{StaticResource MarginLabelBottom}"
+                           AutomationProperties.LiveSetting="Polite"
+                           accessibility:LiveRegionBehavior.Announcement="{Binding Status}" />
+                <TextBlock Text="{Binding ExecutedCriteria}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding SearchSummary}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           AutomationProperties.LiveSetting="Polite"
+                           accessibility:LiveRegionBehavior.Announcement="{Binding SearchSummary}" />
+            </StackPanel>
+        </ScrollViewer>
 
-   <TextBlock Text="{Binding OpenStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding OpenStatus}"/>
-   <WrapPanel Margin="{StaticResource MarginStackItem}">
-    <Button Content="{x:Static localization:UiStrings.SearchGoToSync}" Style="{StaticResource SecondaryButtonStyle}"
-     AutomationProperties.Name="{x:Static localization:UiStrings.SearchGoToSync}"
-     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.LocalKnowledgeBase}"/>
-    <Button Content="{x:Static localization:UiStrings.SettingsNavigation}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"
-     AutomationProperties.Name="{x:Static localization:UiStrings.SettingsNavigation}"
-     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.Settings}"/>
-   </WrapPanel>
-  </StackPanel>
-  </ScrollViewer>
-  <WrapPanel Grid.Row="1" Margin="{StaticResource MarginStackItem}">
-   <Button Style="{StaticResource PrimaryButtonStyle}" Content="{x:Static localization:UiStrings.SearchSubmit}" Command="{Binding SearchCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.SearchSubmit}" Margin="{StaticResource MarginInlineField}"/>
-   <Button Style="{StaticResource SecondaryButtonStyle}" Content="{x:Static localization:UiStrings.SyncCancel}" Command="{Binding CancelCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.SyncCancel}" Margin="{StaticResource MarginInlineField}"/>
-   <Button Style="{StaticResource SecondaryButtonStyle}" Content="{x:Static localization:UiStrings.SearchOpen}" Command="{Binding OpenCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.SearchOpen}" Margin="{StaticResource MarginInlineField}"/>
-   <Button Style="{StaticResource SecondaryButtonStyle}" Content="{x:Static localization:UiStrings.SearchCopy}" Command="{Binding CopyCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.SearchCopy}" Margin="{StaticResource MarginInlineField}"/>
-  </WrapPanel>
-  <Grid Grid.Row="2">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="{StaticResource SearchResultsWidth}" MinWidth="{StaticResource SearchPaneMinWidth}"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="{StaticResource SearchPreviewWidth}" MinWidth="{StaticResource SearchPaneMinWidth}"/></Grid.ColumnDefinitions>
-  <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" HorizontalContentAlignment="Stretch"
-   ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"
-   ScrollViewer.VerticalScrollBarVisibility="Auto" Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-   AutomationProperties.Name="{x:Static localization:UiStrings.SearchResults}">
-   <ListBox.ItemTemplate><DataTemplate>
-    <StackPanel Margin="{StaticResource SpacingSm}">
-     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-     <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-     <TextBlock Text="{Binding UpdatedAt}" Foreground="{DynamicResource TextSecondaryBrush}"/>
-     <TextBlock Text="{Binding Excerpt}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="{StaticResource MarginSectionTop}"/>
-    </StackPanel>
-   </DataTemplate></ListBox.ItemTemplate>
-  </ListBox>
-  <GridSplitter Grid.Column="1" Width="{StaticResource SearchSplitterWidth}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="True" Focusable="True"
-                KeyboardIncrement="{StaticResource SearchSplitterIncrement}" Background="{DynamicResource BorderBrush}"
-                AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceResize}" />
-  <ScrollViewer Grid.Column="2" Margin="{StaticResource MarginInlineControl}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-   <StackPanel>
-    <TextBlock Text="{x:Static localization:UiStrings.SearchPreview}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}"/>
-    <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-    <TextBlock Text="{Binding Selected.Path}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
-    <TextBlock Text="{Binding Selected.UpdatedAt}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
-    <TextBox Text="{Binding Selected.Excerpt, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
-      AutomationProperties.Name="{x:Static localization:UiStrings.SearchPreview}" Margin="{StaticResource MarginSectionTop}"/>
-   </StackPanel>
-  </ScrollViewer>
-  <ScrollViewer Grid.ColumnSpan="3" Background="{DynamicResource BackgroundBrush}" VerticalScrollBarVisibility="Auto"
-                Visibility="{Binding HasNoResults, Converter={StaticResource BooleanToVisibilityConverter}}">
-   <StackPanel>
-    <TextBlock Text="{x:Static localization:UiStrings.SearchEmpty}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
-   <WrapPanel>
-    <Button Content="{x:Static localization:UiStrings.ExperienceRemoveFilters}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceRemoveFilters}" Command="{Binding ClearFiltersCommand}" Style="{StaticResource SecondaryButtonStyle}" />
-    <Button Content="{x:Static localization:UiStrings.ExperienceSources}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceSources}" Style="{StaticResource SecondaryButtonStyle}"
-            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.ConfluencePages}" />
-    <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}" Style="{StaticResource SecondaryButtonStyle}"
-            Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-   </WrapPanel>
-   </StackPanel>
-  </ScrollViewer>
-  </Grid>
- </Grid>
+        <WrapPanel Grid.Row="1" Margin="{StaticResource MarginStackItem}">
+            <Button Style="{StaticResource PrimaryButtonStyle}"
+                    Content="{x:Static localization:UiStrings.SearchSubmit}"
+                    Command="{Binding SearchCommand}"
+                    AutomationProperties.Name="{x:Static localization:UiStrings.SearchSubmit}"
+                    Margin="{StaticResource MarginInlineField}" />
+            <Button Style="{StaticResource SecondaryButtonStyle}"
+                    Content="{x:Static localization:UiStrings.SyncCancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.Name="{x:Static localization:UiStrings.SyncCancel}"
+                    Visibility="{Binding IsSearching, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Margin="{StaticResource MarginInlineField}" />
+        </WrapPanel>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource SearchResultsWidth}" MinWidth="{StaticResource SearchPaneMinWidth}" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="{StaticResource SearchPreviewWidth}" MinWidth="{StaticResource SearchPaneMinWidth}" />
+            </Grid.ColumnDefinitions>
+            <ListBox ItemsSource="{Binding Results}"
+                     SelectedItem="{Binding Selected}"
+                     MouseDoubleClick="ResultsListDoubleClick"
+                     HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="False"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     Background="{DynamicResource BackgroundBrush}"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     AutomationProperties.Name="{x:Static localization:UiStrings.SearchResults}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="{StaticResource SpacingSm}">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding UpdatedAt}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding Excerpt}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="{StaticResource MarginSectionTop}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <GridSplitter Grid.Column="1"
+                          Width="{StaticResource SearchSplitterWidth}"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          ShowsPreview="True"
+                          Focusable="True"
+                          KeyboardIncrement="{StaticResource SearchSplitterIncrement}"
+                          Background="{DynamicResource BorderBrush}"
+                          AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceResize}" />
+            <ScrollViewer Grid.Column="2"
+                          Margin="{StaticResource MarginInlineControl}"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <WrapPanel Margin="{StaticResource MarginStackItem}">
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{x:Static localization:UiStrings.SearchOpen}"
+                                Command="{Binding OpenCommand}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SearchOpen}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{x:Static localization:UiStrings.SearchCopy}"
+                                Command="{Binding CopyCommand}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SearchCopy}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding OpenStatus}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="{StaticResource MarginLabelBottom}"
+                               AutomationProperties.LiveSetting="Polite"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding OpenStatus}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SearchPreview}"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Selected.Path}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Selected.UpdatedAt}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Text="{Binding Selected.Excerpt, Mode=OneWay}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             AutomationProperties.Name="{x:Static localization:UiStrings.SearchPreview}"
+                             Margin="{StaticResource MarginSectionTop}" />
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer Grid.ColumnSpan="3"
+                          Background="{DynamicResource BackgroundBrush}"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding HasNoResults, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static localization:UiStrings.SearchEmpty}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                    <WrapPanel>
+                        <Button Content="{x:Static localization:UiStrings.ExperienceRemoveFilters}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceRemoveFilters}"
+                                Command="{Binding ClearFiltersCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.ExperienceSources}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceSources}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{x:Static models:NavigationPage.ConfluencePages}"
+                                Margin="{StaticResource MarginInlineSm}" />
+                        <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

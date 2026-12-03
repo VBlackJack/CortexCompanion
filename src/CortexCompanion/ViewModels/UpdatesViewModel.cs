@@ -48,7 +48,20 @@ public sealed class UpdatesViewModel : ViewModelBase
     /// <summary>Gets the last successfully checked stable version.</summary>
     public string AvailableVersion { get => _availableVersion; private set => SetProperty(ref _availableVersion, value); }
     /// <summary>Gets the accessible outcome, including network failures.</summary>
-    public string Status { get => _status; private set => SetProperty(ref _status, value); }
+    public string Status
+    {
+        get => _status;
+        private set
+        {
+            if (SetProperty(ref _status, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateAvailable));
+            }
+        }
+    }
+
+    /// <summary>Gets whether a newer release has been confirmed online.</summary>
+    public bool HasUpdateAvailable => Status == UiStrings.UpdateAvailable;
     /// <summary>Checks availability only after an explicit action.</summary>
     public ICommand CheckCommand { get; }
     /// <summary>Opens the official common-installer release page.</summary>

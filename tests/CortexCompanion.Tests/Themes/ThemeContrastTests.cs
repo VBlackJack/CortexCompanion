@@ -16,6 +16,7 @@ public sealed class ThemeContrastTests
 {
     private const double MinimumContrastRatio = 4.5;
     private const double MinimumNonTextContrastRatio = 3.0;
+    private static readonly string[] ThemeFiles = ["DarkTheme.xaml", "LightTheme.xaml"];
     private static readonly Regex HexColorPattern = new("#[0-9A-Fa-f]{6,8}", RegexOptions.CultureInvariant);
 
     // A focus ring is deliberately the info color: it is a semantic alias, not a naming slip.
@@ -87,19 +88,22 @@ public sealed class ThemeContrastTests
     {
         RunInSta(() =>
         {
-            ResourceDictionary theme = LoadTheme();
-
-            foreach (ThemeContrastCase contrastCase in ContrastCases)
+            foreach (string themeFile in ThemeFiles)
             {
-                Color foreground = GetBrush(theme, contrastCase.ForegroundKey).Color;
-                Color background = GetBrush(theme, contrastCase.BackgroundKey).Color;
-                double ratio = CalculateContrastRatio(foreground, background);
+                ResourceDictionary theme = LoadTheme(themeFile);
 
-                Assert.IsGreaterThanOrEqualTo(
-                    MinimumContrastRatio,
-                    ratio,
-                    $"{contrastCase.Name}: {contrastCase.ForegroundKey}/{contrastCase.BackgroundKey} " +
-                    $"has contrast {ratio:F4}:1, below {MinimumContrastRatio:F1}:1.");
+                foreach (ThemeContrastCase contrastCase in ContrastCases)
+                {
+                    Color foreground = GetBrush(theme, contrastCase.ForegroundKey).Color;
+                    Color background = GetBrush(theme, contrastCase.BackgroundKey).Color;
+                    double ratio = CalculateContrastRatio(foreground, background);
+
+                    Assert.IsGreaterThanOrEqualTo(
+                        MinimumContrastRatio,
+                        ratio,
+                        $"{themeFile} - {contrastCase.Name}: {contrastCase.ForegroundKey}/{contrastCase.BackgroundKey} " +
+                        $"has contrast {ratio:F4}:1, below {MinimumContrastRatio:F1}:1.");
+                }
             }
         });
     }
@@ -110,19 +114,22 @@ public sealed class ThemeContrastTests
     {
         RunInSta(() =>
         {
-            ResourceDictionary theme = LoadTheme();
-
-            foreach (ThemeContrastCase contrastCase in NonTextContrastCases)
+            foreach (string themeFile in ThemeFiles)
             {
-                Color foreground = GetBrush(theme, contrastCase.ForegroundKey).Color;
-                Color background = GetBrush(theme, contrastCase.BackgroundKey).Color;
-                double ratio = CalculateContrastRatio(foreground, background);
+                ResourceDictionary theme = LoadTheme(themeFile);
 
-                Assert.IsGreaterThanOrEqualTo(
-                    MinimumNonTextContrastRatio,
-                    ratio,
-                    $"{contrastCase.Name}: {contrastCase.ForegroundKey}/{contrastCase.BackgroundKey} " +
-                    $"has contrast {ratio:F4}:1, below {MinimumNonTextContrastRatio:F1}:1.");
+                foreach (ThemeContrastCase contrastCase in NonTextContrastCases)
+                {
+                    Color foreground = GetBrush(theme, contrastCase.ForegroundKey).Color;
+                    Color background = GetBrush(theme, contrastCase.BackgroundKey).Color;
+                    double ratio = CalculateContrastRatio(foreground, background);
+
+                    Assert.IsGreaterThanOrEqualTo(
+                        MinimumNonTextContrastRatio,
+                        ratio,
+                        $"{themeFile} - {contrastCase.Name}: {contrastCase.ForegroundKey}/{contrastCase.BackgroundKey} " +
+                        $"has contrast {ratio:F4}:1, below {MinimumNonTextContrastRatio:F1}:1.");
+                }
             }
         });
     }
@@ -285,10 +292,12 @@ public sealed class ThemeContrastTests
         string viewDirectory = Path.Combine(repositoryRoot, "src", "CortexCompanion", "Views");
         string mainWindowPath = Path.Combine(repositoryRoot, "src", "CortexCompanion", "MainWindow.xaml");
         string darkThemePath = Path.Combine(themeDirectory, "DarkTheme.xaml");
+        string lightThemePath = Path.Combine(themeDirectory, "LightTheme.xaml");
         IEnumerable<string> paths = Directory.EnumerateFiles(themeDirectory, "*.xaml")
             .Concat(Directory.EnumerateFiles(viewDirectory, "*.xaml"))
             .Append(mainWindowPath)
-            .Where(path => !string.Equals(path, darkThemePath, StringComparison.OrdinalIgnoreCase));
+            .Where(path => !string.Equals(path, darkThemePath, StringComparison.OrdinalIgnoreCase) &&
+                           !string.Equals(path, lightThemePath, StringComparison.OrdinalIgnoreCase));
 
         foreach (string path in paths)
         {
@@ -301,42 +310,40 @@ public sealed class ThemeContrastTests
     [TestMethod]
     public void ThemeBrushNamesMatchTheirColorKeys()
     {
-        XDocument theme = XDocument.Load(GetDarkThemePath());
-        XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
-
-        foreach (XElement brush in theme.Descendants(presentation + "SolidColorBrush"))
+        foreach (string themeFile in ThemeFiles)
         {
-            string key = (string?)brush.Attribute(xaml + "Key")
-                ?? throw new AssertFailedException("A SolidColorBrush declares no x:Key.");
-            string color = (string?)brush.Attribute("Color")
-                ?? throw new AssertFailedException($"{key} declares no Color.");
-            if (DeliberateBrushColorAliases.TryGetValue(key, out string? aliased))
-            {
-                Assert.AreEqual($"{{StaticResource {aliased}}}", color);
-                continue;
-            }
+            XDocument theme = XDocument.Load(GetThemePath(themeFile));
+            XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+            XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-            Assert.EndsWith(
-                "Brush",
-                key,
-                $"Theme brush {key} does not follow the <Name>Brush convention.");
-            string expected = string.Concat(key.AsSpan(0, key.Length - "Brush".Length), "Color");
-            Assert.AreEqual(
-                $"{{StaticResource {expected}}}",
-                color,
-                $"Theme brush {key} reads {color} instead of {expected}; the name misleads every caller.");
+            foreach (XElement brush in theme.Descendants(presentation + "SolidColorBrush"))
+            {
+                string key = (string?)brush.Attribute(xaml + "Key")
+                    ?? throw new AssertFailedException("A SolidColorBrush declares no x:Key.");
+                string color = (string?)brush.Attribute("Color")
+                    ?? throw new AssertFailedException($"{key} declares no Color.");
+                if (DeliberateBrushColorAliases.TryGetValue(key, out string? aliased))
+                {
+                    Assert.AreEqual($"{{StaticResource {aliased}}}", color);
+                    continue;
+                }
+
+                Assert.EndsWith(
+                    "Brush",
+                    key,
+                    $"Theme brush {key} does not follow the <Name>Brush convention.");
+                string expected = string.Concat(key.AsSpan(0, key.Length - "Brush".Length), "Color");
+                Assert.AreEqual(
+                    $"{{StaticResource {expected}}}",
+                    color,
+                    $"{themeFile}: Theme brush {key} reads {color} instead of {expected}; the name misleads every caller.");
+            }
         }
     }
 
-    private static ResourceDictionary LoadTheme()
+    private static ResourceDictionary LoadTheme(string themeFileName)
     {
-        string themePath = Path.Combine(
-            FindRepositoryRoot(),
-            "src",
-            "CortexCompanion",
-            "Themes",
-            "DarkTheme.xaml");
+        string themePath = GetThemePath(themeFileName);
         ParserContext parserContext = new()
         {
             BaseUri = new Uri(themePath, UriKind.Absolute),
@@ -345,7 +352,7 @@ public sealed class ThemeContrastTests
         using FileStream stream = File.OpenRead(themePath);
         object loaded = XamlReader.Load(stream, parserContext);
         return loaded as ResourceDictionary
-            ?? throw new InvalidOperationException("DarkTheme.xaml did not load as a ResourceDictionary.");
+            ?? throw new InvalidOperationException($"{themeFileName} did not load as a ResourceDictionary.");
     }
 
     private static SolidColorBrush GetBrush(ResourceDictionary theme, string key) =>
@@ -432,12 +439,12 @@ public sealed class ThemeContrastTests
         "Themes",
         "CommonControls.xaml");
 
-    private static string GetDarkThemePath() => Path.Combine(
+    private static string GetThemePath(string themeFileName) => Path.Combine(
         FindRepositoryRoot(),
         "src",
         "CortexCompanion",
         "Themes",
-        "DarkTheme.xaml");
+        themeFileName);
 
     private static string FindRepositoryRoot()
     {

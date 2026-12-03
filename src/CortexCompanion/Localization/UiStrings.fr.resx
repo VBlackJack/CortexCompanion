@@ -26,7 +26,7 @@
     <value>Mes sources</value>
   </data>
   <data name="SyncNavigation" xml:space="preserve">
-    <value>Base locale</value>
+    <value>Synchronisation</value>
   </data>
   <data name="SchedulingNavigation" xml:space="preserve">
     <value>Programmation Confluence</value>
@@ -159,7 +159,7 @@
   <data name="ConfirmButton" xml:space="preserve"><value>Confirmer</value></data>
   <data name="CancelButton" xml:space="preserve"><value>Annuler</value></data>
   <data name="SyncTitle" xml:space="preserve">
-    <value>Base locale</value>
+    <value>Synchronisation</value>
   </data>
   <data name="SchedulingTitle" xml:space="preserve">
     <value>Programmation</value>
@@ -259,12 +259,12 @@
   <data name="SchedulingRefresh" xml:space="preserve"><value>Recharger</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - programmation ingestion - contrat 1</value></data>
   <data name="SchedulingReadOnly" xml:space="preserve"><value>Lecture seule : la création, la modification et la suppression sont désactivées. L'état de la tâche reste lisible.</value></data>
-  <data name="SchedulingSessionRequired" xml:space="preserve"><value>La tâche s'exécute uniquement lorsque votre session Windows est ouverte. Elle ne demande aucune élévation.</value></data>
-  <data name="SchedulingNotConfigured" xml:space="preserve"><value>Le chemin de Cortex ou la configuration Confluence n'est pas disponible : connectez Cortex dans Réglages, puis initialisez Confluence dans Pages Confluence. Les actions sont désactivées, mais l'état existant reste lisible.</value></data>
+  <data name="SchedulingSessionRequired" xml:space="preserve"><value>La tâche s'exécute uniquement lorsque votre session Windows est ouverte. Aucun droit administrateur n'est nécessaire.</value></data>
+  <data name="SchedulingNotConfigured" xml:space="preserve"><value>Le chemin de Cortex ou les sources Confluence ne sont pas encore configurés : connectez Cortex dans Réglages, puis initialisez Confluence dans Mes sources. Les actions restent désactivées, mais l'état actuel reste lisible.</value></data>
   <data name="SchedulingPresetLabel" xml:space="preserve"><value>Fréquence</value></data>
   <data name="SchedulingPresetDaily" xml:space="preserve"><value>Quotidienne</value></data>
   <data name="SchedulingPresetHourly" xml:space="preserve"><value>Horaire</value></data>
-  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Heure locale de départ (HH:mm)</value></data>
+  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Heure de début quotidienne (HH:mm, ex. 02:00)</value></data>
   <data name="SchedulingCreateOrUpdate" xml:space="preserve"><value>Créer ou reconfigurer</value></data>
   <data name="SchedulingDelete" xml:space="preserve"><value>Supprimer la tâche</value></data>
   <data name="SchedulingStateTitle" xml:space="preserve"><value>État de la tâche</value></data>
@@ -428,8 +428,8 @@
   <data name="SearchSourceUnavailable" xml:space="preserve"><value>Ce résultat ne fournit pas de lien d'ouverture. Sa référence figure sous le titre.</value></data>
   <data name="SearchSourceMissing" xml:space="preserve"><value>Le fichier source est introuvable. Vérifiez son emplacement, puis synchronisez la base locale.</value></data>
   <data name="SearchSourceBlocked" xml:space="preserve"><value>L'ouverture de cette cible n'est pas autorisée. Consultez sa référence sous le titre.</value></data>
-  <data name="SearchGoToSync" xml:space="preserve"><value>Ouvrir Base locale pour synchroniser</value></data>
-  <data name="SettingsGoToConfluence" xml:space="preserve"><value>Configurer dans Pages Confluence</value></data>
+  <data name="SearchGoToSync" xml:space="preserve"><value>Ouvrir Synchronisation</value></data>
+  <data name="SettingsGoToConfluence" xml:space="preserve"><value>Ouvrir Mes sources</value></data>
   <data name="HomeNavigation" xml:space="preserve"><value>Accueil</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Votre base de connaissances</value></data>
   <data name="HomeIntro" xml:space="preserve"><value>Retrouvez vos documents et voyez la prochaine action utile.</value></data>
@@ -809,7 +809,20 @@
   <data name="SettingsHealthClientUnknown" xml:space="preserve"><value>État inconnu</value></data>
   <data name="SettingsHealthClientStatus" xml:space="preserve"><value>{0} : {1}</value></data>
   <data name="SettingsHealthFixClients" xml:space="preserve"><value>Conseil : cliquez sur "Connecter mes outils IA" pour lier les applications manquantes, puis redémarrez vos outils d'IA.</value></data>
-  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Conseil : l'index de recherche doit être actualisé ou réparé. Ouvrez Base documentaire locale et lancez une mise à jour.</value></data>
+  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Conseil : l'index de recherche doit être actualisé ou réparé. Ouvrez Synchronisation et lancez une mise à jour.</value></data>
   <data name="SettingsHealthFixLock" xml:space="preserve"><value>Conseil : un verrou d'indexation est actif. Attendez la fin de la synchronisation ou arrêtez le service partagé ci-dessus.</value></data>
   <data name="SettingsHealthFixMcp" xml:space="preserve"><value>Conseil : le test du serveur IA a échoué. Vérifiez que votre dossier documentaire existe et contrôlez les réglages techniques ci-dessous.</value></data>
+  <data name="SettingsAppearanceTitle" xml:space="preserve"><value>Apparence et langue</value></data>
+  <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choisissez le thème visuel et la langue de l'interface.</value></data>
+  <data name="SettingsThemeLabel" xml:space="preserve"><value>Thème</value></data>
+  <data name="SettingsThemeSystem" xml:space="preserve"><value>Suivre Windows</value></data>
+  <data name="SettingsThemeLight" xml:space="preserve"><value>Clair</value></data>
+  <data name="SettingsThemeDark" xml:space="preserve"><value>Sombre</value></data>
+  <data name="SettingsPreferencesSave" xml:space="preserve"><value>Enregistrer apparence et langue</value></data>
+  <data name="SettingsPreferencesSaved" xml:space="preserve"><value>Apparence et langue enregistrées.</value></data>
+  <data name="SettingsPreferencesSavedRestart" xml:space="preserve"><value>Thème appliqué. La nouvelle langue s'appliquera au prochain démarrage de Cortex Companion.</value></data>
+  <data name="GuideAiTools" xml:space="preserve"><value>5. Connecter vos outils d'IA (facultatif)</value></data>
+  <data name="GuideAiToolsHelp" xml:space="preserve"><value>Reliez Claude, Codex, Gemini, VS Code ou vos autres outils d'IA depuis les Réglages.</value></data>
+  <data name="GuideAiToolsAction" xml:space="preserve"><value>Ouvrir les réglages outils IA</value></data>
+  <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Heures rapides</value></data>
 </root>
