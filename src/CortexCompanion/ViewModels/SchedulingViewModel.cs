@@ -72,7 +72,22 @@ public sealed class SchedulingViewModel : ViewModelBase
             CreateOrUpdateAsync,
             () => CanCreateOrUpdate);
         _deleteCommand = new AsyncRelayCommand(DeleteAsync, () => CanDelete);
+        SelectStartTimeCommand = new AsyncRelayCommand<string>(time =>
+        {
+            if (!string.IsNullOrWhiteSpace(time))
+            {
+                StartTimeText = time;
+            }
+
+            return Task.CompletedTask;
+        });
     }
+
+    /// <summary>Gets common daily start-time presets shown as quick buttons.</summary>
+    public IReadOnlyList<string> QuickStartTimes { get; } = ["02:00", "08:00", "12:30", "18:00"];
+
+    /// <summary>Selects one of the quick start-time presets.</summary>
+    public ICommand SelectStartTimeCommand { get; }
 
     /// <summary>Gets the two supported localized presets.</summary>
     public IReadOnlyList<SchedulingPresetOption> Presets { get; }

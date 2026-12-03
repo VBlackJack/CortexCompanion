@@ -27,7 +27,7 @@
   <StackPanel>
    <TextBlock Text="{x:Static localization:UiStrings.FlowSources}" Style="{StaticResource PageTitleStyle}"/>
    <TextBlock Text="{Binding DataContext.DocumentsStatus, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
-    <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}" Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{x:Static localization:UiStrings.SourcesApplyHelp}" Style="{StaticResource PrimaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
+    <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}" Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{x:Static localization:UiStrings.SourcesApplyHelp}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginSectionBottom}"/>
    <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionBottom}">
     <StackPanel>
      <TextBlock Text="{x:Static localization:UiStrings.ExperienceLocal}" FontWeight="SemiBold" />
@@ -47,9 +47,12 @@
     <Button Content="{x:Static localization:UiStrings.SourcesUndo}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesUndo}" Command="{Binding UndoRemovalCommand}" Visibility="{Binding CanUndoRemoval, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="{x:Static localization:UiStrings.SourcesUndoHelp}" Style="{StaticResource SecondaryButtonStyle}"/>
      <Button Content="{x:Static localization:UiStrings.ManageRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageRefresh}" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}"/>
    </WrapPanel>
-   <TextBlock Text="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginSectionTop}"/>
-   <TextBox Text="{Binding SourceSearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginStackItem}"/>
-   <TextBlock Text="{x:Static localization:UiStrings.SourcesEmpty}" TextWrapping="Wrap" Visibility="{Binding HasNoSources, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+   <StackPanel Visibility="{Binding HasConfiguredSources, Converter={StaticResource BooleanToVisibilityConverter}}">
+    <TextBlock Text="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginSectionTop}"/>
+    <TextBox Text="{Binding SourceSearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginStackItem}"/>
+    <TextBlock Text="{Binding SourceReadiness}" FontWeight="SemiBold" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding SourceReadiness}"/>
+   </StackPanel>
+   <TextBlock Text="{x:Static localization:UiStrings.SourcesEmpty}" TextWrapping="Wrap" Visibility="{Binding HasNoSources, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="{StaticResource MarginSectionTop}"/>
    <TextBlock Text="{x:Static localization:UiStrings.SourcesNoMatch}" TextWrapping="Wrap" Visibility="{Binding NoMatchingSources, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
     <StackPanel Margin="{StaticResource MarginSectionTop}">
@@ -59,7 +62,6 @@
                     <DataTemplate DataType="{x:Type viewModels:ConfiguredSpaceViewModel}">
                         <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
                             <StackPanel>
-                                <TextBlock Text="{Binding DataContext.SourceReadiness, RelativeSource={RelativeSource AncestorType=UserControl}}" FontWeight="SemiBold" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding DataContext.SourceReadiness, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

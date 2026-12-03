@@ -26,7 +26,7 @@
     <value>My sources</value>
   </data>
   <data name="SyncNavigation" xml:space="preserve">
-    <value>Local database</value>
+    <value>Synchronization</value>
   </data>
   <data name="SchedulingNavigation" xml:space="preserve">
     <value>Confluence scheduling</value>
@@ -159,7 +159,7 @@
   <data name="ConfirmButton" xml:space="preserve"><value>Confirm</value></data>
   <data name="CancelButton" xml:space="preserve"><value>Cancel</value></data>
   <data name="SyncTitle" xml:space="preserve">
-    <value>Local database</value>
+    <value>Synchronization</value>
   </data>
   <data name="SchedulingTitle" xml:space="preserve">
     <value>Scheduling</value>
@@ -259,12 +259,12 @@
   <data name="SchedulingRefresh" xml:space="preserve"><value>Reload</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - ingestion scheduling - contract 1</value></data>
   <data name="SchedulingReadOnly" xml:space="preserve"><value>Read-only: creation, editing and deletion are disabled. The task status remains readable.</value></data>
-  <data name="SchedulingSessionRequired" xml:space="preserve"><value>The task runs only while your Windows session is open. It requires no elevation.</value></data>
-  <data name="SchedulingNotConfigured" xml:space="preserve"><value>The Cortex path or the Confluence configuration is not available: connect Cortex in Settings, then initialize Confluence in Confluence pages. The actions are disabled, but the existing state remains readable.</value></data>
+  <data name="SchedulingSessionRequired" xml:space="preserve"><value>The task runs only while your Windows session is open. No administrator rights are required.</value></data>
+  <data name="SchedulingNotConfigured" xml:space="preserve"><value>The Cortex path or Confluence sources are not configured yet: connect Cortex in Settings, then initialize Confluence in My sources. Actions stay disabled, while the current state remains readable.</value></data>
   <data name="SchedulingPresetLabel" xml:space="preserve"><value>Frequency</value></data>
   <data name="SchedulingPresetDaily" xml:space="preserve"><value>Daily</value></data>
   <data name="SchedulingPresetHourly" xml:space="preserve"><value>Hourly</value></data>
-  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Local start time (HH:mm)</value></data>
+  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Daily start time (HH:mm, e.g. 02:00)</value></data>
   <data name="SchedulingCreateOrUpdate" xml:space="preserve"><value>Create or reconfigure</value></data>
   <data name="SchedulingDelete" xml:space="preserve"><value>Delete the task</value></data>
   <data name="SchedulingStateTitle" xml:space="preserve"><value>Task status</value></data>
@@ -428,8 +428,8 @@
   <data name="SearchSourceUnavailable" xml:space="preserve"><value>This result provides no link to open. Its reference appears under the title.</value></data>
   <data name="SearchSourceMissing" xml:space="preserve"><value>The source file could not be found. Check its location, then synchronize the local database.</value></data>
   <data name="SearchSourceBlocked" xml:space="preserve"><value>Opening this target is not allowed. Check its reference under the title.</value></data>
-  <data name="SearchGoToSync" xml:space="preserve"><value>Open Local database to synchronize</value></data>
-  <data name="SettingsGoToConfluence" xml:space="preserve"><value>Configure in Confluence pages</value></data>
+  <data name="SearchGoToSync" xml:space="preserve"><value>Open Synchronization</value></data>
+  <data name="SettingsGoToConfluence" xml:space="preserve"><value>Open My sources</value></data>
   <data name="HomeNavigation" xml:space="preserve"><value>Home</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Your knowledge base</value></data>
   <data name="HomeIntro" xml:space="preserve"><value>Find your documents and see the next useful action.</value></data>
@@ -809,7 +809,20 @@
   <data name="SettingsHealthClientUnknown" xml:space="preserve"><value>Status unknown</value></data>
   <data name="SettingsHealthClientStatus" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="SettingsHealthFixClients" xml:space="preserve"><value>Tip: Click "Connect my AI tools" to link missing or outdated AI apps, then restart your AI apps.</value></data>
-  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Tip: Your search index needs a refresh or repair. Open Local Knowledge Base and run an update.</value></data>
+  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Tip: Your search index needs a refresh or repair. Open Synchronization and run an update.</value></data>
   <data name="SettingsHealthFixLock" xml:space="preserve"><value>Tip: A background indexing lock is still held. Wait for any sync in progress to finish or stop the background service above.</value></data>
   <data name="SettingsHealthFixMcp" xml:space="preserve"><value>Tip: The AI server test failed. Check that your document folder exists and review technical settings below.</value></data>
+  <data name="SettingsAppearanceTitle" xml:space="preserve"><value>Appearance and language</value></data>
+  <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the visual theme and interface language.</value></data>
+  <data name="SettingsThemeLabel" xml:space="preserve"><value>Theme</value></data>
+  <data name="SettingsThemeSystem" xml:space="preserve"><value>Follow Windows</value></data>
+  <data name="SettingsThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="SettingsThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="SettingsPreferencesSave" xml:space="preserve"><value>Save appearance and language</value></data>
+  <data name="SettingsPreferencesSaved" xml:space="preserve"><value>Appearance and language saved.</value></data>
+  <data name="SettingsPreferencesSavedRestart" xml:space="preserve"><value>Theme applied. The new language will take effect next time Cortex Companion starts.</value></data>
+  <data name="GuideAiTools" xml:space="preserve"><value>5. Connect your AI tools (optional)</value></data>
+  <data name="GuideAiToolsHelp" xml:space="preserve"><value>Link Claude, Codex, Gemini, VS Code, or other installed AI tools from Settings.</value></data>
+  <data name="GuideAiToolsAction" xml:space="preserve"><value>Open AI tools settings</value></data>
+  <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Quick times</value></data>
 </root>

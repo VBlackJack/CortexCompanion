@@ -28,7 +28,10 @@ public partial class MainWindow : Window
             ?? throw new ArgumentNullException(nameof(interruptionConfirmation));
         InitializeComponent();
         DataContext = viewModel;
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => DarkTitleBarService.Apply(
+            this,
+            ThemeService.ResolveEffectiveTheme(viewModel.Settings.SelectedUiTheme?.Theme) ==
+                Constants.AppConstants.ThemeDark);
     }
 
     /// <summary>

@@ -89,11 +89,33 @@
                              Width="{StaticResource SchedulingInputWidth}"
                              HorizontalAlignment="Left"
                              AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingStartTimeLabel}"
-                             Margin="{StaticResource MarginSectionBottom}">
+                             Margin="{StaticResource MarginStackItem}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Return" Command="{Binding CreateOrUpdateCommand}" />
                         </TextBox.InputBindings>
                     </TextBox>
+                    <TextBlock Text="{x:Static localization:UiStrings.SchedulingQuickTimesLabel}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="{StaticResource MarginLabelBottom}" />
+                    <ItemsControl ItemsSource="{Binding QuickStartTimes}"
+                                  Focusable="False"
+                                  Margin="{StaticResource MarginSectionBottom}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding}"
+                                        AutomationProperties.Name="{Binding}"
+                                        Command="{Binding DataContext.SelectStartTimeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="{StaticResource MarginInlineSm}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <WrapPanel>
                         <Button Content="{x:Static localization:UiStrings.SchedulingCreateOrUpdate}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingCreateOrUpdate}"

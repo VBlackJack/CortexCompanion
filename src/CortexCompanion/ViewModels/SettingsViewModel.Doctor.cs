@@ -64,6 +64,9 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets whether a support report is ready to inspect or copy.</summary>
     public bool HasDoctorReport => _latestDoctorReport is not null;
 
+    /// <summary>Gets whether the latest doctor run succeeded with zero warnings or failures.</summary>
+    public bool IsHealthAllGood => _latestDoctorReport is { Summary.Failures: 0, WarningCount: 0 };
+
     /// <summary>Gets the command that runs `cortex doctor --json` on demand.</summary>
     public ICommand CheckHealthCommand => _checkHealthCommand;
 
@@ -111,6 +114,7 @@ public sealed partial class SettingsViewModel
         HealthDetailsText = string.Empty;
         OnPropertyChanged(nameof(HasDetectedClients));
         OnPropertyChanged(nameof(HasDoctorReport));
+        OnPropertyChanged(nameof(IsHealthAllGood));
         UpdateDoctorAvailability();
         _copySupportReportCommand?.RaiseCanExecuteChanged();
     }
@@ -213,6 +217,7 @@ public sealed partial class SettingsViewModel
 
         OnPropertyChanged(nameof(HasDetectedClients));
         OnPropertyChanged(nameof(HasDoctorReport));
+        OnPropertyChanged(nameof(IsHealthAllGood));
         _copySupportReportCommand.RaiseCanExecuteChanged();
     }
 

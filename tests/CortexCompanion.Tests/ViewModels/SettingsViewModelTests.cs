@@ -170,7 +170,7 @@ public sealed class SettingsViewModelTests
     }
     private static readonly int[] ExpectedCliTimeoutOptions = [15, 30, 60, 120];
     private static readonly string[] ExpectedPersistedSettingsProperties =
-        ["cliPath", "cliHandshakeTimeoutSeconds", "uiLanguage"];
+        ["cliPath", "cliHandshakeTimeoutSeconds", "uiLanguage", "uiTheme"];
 
     [TestMethod]
     public async Task SaveCliDoesNotPersistOrReportSuccessWhenReplacementCompositionFails()

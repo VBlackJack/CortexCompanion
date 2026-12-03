@@ -35,6 +35,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private int _cliTimeoutSeconds = AppConstants.DefaultCliTimeoutSeconds;
     private readonly IReadOnlyList<UiLanguageOption> _uiLanguageOptions = UiLanguageOption.Build();
     private UiLanguageOption _selectedUiLanguage = UiLanguageOption.Build()[0];
+    private readonly IReadOnlyList<UiThemeOption> _uiThemeOptions = UiThemeOption.Build();
+    private UiThemeOption _selectedUiTheme = UiThemeOption.Build()[0];
+    private readonly AsyncRelayCommand _savePreferencesCommand;
+    private string _preferencesStatusText = string.Empty;
+    private bool _preferencesInitialized;
     private string _knowledgeBasePath = string.Empty;
     private string _knowledgeBaseBaseline = string.Empty;
     private string _cliValidationMessage = UiStrings.SettingsCliNotConfigured;
@@ -97,6 +102,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _useDefaultSectionLocationCommand = new AsyncRelayCommand<SectionRootItem>(
             UseDefaultSectionLocationAsync,
             item => !IsBusy && IsCliReady && item.CanUseDefaultLocation);
+        _savePreferencesCommand = new AsyncRelayCommand(SavePreferencesAsync, () => !IsBusy);
+        SavePreferencesCommand = _savePreferencesCommand;
         InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
         InitializeTeamProfileSection(teamProfileClient, profileConfirmations);
         InitializeDoctorSection(doctorClient, clipboardService);
@@ -141,6 +148,55 @@ public sealed partial class SettingsViewModel : ViewModelBase
         set => SetProperty(ref _selectedUiLanguage, value ?? _uiLanguageOptions[0]);
     }
 
+    /// <summary>Gets the visual themes Companion offers.</summary>
+    public IReadOnlyList<UiThemeOption> UiThemeOptions => _uiThemeOptions;
+
+    /// <summary>Gets or sets the selected theme option, applying immediately when changed interactively.</summary>
+    public UiThemeOption SelectedUiTheme
+    {
+        get => _selectedUiTheme;
+        set
+        {
+            UiThemeOption resolved = value ?? _uiThemeOptions[0];
+            if (SetProperty(ref _selectedUiTheme, resolved) && _preferencesInitialized)
+            {
+                ThemeService.ApplyTheme(System.Windows.Application.Current, resolved.Theme);
+            }
+        }
+    }
+
+    /// <summary>Gets the confirmation or error feedback for appearance and language changes.</summary>
+    public string PreferencesStatusText
+    {
+        get => _preferencesStatusText;
+        private set
+        {
+            if (SetProperty(ref _preferencesStatusText, value))
+            {
+                OnPropertyChanged(nameof(IsPreferencesSaved));
+            }
+        }
+    }
+
+    /// <summary>Gets whether the appearance and language confirmation represents a saved state.</summary>
+    public bool IsPreferencesSaved =>
+        PreferencesStatusText == UiStrings.SettingsPreferencesSaved ||
+        PreferencesStatusText == UiStrings.SettingsPreferencesSavedRestart;
+
+    /// <summary>Gets whether the main Settings banner status reflects a confirmed healthy/saved outcome.</summary>
+    public bool IsStatusSuccess =>
+        StatusMessage == UiStrings.SettingsCliReady ||
+        StatusMessage == UiStrings.SettingsCliSaved ||
+        StatusMessage == UiStrings.SettingsCliDetected ||
+        StatusMessage == UiStrings.SettingsKnowledgeBaseSaved ||
+        StatusMessage == UiStrings.SettingsPreferencesSaved ||
+        StatusMessage == UiStrings.SettingsPreferencesSavedRestart ||
+        StatusMessage == UiStrings.SettingsRefreshed ||
+        IsHealthAllGood;
+
+    /// <summary>Saves visual theme and interface language directly to application settings.</summary>
+    public ICommand SavePreferencesCommand { get; }
+
     /// <summary>Gets or sets the knowledge-base destination projected by Cortex.</summary>
     public string KnowledgeBasePath
     {
@@ -162,7 +218,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string StatusMessage
     {
         get => _statusMessage;
-        private set => SetProperty(ref _statusMessage, value);
+        private set
+        {
+            if (SetProperty(ref _statusMessage, value))
+            {
+                OnPropertyChanged(nameof(IsStatusSuccess));
+            }
+        }
     }
 
     /// <summary>Gets the projected Cortex configuration state.</summary>
@@ -297,6 +359,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SelectedUiLanguage = UiLanguageOption.Resolve(
             _uiLanguageOptions,
             settingsResult.Settings.EffectiveUiLanguage);
+        SelectedUiTheme = UiThemeOption.Resolve(
+            _uiThemeOptions,
+            settingsResult.Settings.EffectiveUiTheme);
+        _preferencesInitialized = true;
         bool discovered = false;
         if (!CliPathValidator.Validate(CliPath).IsValid)
         {
@@ -442,6 +508,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
             SelectedUiLanguage = UiLanguageOption.Resolve(
                 _uiLanguageOptions,
                 _activeSettings.EffectiveUiLanguage);
+            SelectedUiTheme = UiThemeOption.Resolve(
+                _uiThemeOptions,
+                _activeSettings.EffectiveUiTheme);
             CliValidationMessage = CliHandshakePresenter.Format(current.Handshake);
             StatusMessage = IsCliReady
                 ? UiStrings.SettingsCliReplacementFailedPreviousRetained
@@ -459,8 +528,43 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    private async Task SavePreferencesAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            AppSettings updated = _activeSettings with
+            {
+                UiLanguage = SelectedUiLanguage.Culture,
+                UiTheme = SelectedUiTheme.Theme,
+            };
+            bool languageChanged = !string.Equals(
+                _activeSettings.EffectiveUiLanguage,
+                updated.EffectiveUiLanguage,
+                StringComparison.OrdinalIgnoreCase);
+            await _settingsStore.SaveAsync(updated);
+            _activeSettings = updated;
+            ThemeService.ApplyTheme(System.Windows.Application.Current, _activeSettings.EffectiveUiTheme);
+            string confirmation = languageChanged
+                ? UiStrings.SettingsPreferencesSavedRestart
+                : UiStrings.SettingsPreferencesSaved;
+            PreferencesStatusText = confirmation;
+            StatusMessage = confirmation;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("Appearance and language preferences could not be saved", exception);
+            PreferencesStatusText = UiStrings.SettingsSaveFailed;
+            StatusMessage = UiStrings.SettingsSaveFailed;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private AppSettings CreateCandidateSettings(string? cliPath) =>
-        new(cliPath, CliTimeoutSeconds, SelectedUiLanguage.Culture);
+        new(cliPath, CliTimeoutSeconds, SelectedUiLanguage.Culture, SelectedUiTheme.Theme);
 
     private async Task RefreshAsync()
     {
@@ -667,6 +771,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SavedKnowledgeBasePath));
         OnPropertyChanged(nameof(NeedsCliSetup));
         _saveCliCommand.RaiseCanExecuteChanged();
+        _savePreferencesCommand.RaiseCanExecuteChanged();
         _browseCliCommand.RaiseCanExecuteChanged();
         _refreshCommand.RaiseCanExecuteChanged();
         _browseKnowledgeBaseCommand.RaiseCanExecuteChanged();

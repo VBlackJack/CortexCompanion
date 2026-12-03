@@ -26,6 +26,12 @@ public sealed partial class MainViewModel
         RequiresAttention ? UiStrings.ExperienceAttention :
         NeedsIndexing ? UiStrings.ExperiencePending : UiStrings.ExperienceReady;
 
+    /// <summary>Gets whether documents are verified ready for search.</summary>
+    public bool IsDocumentsReady => DocumentsStatus == UiStrings.ExperienceReady;
+
+    /// <summary>Gets whether the overview requires user attention before continuing.</summary>
+    public bool NeedsDocumentsAttention => DocumentsStatus == UiStrings.ExperienceAttention;
+
     /// <summary>Shows the configured local source or an explicit empty state.</summary>
     public string LocalSourcePath => Settings.HasSavedKnowledgeBase ? Settings.SavedKnowledgeBasePath : UiStrings.ExperienceLocalEmpty;
 
@@ -247,6 +253,8 @@ public sealed partial class MainViewModel
         Pages.SetRuntimeBusy(Sync.IsSyncRunning);
         OnPropertyChanged(nameof(RecommendedAction));
         OnPropertyChanged(nameof(DocumentsStatus));
+        OnPropertyChanged(nameof(IsDocumentsReady));
+        OnPropertyChanged(nameof(NeedsDocumentsAttention));
         OnPropertyChanged(nameof(LocalSourcePath));
         OnPropertyChanged(nameof(ShowSearchAfterUpdate));
         _updateDocuments?.RaiseCanExecuteChanged();

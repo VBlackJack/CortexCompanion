@@ -7,14 +7,14 @@ using System.Windows.Interop;
 
 namespace CortexCompanion.Services;
 
-/// <summary>Requests the native immersive dark title bar without owning any color value.</summary>
+/// <summary>Requests the native immersive title bar mode without owning any color value.</summary>
 public static partial class DarkTitleBarService
 {
     private const int ImmersiveDarkMode = 20;
     private const int ImmersiveDarkModeBefore20H1 = 19;
 
-    /// <summary>Applies the native dark-mode flag to an initialized WPF window.</summary>
-    public static void Apply(Window window)
+    /// <summary>Applies the native dark or light title-bar flag to an initialized WPF window.</summary>
+    public static void Apply(Window window, bool useDarkMode = true)
     {
         ArgumentNullException.ThrowIfNull(window);
         nint handle = new WindowInteropHelper(window).Handle;
@@ -23,7 +23,7 @@ public static partial class DarkTitleBarService
             return;
         }
 
-        int enabled = 1;
+        int enabled = useDarkMode ? 1 : 0;
         int result = DwmSetWindowAttribute(handle, ImmersiveDarkMode, ref enabled, sizeof(int));
         if (result != 0)
         {

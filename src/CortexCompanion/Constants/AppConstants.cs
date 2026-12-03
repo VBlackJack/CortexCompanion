@@ -100,6 +100,29 @@ public static class AppConstants
             supported => string.Equals(supported, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Gets the interface themes Companion ships.</summary>
+    public const string ThemeDark = "dark";
+
+    /// <summary>Gets the light interface theme token.</summary>
+    public const string ThemeLight = "light";
+
+    /// <summary>Gets the supported persisted theme tokens.</summary>
+    public static IReadOnlyList<string> SupportedUiThemes { get; } =
+        new ReadOnlyCollection<string>([ThemeDark, ThemeLight]);
+
+    /// <summary>Returns a supported theme token, or null to follow Windows.</summary>
+    public static string? NormalizeUiTheme(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string trimmed = value.Trim();
+        return SupportedUiThemes.FirstOrDefault(
+            supported => string.Equals(supported, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Gets the floor under the timeout for reading a whole space page tree.</summary>
     /// <remarks>
     /// Measured against a 5918 page space, the catalogue read takes 112 seconds over thirty
