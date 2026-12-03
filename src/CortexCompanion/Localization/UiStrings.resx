@@ -682,13 +682,13 @@
   <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Reload the sections before changing where one is read from.</value></data>
   <data name="SettingsSectionChangeCancelled" xml:space="preserve"><value>The section location was not changed.</value></data>
   <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choose an existing folder with an absolute path.</value></data>
-  <data name="SettingsServerTitle" xml:space="preserve"><value>Shared server and background daemon</value></data>
-  <data name="SettingsServerDescription" xml:space="preserve"><value>Choose whether MCP clients launch a dedicated Cortex process each or share one background daemon.</value></data>
-  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Server mode</value></data>
-  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Per client (separate process)</value></data>
-  <data name="SettingsServerModeShared" xml:space="preserve"><value>Shared daemon (faster startup across clients)</value></data>
-  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Each client starts and owns its own Cortex process.</value></data>
-  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>Clients connect over the authenticated local pipe to one shared daemon.</value></data>
+  <data name="SettingsServerTitle" xml:space="preserve"><value>Background AI service</value></data>
+  <data name="SettingsServerDescription" xml:space="preserve"><value>Choose whether your AI apps share one Cortex background service (recommended to save memory and start faster) or each run their own copy.</value></data>
+  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Startup mode</value></data>
+  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Separate copy per AI app</value></data>
+  <data name="SettingsServerModeShared" xml:space="preserve"><value>Shared background service (recommended)</value></data>
+  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Each AI app launches and stops its own Cortex instance.</value></data>
+  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>All AI apps connect to one shared Cortex service in memory.</value></data>
   <data name="SettingsServerModeSave" xml:space="preserve"><value>Apply server mode</value></data>
   <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>The server mode appears once Cortex is connected.</value></data>
   <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Save a document folder before switching the server mode.</value></data>
@@ -728,10 +728,11 @@
   <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>The shared daemon is still draining after the wait timeout.</value></data>
   <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>The daemon endpoint refused the stop request ({0}).</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The daemon could not be stopped. Refresh status and check the application log.</value></data>
-  <data name="HomeDaemonHeading" xml:space="preserve"><value>Shared daemon</value></data>
-  <data name="HomeDaemonAttention" xml:space="preserve"><value>Shared daemon issue ({0}). Open Settings to inspect or stop the endpoint.</value></data>
-  <data name="HistoryStatsTitle" xml:space="preserve"><value>Local usage statistics</value></data>
-  <data name="HistoryStatsDescription" xml:space="preserve"><value>Aggregated locally from your own searches and indexing runs (no query text or private paths).</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Background service</value></data>
+  <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Technical details</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Background service issue ({0}). Open Settings to inspect or stop the service.</value></data>
+  <data name="HistoryStatsTitle" xml:space="preserve"><value>Search activity</value></data>
+  <data name="HistoryStatsDescription" xml:space="preserve"><value>Private local activity totals from your searches and updates (never leaves your computer).</value></data>
   <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Timeframe</value></data>
   <data name="HistoryStatsWindow30Days" xml:space="preserve"><value>Last 30 days</value></data>
   <data name="HistoryStatsWindowAllTime" xml:space="preserve"><value>All recorded history</value></data>
@@ -752,8 +753,8 @@
   <data name="HistoryStatsResetAbsent" xml:space="preserve"><value>No local usage statistics file was present.</value></data>
   <data name="HistoryStatsResetCancelled" xml:space="preserve"><value>Local usage statistics were kept.</value></data>
   <data name="HistoryStatsResetFailed" xml:space="preserve"><value>Local usage statistics could not be deleted.</value></data>
-  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Team profiles</value></data>
-  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Export non-secret workspace and server settings to share with teammates, or preview and apply a team profile.</value></data>
+  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Team configuration profiles</value></data>
+  <data name="SettingsProfilesDescription" xml:space="preserve"><value>Share your workspace settings (without tokens or passwords) with colleagues, or apply a team configuration file.</value></data>
   <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choose a profile file to validate and import, or export your current configuration.</value></data>
   <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Team profiles are available once Cortex is connected.</value></data>
   <data name="SettingsProfilesImport" xml:space="preserve"><value>Import team profile...</value></data>

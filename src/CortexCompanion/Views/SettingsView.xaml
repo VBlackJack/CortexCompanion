@@ -233,11 +233,16 @@
                                AutomationProperties.LiveSetting="Polite"
                                TextWrapping="Wrap"
                                Margin="{StaticResource MarginStackItem}" />
-                    <TextBlock Text="{Binding DaemonDetailsText}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Visibility="{Binding HasDaemonDetails, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               Margin="{StaticResource MarginStackItem}" />
+                    <Expander Header="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
+                              AutomationProperties.Name="{x:Static localization:UiStrings.TechnicalDetailsHeader}"
+                              IsExpanded="False"
+                              Visibility="{Binding HasDaemonDetails, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              Margin="{StaticResource MarginStackItem}">
+                        <TextBlock Text="{Binding DaemonDetailsText}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="{StaticResource MarginStackItem}" />
+                    </Expander>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SettingsDaemonStatusRefresh}"

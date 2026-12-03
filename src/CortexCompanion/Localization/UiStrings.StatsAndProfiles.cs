@@ -38,6 +38,9 @@ public static partial class UiStrings
     /// <summary>Gets the History usage-statistics heading.</summary>
     public static string HistoryStatsTitle => GetString(nameof(HistoryStatsTitle));
 
+    /// <summary>Gets the collapsible heading hiding raw telemetry details.</summary>
+    public static string TechnicalDetailsHeader => GetString(nameof(TechnicalDetailsHeader));
+
     /// <summary>Gets the privacy-preserving description of local usage statistics.</summary>
     public static string HistoryStatsDescription => GetString(nameof(HistoryStatsDescription));
 
