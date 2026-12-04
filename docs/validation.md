@@ -171,3 +171,8 @@ Manual acceptance: change the saved folder, restart, update it, and verify readi
 - Automated contrast checks verify both `DarkTheme.xaml` and `LightTheme.xaml` against WCAG AA text contrast and 3:1 border/focus-ring thresholds, alongside `Follow Windows` theme resolution.
 - Settings tests verify saving `Appearance and language` updates `settings.json` directly without triggering a CLI reconnect, and confirm `Ctrl+S` stays scoped to the knowledge-base path and CLI path fields.
 - Service and ViewModel tests verify `AI tools and health` (`cortex doctor --json`, `cortex register --json`), `Background AI service` shared-daemon toggle/stop, and `Team profiles` export/import flows.
+
+## Paired retrieval default checks (2026.1204.00)
+
+- Search client and interoperability tests verify that `Auto (Default)` omits `--retrieval-mode` / `retrieval_mode` so Cortex's bilingual `hybrid` default applies automatically over both the shared daemon pipe and the CLI.
+- Startup handshake and compatibility tests verify `MinSupportedCliVersion` requires Cortex `2026.1204.00` or newer.

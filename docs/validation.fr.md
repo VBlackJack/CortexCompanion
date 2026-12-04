@@ -189,3 +189,8 @@ Recette manuelle : changer de dossier enregistré, redémarrer, le mettre à jou
 - Les contrôles de contraste automatisés valident `DarkTheme.xaml` et `LightTheme.xaml` sur les seuils WCAG AA pour le texte et 3:1 pour les bordures et anneaux de focus, ainsi que la résolution du thème `Suivre Windows`.
 - Les tests des Réglages vérifient l'enregistrement direct d'`Apparence et langue` dans `settings.json` sans relancer la connexion CLI, ainsi que la portée de `Ctrl+S` limitée au dossier documentaire et au chemin CLI.
 - Les tests de services et de modèles de vue couvrent `Outils IA et santé` (`cortex doctor --json`, `cortex register --json`), la bascule et l'arrêt du `Service d'IA en arrière-plan` et l'import/export des `Profils d'équipe`.
+
+## Contrôles du mode de recherche par défaut (2026.1204.00)
+
+- Les tests du client de recherche et d'interopérabilité vérifient qu'`Auto (par défaut)` omet `--retrieval-mode` / `retrieval_mode` afin que le mode `hybrid` bilingue par défaut de Cortex s'applique automatiquement via le tube du démon partagé comme via la CLI.
+- Les tests de compatibilité au démarrage vérifient que `MinSupportedCliVersion` exige Cortex `2026.1204.00` ou plus récent.
