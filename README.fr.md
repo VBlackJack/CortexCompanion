@@ -6,7 +6,7 @@ Cortex Companion est l'interface Windows de Cortex. Elle s'adresse aux personnes
 qui ne devraient pas avoir à modifier un fichier TOML ni à ouvrir un terminal pour
 la configuration, la synchronisation ou la planification courantes.
 
-Depuis la version associée 2026.0909.02, Cortex inclut les corrections de reprise d'ingestion et la recherche vectorielle multilingue par défaut. Après mise à jour, utilisez l'action de mise à jour des documents pour collecter les sources et synchroniser l'index ; la première collecte réussie régénère les anciennes révisions de publication.
+Depuis la version associée 2026.1204.00, Cortex utilise la recherche hybride bilingue (vectoriel + FTS5 lexical RRF) par défaut, dont le mode **Auto (par défaut)** de Companion hérite automatiquement tout en conservant **Vectoriel**, **Hybride** et **Hybride + Rerank** sur l'écran **Recherche**. Les corrections de reprise d'ingestion Confluence restent en place depuis 2026.0909.02 ; après mise à jour depuis un index plus ancien, utilisez l'action de mise à jour des documents pour collecter les sources et synchroniser l'index.
 
 ## Adoption entreprise et refonte UX (2026.1203.00)
 
