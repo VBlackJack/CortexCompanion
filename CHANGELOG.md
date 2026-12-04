@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2026.1204.00] - 2026-12-04
+
+### Changed
+
+- Require Cortex `2026.1204.00` or newer (`MinSupportedCliVersion`) for the paired release where Cortex switches default search retrieval to bilingual `hybrid` (`Auto (Default)` inherits the new default automatically).
+
 ## [2026.1203.00] - 2026-12-03
 
 ### Added
