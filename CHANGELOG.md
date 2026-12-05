@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2026.1205.00] - 2026-12-05
+
+### Changed
+
+- Require Cortex `2026.1205.00` or newer (`MinSupportedCliVersion`) for the paired release that adds the `cortex profile apply` connection-change flags used by the team profile confirmation, and makes Cortex output UTF-8 on pipes.
+
 ### Security
 
 - Show and confirm changes of Confluence server or Windows credential entry when importing a team profile: the confirmation now lists the old and new values and warns that the stored credential will be sent to the new server. The profile is copied to an application-owned folder and hashed, and exactly the previewed file is applied (the hash is checked again before apply; a changed copy is refused). Pairs with the matching Cortex release, whose `profile apply` command adds the connection-change flags this relies on.
