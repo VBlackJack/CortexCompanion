@@ -194,6 +194,9 @@ public static class AppConstants
     /// <summary>Gets the application-owned directory name holding pinned copies of previewed team profiles.</summary>
     public const string ProfilePinsDirectoryName = "profile-pins";
 
+    /// <summary>Gets the age in minutes after which an orphaned profile pin directory is swept.</summary>
+    public const int ProfilePinStaleAgeMinutes = 60;
+
     /// <summary>Gets the largest team profile the pin accepts, mirroring the Cortex profile size cap.</summary>
     public const int MaxProfileFileBytes = 1_048_576;
 

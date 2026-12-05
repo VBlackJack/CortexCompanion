@@ -55,7 +55,7 @@ public sealed class SettingsViewModelProfilesTests
             teamProfileClient: profileClient,
             profileConfirmations: confirmations);
 
-        settings.ProfilePinRoot = temporary.Path;
+        settings.ProfilePinsDirectory = Path.Combine(temporary.Path, AppConstants.ProfilePinsDirectoryName);
         bool? refreshedConfluence = null;
         settings.TeamProfileAppliedAsync += confluenceChanged =>
         {
@@ -112,7 +112,7 @@ public sealed class SettingsViewModelProfilesTests
             serverModeConfirmations: null,
             teamProfileClient: profileClient,
             profileConfirmations: confirmations);
-        settings.ProfilePinRoot = temporary.Path;
+        settings.ProfilePinsDirectory = Path.Combine(temporary.Path, AppConstants.ProfilePinsDirectoryName);
         await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
 
         await ExecuteAsync(settings.ImportProfileCommand);
@@ -222,6 +222,60 @@ public sealed class SettingsViewModelProfilesTests
         Assert.HasCount(1, harness.Client.Calls);
         Assert.AreEqual(UiStrings.SettingsProfilesPinChanged, harness.Settings.ProfileStatusText);
         AssertNoPinLeft(harness.Root);
+    }
+
+    [TestMethod]
+    public async Task ConsentServiceIsNeverNullEvenWhenNoneIsInjected()
+    {
+        using Harness harness = await Harness.CreateAsync(new StubProfileClient(), accept: true, injectConfirmations: false);
+
+        System.Reflection.FieldInfo? field = typeof(SettingsViewModel).GetField(
+            "_profileConfirmations",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        Assert.IsNotNull(field);
+        Assert.IsInstanceOfType<TeamProfileConfirmationService>(field.GetValue(harness.Settings));
+    }
+
+    [TestMethod]
+    public async Task StalePinDirectoryIsSweptAndYoungOneIsKept()
+    {
+        using Harness harness = await Harness.CreateAsync(new StubProfileClient(), accept: true);
+        string pins = Path.Combine(harness.Root, AppConstants.ProfilePinsDirectoryName);
+        string stale = CreateSiblingPin(pins, TimeSpan.FromMinutes(AppConstants.ProfilePinStaleAgeMinutes + 5));
+        string young = CreateSiblingPin(pins, TimeSpan.FromMinutes(1));
+
+        await ExecuteAsync(harness.Settings.ImportProfileCommand);
+
+        Assert.IsFalse(Directory.Exists(stale), "The stale pin directory was not swept.");
+        Assert.IsTrue(Directory.Exists(young), "A young pin directory must not be swept.");
+    }
+
+    [TestMethod]
+    public async Task StalePinSweepFailureDoesNotBlockTheImport()
+    {
+        using Harness harness = await Harness.CreateAsync(new StubProfileClient(), accept: true);
+        string pins = Path.Combine(harness.Root, AppConstants.ProfilePinsDirectoryName);
+        string stale = CreateSiblingPin(pins, TimeSpan.FromMinutes(AppConstants.ProfilePinStaleAgeMinutes + 5));
+        using FileStream held = new(
+            Path.Combine(stale, "orphan.toml"),
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.None);
+
+        await ExecuteAsync(harness.Settings.ImportProfileCommand);
+
+        Assert.IsTrue(Directory.Exists(stale), "The undeletable stale directory should remain.");
+        Assert.HasCount(2, harness.Client.Calls);
+    }
+
+    private static string CreateSiblingPin(string pins, TimeSpan age)
+    {
+        string directory = Path.Combine(pins, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "orphan.toml"), ProfileContent);
+        Directory.SetCreationTimeUtc(directory, DateTime.UtcNow - age);
+        return directory;
     }
 
     [TestMethod]
@@ -378,7 +432,7 @@ public sealed class SettingsViewModelProfilesTests
         public string ProfilePath { get; }
         public string Root => _temporary.Path;
 
-        public static async Task<Harness> CreateAsync(StubProfileClient client, bool accept)
+        public static async Task<Harness> CreateAsync(StubProfileClient client, bool accept, bool injectConfirmations = true)
         {
             TemporaryDirectory temporary = new();
             string cli = temporary.CreateFakeCli();
@@ -407,8 +461,8 @@ public sealed class SettingsViewModelProfilesTests
                 daemonControlClient: null,
                 serverModeConfirmations: null,
                 teamProfileClient: client,
-                profileConfirmations: confirmations);
-            settings.ProfilePinRoot = temporary.Path;
+                profileConfirmations: injectConfirmations ? confirmations : null);
+            settings.ProfilePinsDirectory = Path.Combine(temporary.Path, AppConstants.ProfilePinsDirectoryName);
             await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
             return new Harness(temporary, settings, client, confirmations, profilePath);
         }

@@ -27,6 +27,7 @@ public sealed class AppPaths
         ScheduledRunsDirectory = Path.Combine(
             ApplicationDataDirectory,
             AppConstants.ScheduledRunsDirectoryName);
+        ProfilePinsDirectory = Path.Combine(ApplicationDataDirectory, AppConstants.ProfilePinsDirectoryName);
     }
 
     /// <summary>Gets the application-owned data directory.</summary>
@@ -43,5 +44,8 @@ public sealed class AppPaths
 
     /// <summary>Gets the isolated application-owned scheduled-run directory.</summary>
     public string ScheduledRunsDirectory { get; }
+
+    /// <summary>Gets the application-owned directory holding pinned copies of previewed team profiles.</summary>
+    public string ProfilePinsDirectory { get; }
 }
 

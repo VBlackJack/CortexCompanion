@@ -17,7 +17,7 @@ namespace CortexCompanion.ViewModels;
 public sealed partial class SettingsViewModel
 {
     private ITeamProfileClient? _teamProfileClient;
-    private ITeamProfileConfirmationService? _profileConfirmations;
+    private ITeamProfileConfirmationService _profileConfirmations = null!;
     private AsyncRelayCommand _importProfileCommand = null!;
     private AsyncRelayCommand _exportProfileCommand = null!;
     private bool _replaceExistingConfluenceSpaces;
@@ -41,7 +41,7 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>Gets or sets the application-owned directory that holds the pinned copy of a previewed profile.</summary>
-    internal string ProfilePinRoot { get; set; } = new AppPaths().ApplicationDataDirectory;
+    internal string ProfilePinsDirectory { get; set; } = new AppPaths().ProfilePinsDirectory;
 
     /// <summary>Gets the command that selects, validates, previews, and confirms applying a team profile.</summary>
     public ICommand ImportProfileCommand => _importProfileCommand;
@@ -54,6 +54,7 @@ public sealed partial class SettingsViewModel
         ITeamProfileConfirmationService? profileConfirmations)
     {
         _teamProfileClient = teamProfileClient;
+        // Consent fails closed: the service is always present, never an optional collaborator.
         _profileConfirmations = profileConfirmations ?? new TeamProfileConfirmationService();
         _importProfileCommand = new AsyncRelayCommand(ImportProfileAsync, CanImportProfile);
         _exportProfileCommand = new AsyncRelayCommand(ExportProfileAsync, CanExportProfile);
@@ -108,7 +109,7 @@ public sealed partial class SettingsViewModel
             // everything below reads one private copy, and the apply re-verifies its hash.
             try
             {
-                pin = await PinnedProfile.CreateAsync(ProfilePinRoot, selectedPath, CancellationToken.None);
+                pin = await PinnedProfile.CreateAsync(ProfilePinsDirectory, selectedPath, CancellationToken.None);
             }
             catch (Exception exception) when (
                 exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -150,7 +151,7 @@ public sealed partial class SettingsViewModel
                 return;
             }
 
-            if (_profileConfirmations is not null && !_profileConfirmations.ConfirmApply(preview, replaceSpaces))
+            if (!_profileConfirmations.ConfirmApply(preview, replaceSpaces))
             {
                 SetProfileFailure(UiStrings.SettingsProfilesApplyCancelled);
                 return;
@@ -318,18 +319,16 @@ public sealed partial class SettingsViewModel
         /// <summary>Gets the pinned copy every later profile command reads.</summary>
         public string Path { get; }
 
-        /// <summary>Copies the profile into an application-owned directory and records its SHA-256.</summary>
+        /// <summary>Copies the profile into an application-owned directory, and records its SHA-256.</summary>
         public static async Task<PinnedProfile> CreateAsync(
-            string pinRoot,
+            string pinsDirectory,
             string sourcePath,
             CancellationToken cancellationToken)
         {
             byte[] content = await ReadBoundedAsync(sourcePath, cancellationToken);
             byte[] hash = SHA256.HashData(content);
-            string directory = System.IO.Path.Combine(
-                pinRoot,
-                AppConstants.ProfilePinsDirectoryName,
-                Guid.NewGuid().ToString("N"));
+            SweepStalePins(pinsDirectory);
+            string directory = System.IO.Path.Combine(pinsDirectory, Guid.NewGuid().ToString("N"));
             string path = System.IO.Path.Combine(directory, System.IO.Path.GetFileName(sourcePath));
             PinnedProfile pin = new(directory, path, hash);
             try
@@ -399,6 +398,40 @@ public sealed partial class SettingsViewModel
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 FileLogger.Warn($"Pinned team profile copy could not be removed: {exception.GetType().Name}");
+            }
+        }
+
+        private static void SweepStalePins(string pinsDirectory)
+        {
+            try
+            {
+                if (!Directory.Exists(pinsDirectory))
+                {
+                    return;
+                }
+
+                DateTime cutoff = DateTime.UtcNow - TimeSpan.FromMinutes(AppConstants.ProfilePinStaleAgeMinutes);
+                foreach (string sibling in Directory.EnumerateDirectories(pinsDirectory))
+                {
+                    string name = System.IO.Path.GetFileName(sibling);
+                    if (!Guid.TryParseExact(name, "N", out _) || Directory.GetCreationTimeUtc(sibling) >= cutoff)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        Directory.Delete(sibling, recursive: true);
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        FileLogger.Warn($"Stale pinned team profile copy could not be removed: {exception.GetType().Name}");
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                FileLogger.Warn($"Stale pinned team profile sweep failed: {exception.GetType().Name}");
             }
         }
 
