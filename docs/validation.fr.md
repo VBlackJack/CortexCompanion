@@ -48,7 +48,7 @@ fraîcheur Confluence. L'accueil recommande la synchronisation après une tentat
 plus récente non réussie ou lorsque publication et indexation divergent.
 Le guide valide la configuration enregistrée, jamais un brouillon de chemin.
 
-## Recette de la prochaine version
+## Scénarios de recette
 
 | Zone | Scénario | Résultat attendu |
 |---|---|---|
