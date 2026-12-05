@@ -14,7 +14,7 @@ public static class TestCulture
     /// <summary>The language the interface assertions are written against.</summary>
     public const string AssertedLanguage = "fr";
 
-    /// <summary>Pins the interface language before any localized value is read.</summary>
+    /// <summary>Pins the interface language before any localized value is read, and sandboxes the log.</summary>
     /// <remarks>
     /// Many assertions quote the exact sentence a user reads, and Companion now ships two
     /// languages, so those assertions only mean something against a stated one. Without this
@@ -33,5 +33,10 @@ public static class TestCulture
         CultureInfo culture = new(AssertedLanguage);
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;
+        TestLogSandbox.RedirectLogger();
     }
+
+    /// <summary>Stops the redirected logger and removes its temporary directory.</summary>
+    [AssemblyCleanup]
+    public static void RestoreLogger() => TestLogSandbox.RestoreLogger();
 }

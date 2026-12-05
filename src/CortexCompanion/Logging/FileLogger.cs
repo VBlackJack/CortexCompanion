@@ -45,6 +45,18 @@ public static class FileLogger
         }
     }
 
+    /// <summary>Gets the directory log messages are currently flushed to, or null before initialization.</summary>
+    internal static string? CurrentLogDirectory
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                return _logDirectory;
+            }
+        }
+    }
+
     /// <summary>Enables or disables future log messages.</summary>
     public static void SetEnabled(bool enabled) => _enabled = enabled;
 
