@@ -4,7 +4,8 @@
 namespace CortexCompanion.Models;
 
 /// <summary>
-/// Describes a bounded, non-interactive child process invocation.
+/// Describes a bounded, non-interactive child process invocation. <c>MaxOutputCharacters</c> bounds
+/// standard output only; standard error keeps a fixed bounded tail.
 /// </summary>
 public sealed record ProcessRequest(
     string FilePath,
@@ -34,6 +35,12 @@ public sealed record ProcessRunResult(
 {
     /// <summary>Identifies an incomplete response rejected at the configured output boundary.</summary>
     public bool OutputTruncated { get; init; }
+
+    /// <summary>
+    /// Indicates that only the tail of the diagnostic stderr was kept. It never affects the verdict
+    /// on standard output.
+    /// </summary>
+    public bool StandardErrorTruncated { get; init; }
 
     /// <summary>Creates a successful or nonzero process completion result.</summary>
     public static ProcessRunResult Completed(int exitCode, string standardOutput, string standardError) =>

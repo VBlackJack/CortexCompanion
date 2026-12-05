@@ -801,6 +801,7 @@
   <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Impossible de copier le rapport dans le presse-papiers.</value></data>
   <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>La vérification n'a pas pu aboutir. Vérifiez les réglages techniques ou réessayez.</value></data>
   <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>La connexion aux outils d'IA a échoué. Fermez vos applications d'IA puis réessayez.</value></data>
+  <data name="SettingsHealthRecheckFailed" xml:space="preserve"><value>{0} La vérification qui suit n'a pas pu aboutir. Choisissez Vérifier la santé pour la relancer.</value></data>
   <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Détails du diagnostic pour le support</value></data>
   <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>Outils d'IA sur ce poste</value></data>
   <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connecté</value></data>

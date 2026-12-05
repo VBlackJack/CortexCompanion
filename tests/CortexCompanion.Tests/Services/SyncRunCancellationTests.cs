@@ -11,6 +11,7 @@ namespace CortexCompanion.Tests.Services;
 
 /// <summary>Guards the identity checks and durable record of a stopped detached run.</summary>
 [TestClass]
+[DoNotParallelize]
 public sealed class SyncRunCancellationTests
 {
     [TestMethod]

@@ -169,28 +169,48 @@ public sealed partial class SettingsViewModel
         StatusMessage = UiStrings.SettingsHealthConnectingClients;
         try
         {
-            ClientRegistrationReport registration = await _doctorClient.RegisterAllClientsAsync(
-                cliPath,
-                _activeSettings.EffectiveCliTimeout,
-                CancellationToken.None);
-            string summary = registration.AllSuccessful
-                ? UiStrings.FormatSettingsHealthConnectSucceeded(
-                    registration.RegisteredCount,
-                    registration.SkippedCount)
-                : UiStrings.FormatSettingsHealthConnectPartial(
-                    registration.RegisteredCount,
-                    registration.FailedCount);
-            DoctorReport report = await _doctorClient.RunDoctorAsync(
-                cliPath,
-                _activeSettings.EffectiveCliTimeout,
-                CancellationToken.None);
-            ApplyDoctorReport(report, summary);
-        }
-        catch (CortexCliContractException exception)
-        {
-            FileLogger.Error("Cortex client registration failed", exception);
-            HealthStatusText = UiStrings.SettingsHealthConnectFailed;
-            StatusMessage = UiStrings.SettingsHealthConnectFailed;
+            string summary;
+            try
+            {
+                ClientRegistrationReport registration = await _doctorClient.RegisterAllClientsAsync(
+                    cliPath,
+                    _activeSettings.EffectiveCliTimeout,
+                    CancellationToken.None);
+                summary = registration.AllSuccessful
+                    ? UiStrings.FormatSettingsHealthConnectSucceeded(
+                        registration.RegisteredCount,
+                        registration.SkippedCount)
+                    : UiStrings.FormatSettingsHealthConnectPartial(
+                        registration.RegisteredCount,
+                        registration.FailedCount);
+            }
+            catch (CortexCliContractException exception)
+            {
+                FileLogger.Error("Cortex client registration failed", exception);
+                HealthStatusText = UiStrings.SettingsHealthConnectFailed;
+                StatusMessage = UiStrings.SettingsHealthConnectFailed;
+                return;
+            }
+
+            // Registration already happened: show its result before the follow-up check, and
+            // report a failing check as its own warning instead of "connecting failed".
+            HealthStatusText = summary;
+            StatusMessage = summary;
+            try
+            {
+                DoctorReport report = await _doctorClient.RunDoctorAsync(
+                    cliPath,
+                    _activeSettings.EffectiveCliTimeout,
+                    CancellationToken.None);
+                ApplyDoctorReport(report, summary);
+            }
+            catch (CortexCliContractException exception)
+            {
+                FileLogger.Error("Cortex doctor follow-up after registration failed", exception);
+                string warning = UiStrings.FormatSettingsHealthRecheckFailed(summary);
+                HealthStatusText = warning;
+                StatusMessage = warning;
+            }
         }
         finally
         {

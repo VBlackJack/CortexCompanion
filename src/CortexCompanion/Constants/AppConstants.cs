@@ -132,8 +132,17 @@ public static class AppConstants
     /// </remarks>
     public static readonly TimeSpan MinimumCatalogTimeout = TimeSpan.FromMinutes(5);
 
-    /// <summary>Gets the maximum retained characters for each process output stream.</summary>
+    /// <summary>Gets the maximum retained characters of standard output for ordinary commands.</summary>
     public const int MaxProcessOutputCharacters = 16_384;
+
+    /// <summary>Gets the maximum retained tail of diagnostic standard error for every command.</summary>
+    public const int MaxStandardErrorCharacters = 16_384;
+
+    /// <summary>
+    /// Gets the maximum standard output of a doctor run. Measured at 16,621 characters on the
+    /// reference machine, past the ordinary cap, and it grows with every detected AI client.
+    /// </summary>
+    public const int MaxDoctorOutputCharacters = 262_144;
 
     /// <summary>Bounds a single streamed stderr progress line so an unterminated stream stays bounded.</summary>
     public const int MaxProgressLineCharacters = 4_096;

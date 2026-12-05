@@ -31,6 +31,12 @@ internal static class Program
     private const string CliSurfaceSourceKind = "doc";
     private const string CliSurfaceExpectedHash =
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    private const string ValidJsonDocument = "{\"contract_version\":1}";
+    private const int StderrFloodCharacters = 100_000;
+    private const string StderrFloodTailMarker = "END-OF-STDERR";
+    private const int GateExitCode = 3;
+    private static readonly TimeSpan GatePollInterval = TimeSpan.FromMilliseconds(20);
+    private static readonly TimeSpan GateTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan CliSurfaceTimeout = TimeSpan.FromSeconds(5);
 
     private static async Task<int> Main(string[] arguments)
@@ -115,6 +121,50 @@ internal static class Program
                 "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":2,\"total\":2}");
             await Console.Error.FlushAsync();
             Console.Out.WriteLine("{\"contract_version\":1,\"space_key\":\"TEST\",\"pages\":[]}");
+            await Console.Out.FlushAsync();
+            return 0;
+        }
+
+        if (arguments is ["stream-progress-gated", string gatePath])
+        {
+            // The second line is written only after the parent has reacted to the first one,
+            // so reaching exit code 0 proves stderr lines are delivered while the process runs.
+            Console.Error.WriteLine(
+                "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":1,\"total\":2}");
+            await Console.Error.FlushAsync();
+            DateTime deadline = DateTime.UtcNow + GateTimeout;
+            while (!File.Exists(gatePath))
+            {
+                if (DateTime.UtcNow >= deadline)
+                {
+                    return GateExitCode;
+                }
+
+                await Task.Delay(GatePollInterval);
+            }
+
+            Console.Error.WriteLine(
+                "CORTEX_PROGRESS {\"contract_version\":1,\"phase\":\"enumeration\",\"current\":2,\"total\":2}");
+            await Console.Error.FlushAsync();
+            Console.Out.WriteLine(ValidJsonDocument);
+            await Console.Out.FlushAsync();
+            return 0;
+        }
+
+        if (arguments is ["stderr-invalid-utf8"])
+        {
+            await Console.OpenStandardError().WriteAsync(new byte[] { 0xc3, 0x28 });
+            Console.Out.WriteLine(ValidJsonDocument);
+            await Console.Out.FlushAsync();
+            return 0;
+        }
+
+        if (arguments is ["stderr-flood"])
+        {
+            Console.Error.Write(new string('e', StderrFloodCharacters));
+            Console.Error.WriteLine(StderrFloodTailMarker);
+            await Console.Error.FlushAsync();
+            Console.Out.WriteLine(ValidJsonDocument);
             await Console.Out.FlushAsync();
             return 0;
         }
