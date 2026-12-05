@@ -14,6 +14,8 @@ public sealed class TeamProfileClient : ITeamProfileClient
     private const string ValidateOperation = "profile_validate";
     private const string ExportOperation = "profile_export";
     private const string ApplyOperation = "profile_apply";
+    private const string AllowConnectionChangeFlag = "--allow-connection-change";
+    private const string IncludeConnectionChangesFlag = "--include-connection-changes";
 
     private static readonly JsonSerializerOptions ContractJsonOptions = new()
     {
@@ -44,7 +46,7 @@ public sealed class TeamProfileClient : ITeamProfileClient
             cancellationToken);
         if (result.ExitCode is not (AppConstants.CliExitSuccess or AppConstants.CliExitInvalidInput))
         {
-            throw new CortexCliContractException(FormatFailure("Cortex profile validate failed", result));
+            throw CreateFailure("Cortex profile validate failed", result);
         }
 
         ProfileValidateContract contract = DeserializeContract<ProfileValidateContract>(result.StandardOutput);
@@ -84,7 +86,7 @@ public sealed class TeamProfileClient : ITeamProfileClient
             cancellationToken);
         if (result.ExitCode != AppConstants.CliExitSuccess)
         {
-            throw new CortexCliContractException(FormatFailure("Cortex profile export failed", result));
+            throw CreateFailure("Cortex profile export failed", result);
         }
 
         ProfileExportContract contract = DeserializeContract<ProfileExportContract>(result.StandardOutput);
@@ -109,6 +111,7 @@ public sealed class TeamProfileClient : ITeamProfileClient
         string profilePath,
         bool dryRun,
         bool replaceSpaces,
+        bool allowConnectionChange,
         TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
@@ -124,12 +127,24 @@ public sealed class TeamProfileClient : ITeamProfileClient
             arguments.Add("--replace-spaces");
         }
 
+        if (dryRun)
+        {
+            // The preview must report a connection change instead of failing on it: the real
+            // apply, run only after the user confirmed, is the call that decides consent.
+            arguments.Add(IncludeConnectionChangesFlag);
+            arguments.Add(AllowConnectionChangeFlag);
+        }
+        else if (allowConnectionChange)
+        {
+            arguments.Add(AllowConnectionChangeFlag);
+        }
+
         arguments.Add("--json");
 
         ProcessRunResult result = await RunAsync(cliPath, arguments, timeout, cancellationToken);
         if (result.ExitCode != AppConstants.CliExitSuccess)
         {
-            throw new CortexCliContractException(FormatFailure("Cortex profile apply failed", result));
+            throw CreateFailure("Cortex profile apply failed", result);
         }
 
         ProfileApplyContract contract = DeserializeContract<ProfileApplyContract>(result.StandardOutput);
@@ -139,7 +154,9 @@ public sealed class TeamProfileClient : ITeamProfileClient
             string.IsNullOrWhiteSpace(contract.ProfilePath) ||
             contract.SpacesAdded < 0 ||
             contract.SpacesUpdated < 0 ||
-            contract.SpacesPreserved < 0)
+            contract.SpacesPreserved < 0 ||
+            (dryRun && contract.ConnectionChanges is null) ||
+            (!dryRun && contract.ConnectionChanges is not null))
         {
             throw new CortexCliContractException("Cortex profile apply returned an incompatible contract.");
         }
@@ -155,7 +172,8 @@ public sealed class TeamProfileClient : ITeamProfileClient
             contract.SpacesPreserved,
             contract.RestartRequired,
             contract.ReindexRequired,
-            contract.NextSteps);
+            contract.NextSteps,
+            ProjectConnectionChanges(contract.ConnectionChanges));
     }
 
     private async Task<ProcessRunResult> RunAsync(
@@ -195,12 +213,46 @@ public sealed class TeamProfileClient : ITeamProfileClient
         return result;
     }
 
-    private static string FormatFailure(string prefix, ProcessRunResult result)
+    private static TeamProfileConnectionChanges? ProjectConnectionChanges(ProfileConnectionChangesContract? contract)
+    {
+        if (contract is null)
+        {
+            return null;
+        }
+
+        return new TeamProfileConnectionChanges(
+            ProjectConnectionChange(contract.BaseUrl),
+            ProjectConnectionChange(contract.CredentialTarget));
+    }
+
+    private static TeamProfileConnectionChange? ProjectConnectionChange(ProfileConnectionChangeContract? contract)
+    {
+        if (contract is null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(contract.New))
+        {
+            throw new CortexCliContractException("Cortex profile apply returned an incompatible contract.");
+        }
+
+        return new TeamProfileConnectionChange(contract.Old, contract.New);
+    }
+
+    private static CortexCliContractException CreateFailure(string prefix, ProcessRunResult result)
     {
         string detail = result.StandardError.Trim();
-        return string.IsNullOrEmpty(detail)
+        string message = string.IsNullOrEmpty(detail)
             ? $"{prefix} with exit code {result.ExitCode}."
             : $"{prefix} with exit code {result.ExitCode}: {detail}";
+        CortexCliContractException exception = new(message);
+
+        // The message is English and carries raw CLI text, so it only reaches the log. The
+        // exit code and the standard error travel separately for the localized mapping.
+        exception.Data[AppConstants.ProfileFailureExitCodeKey] = result.ExitCode;
+        exception.Data[AppConstants.ProfileFailureStandardErrorKey] = result.StandardError;
+        return exception;
     }
 
     private static T DeserializeContract<T>(string json)

@@ -15,8 +15,11 @@ sys.path.insert(0, str(CORTEX))
 
 from profile_command import (  # noqa: E402
     ProfileApplyReport,
+    ProfileConnectionChange,
+    ProfileConnectionChanges,
     ProfileExportReport,
     ProfileValidateReport,
+    _render_apply_json,
 )
 from stats_command import (  # noqa: E402
     LatencySummary,
@@ -215,11 +218,49 @@ def main() -> int:
         restart_required=True,
         reindex_required=True,
         next_steps=["Run `cortex sync`"],
+        connection_changes=ProfileConnectionChanges(base_url=None, credential_target=None),
     )
+    # _render_apply_json is the serializer the CLI itself uses, so the key layout is Cortex's own.
     projected_dry = _assert_accepts(
-        "profile.apply_dry", "profile-apply-dry-run", profile_dry.model_dump_json()
+        "profile.apply_dry", "profile-apply-dry-run", _render_apply_json(profile_dry)
     )
     assert projected_dry["DryRun"] is True and projected_dry["SpacesAdded"] == 1
+    assert projected_dry["ChangesConnection"] is False
+    assert projected_dry["ConnectionChanges"]["BaseUrl"] is None
+
+    changed_both = profile_dry.model_copy(
+        update={
+            "connection_changes": ProfileConnectionChanges(
+                base_url=ProfileConnectionChange(
+                    old="https://wiki-a.example", new="https://wiki-b.example"
+                ),
+                credential_target=ProfileConnectionChange(
+                    old="personal-pat", new="git:https://github.com"
+                ),
+            )
+        }
+    )
+    projected_both = _assert_accepts(
+        "profile.apply_dry_both_changed", "profile-apply-dry-run", _render_apply_json(changed_both)
+    )
+    both = projected_both["ConnectionChanges"]
+    assert projected_both["ChangesConnection"] is True
+    assert both["BaseUrl"] == {"Old": "https://wiki-a.example", "New": "https://wiki-b.example"}
+    assert both["CredentialTarget"] == {"Old": "personal-pat", "New": "git:https://github.com"}
+
+    fresh_config = profile_dry.model_copy(
+        update={
+            "connection_changes": ProfileConnectionChanges(
+                base_url=ProfileConnectionChange(old=None, new="https://wiki-b.example"),
+                credential_target=None,
+            )
+        }
+    )
+    projected_fresh = _assert_accepts(
+        "profile.apply_dry_old_null", "profile-apply-dry-run", _render_apply_json(fresh_config)
+    )
+    assert projected_fresh["ConnectionChanges"]["BaseUrl"]["Old"] is None
+    assert projected_fresh["ConnectionChanges"]["CredentialTarget"] is None
 
     profile_apply = ProfileApplyReport(
         dry_run=False,
@@ -235,7 +276,7 @@ def main() -> int:
         next_steps=[],
     )
     projected_apply = _assert_accepts(
-        "profile.apply", "profile-apply", profile_apply.model_dump_json()
+        "profile.apply", "profile-apply", _render_apply_json(profile_apply)
     )
     assert projected_apply["DryRun"] is False and projected_apply["ReindexRequired"] is True
 
@@ -249,7 +290,21 @@ def main() -> int:
         exit_code=6,
     )
 
-    print("8 stats & team-profile contract cases + 2 refusals verified")
+    # Without --include-connection-changes Cortex omits the key; the desktop preview always asks
+    # for it, so a dry-run document lacking it is refused rather than read as "no change".
+    _assert_refuses(
+        "profile.apply_dry_missing_connection_changes",
+        "profile-apply-dry-run",
+        _render_apply_json(profile_dry.model_copy(update={"connection_changes": None})),
+    )
+    # A real apply never asks for the key, so a document that carries it is incoherent.
+    _assert_refuses(
+        "profile.apply_unrequested_connection_changes",
+        "profile-apply",
+        _render_apply_json(profile_apply.model_copy(update={"connection_changes": changed_both.connection_changes})),
+    )
+
+    print("10 stats & team-profile contract cases + 4 refusals verified")
     print("PROOF RESULT=PASS")
     return 0
 

@@ -191,6 +191,18 @@ public static class AppConstants
     /// <summary>Gets the isolated application-owned scheduled-run directory name.</summary>
     public const string ScheduledRunsDirectoryName = "scheduled-runs";
 
+    /// <summary>Gets the application-owned directory name holding pinned copies of previewed team profiles.</summary>
+    public const string ProfilePinsDirectoryName = "profile-pins";
+
+    /// <summary>Gets the largest team profile the pin accepts, mirroring the Cortex profile size cap.</summary>
+    public const int MaxProfileFileBytes = 1_048_576;
+
+    /// <summary>Gets the exception data key carrying the Cortex process exit code of a failed profile command.</summary>
+    public const string ProfileFailureExitCodeKey = "cortex.profile.exit_code";
+
+    /// <summary>Gets the exception data key carrying the standard error text of a failed profile command.</summary>
+    public const string ProfileFailureStandardErrorKey = "cortex.profile.stderr";
+
     /// <summary>Gets the number of completed sync runs retained locally.</summary>
     public const int SyncRunRetentionCount = 10;
 

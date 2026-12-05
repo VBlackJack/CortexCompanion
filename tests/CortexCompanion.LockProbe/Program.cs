@@ -439,9 +439,9 @@ internal static class Program
                 "profile-export" => await new TeamProfileClient(runner).ExportAsync(
                     cliPath, path, timeout, CancellationToken.None),
                 "profile-apply-dry-run" => await new TeamProfileClient(runner).ApplyAsync(
-                    cliPath, path, true, false, timeout, CancellationToken.None),
+                    cliPath, path, true, false, false, timeout, CancellationToken.None),
                 _ => await new TeamProfileClient(runner).ApplyAsync(
-                    cliPath, path, false, true, timeout, CancellationToken.None),
+                    cliPath, path, false, true, true, timeout, CancellationToken.None),
             };
             Console.WriteLine(JsonSerializer.Serialize(value));
             return 0;
@@ -616,17 +616,22 @@ internal static class Program
                     "profile.apply_dry_run",
                     Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
                     runner => new TeamProfileClient(runner).ApplyAsync(
-                        cliPath, Path.Combine(root, "team-profile.toml"), true, false, CliSurfaceTimeout)),
+                        cliPath, Path.Combine(root, "team-profile.toml"), true, false, false, CliSurfaceTimeout)),
                 await CaptureAsync(
                     "profile.apply",
                     Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
                     runner => new TeamProfileClient(runner).ApplyAsync(
-                        cliPath, Path.Combine(root, "team-profile.toml"), false, false, CliSurfaceTimeout)),
+                        cliPath, Path.Combine(root, "team-profile.toml"), false, false, false, CliSurfaceTimeout)),
+                await CaptureAsync(
+                    "profile.apply_allow_connection_change",
+                    Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
+                    runner => new TeamProfileClient(runner).ApplyAsync(
+                        cliPath, Path.Combine(root, "team-profile.toml"), false, false, true, CliSurfaceTimeout)),
                 await CaptureAsync(
                     "profile.apply_replace_spaces",
                     Inputs(("profile_path", Path.Combine(root, "team-profile.toml"))),
                     runner => new TeamProfileClient(runner).ApplyAsync(
-                        cliPath, Path.Combine(root, "team-profile.toml"), false, true, CliSurfaceTimeout)),
+                        cliPath, Path.Combine(root, "team-profile.toml"), false, true, false, CliSurfaceTimeout)),
                 await CaptureAsync(
                     "doctor.json",
                     Inputs(),

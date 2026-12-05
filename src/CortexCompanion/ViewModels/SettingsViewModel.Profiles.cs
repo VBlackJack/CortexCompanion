@@ -1,8 +1,10 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Security.Cryptography;
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
 using CortexCompanion.Logging;
@@ -37,6 +39,9 @@ public sealed partial class SettingsViewModel
         get => _profileStatusText;
         private set => SetProperty(ref _profileStatusText, value);
     }
+
+    /// <summary>Gets or sets the application-owned directory that holds the pinned copy of a previewed profile.</summary>
+    internal string ProfilePinRoot { get; set; } = new AppPaths().ApplicationDataDirectory;
 
     /// <summary>Gets the command that selects, validates, previews, and confirms applying a team profile.</summary>
     public ICommand ImportProfileCommand => _importProfileCommand;
@@ -96,19 +101,32 @@ public sealed partial class SettingsViewModel
         IsBusy = true;
         ProfileStatusText = UiStrings.SettingsProfilesValidating;
         StatusMessage = UiStrings.SettingsProfilesValidating;
+        PinnedProfile? pin = null;
         try
         {
+            // A team profile is an untrusted file the user can still edit after the preview:
+            // everything below reads one private copy, and the apply re-verifies its hash.
+            try
+            {
+                pin = await PinnedProfile.CreateAsync(ProfilePinRoot, selectedPath, CancellationToken.None);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                FileLogger.Error("Team profile could not be pinned for review", exception);
+                SetProfileFailure(UiStrings.SettingsProfilesPinFailed);
+                return;
+            }
+
             TeamProfileValidationResult validation = await _teamProfileClient.ValidateAsync(
                 cliPath,
-                selectedPath,
+                pin.Path,
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
             if (!validation.IsValid)
             {
                 string validationDetail = string.Join(UiStrings.ListSeparator, validation.Errors);
-                string invalidMessage = UiStrings.FormatSettingsProfilesInvalid(validationDetail);
-                ProfileStatusText = invalidMessage;
-                StatusMessage = invalidMessage;
+                SetProfileFailure(UiStrings.FormatSettingsProfilesInvalid(validationDetail));
                 return;
             }
 
@@ -117,25 +135,34 @@ public sealed partial class SettingsViewModel
             {
                 preview = await _teamProfileClient.ApplyAsync(
                     cliPath,
-                    selectedPath,
+                    pin.Path,
                     dryRun: true,
                     replaceSpaces: replaceSpaces,
+                    allowConnectionChange: false,
                     _activeSettings.EffectiveCliTimeout,
                     CancellationToken.None);
             }
             catch (CortexCliContractException previewException)
             {
                 FileLogger.Error("Team profile dry-run preview failed", previewException);
-                string previewFailure = UiStrings.FormatSettingsProfilesPreviewFailed(previewException.Message);
-                ProfileStatusText = previewFailure;
-                StatusMessage = previewFailure;
+                SetProfileFailure(UiStrings.FormatSettingsProfilesPreviewFailed(
+                    DescribeProfileFailure(previewException)));
                 return;
             }
 
             if (_profileConfirmations is not null && !_profileConfirmations.ConfirmApply(preview, replaceSpaces))
             {
-                ProfileStatusText = UiStrings.SettingsProfilesApplyCancelled;
-                StatusMessage = UiStrings.SettingsProfilesApplyCancelled;
+                SetProfileFailure(UiStrings.SettingsProfilesApplyCancelled);
+                return;
+            }
+
+            // Consent covers exactly what was previewed: the flag is passed only when the preview
+            // reported a connection change and the user confirmed it.
+            bool allowConnectionChange = preview.ChangesConnection;
+            if (!pin.Verify())
+            {
+                FileLogger.Warn("Team profile pinned copy no longer matches the previewed content");
+                SetProfileFailure(UiStrings.SettingsProfilesPinChanged);
                 return;
             }
 
@@ -143,9 +170,10 @@ public sealed partial class SettingsViewModel
             StatusMessage = UiStrings.SettingsProfilesApplying;
             TeamProfileApplyResult applied = await _teamProfileClient.ApplyAsync(
                 cliPath,
-                selectedPath,
+                pin.Path,
                 dryRun: false,
                 replaceSpaces: replaceSpaces,
+                allowConnectionChange: allowConnectionChange,
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
 
@@ -162,16 +190,47 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Team profile import failed", exception);
-            string failure = exception.TimedOut
+            SetProfileFailure(exception.TimedOut
                 ? UiStrings.SettingsConfigTimedOut
-                : UiStrings.FormatSettingsProfilesApplyFailed(exception.Message);
-            ProfileStatusText = failure;
-            StatusMessage = failure;
+                : UiStrings.FormatSettingsProfilesApplyFailed(DescribeProfileFailure(exception)));
         }
         finally
         {
+            pin?.Dispose();
             IsBusy = false;
         }
+    }
+
+    private void SetProfileFailure(string message)
+    {
+        ProfileStatusText = message;
+        StatusMessage = message;
+    }
+
+    /// <summary>Maps a failed profile command to a stable localized sentence; the raw detail stays in the log.</summary>
+    /// <remarks>
+    /// The exception message is English and may carry raw CLI text, so it never reaches the screen.
+    /// The exit code selects the sentence and the standard error passes through the same
+    /// presenter the Confluence pages use, which drops log records.
+    /// </remarks>
+    internal static string DescribeProfileFailure(CortexCliContractException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        if (exception.Data[AppConstants.ProfileFailureExitCodeKey] is not int exitCode)
+        {
+            return UiStrings.SettingsProfilesCliError;
+        }
+
+        string stable = exitCode switch
+        {
+            AppConstants.CliExitLocked => UiStrings.SettingsProfilesCliLocked,
+            AppConstants.CliExitInvalidInput => UiStrings.SettingsProfilesCliInvalidInput,
+            AppConstants.CliExitConflict => UiStrings.SettingsProfilesCliConflict,
+            _ => UiStrings.SettingsProfilesCliError,
+        };
+        string sentence = CliStandardErrorPresenter.UserFacing(
+            exception.Data[AppConstants.ProfileFailureStandardErrorKey] as string);
+        return sentence.Length == 0 ? stable : $"{stable} {sentence}";
     }
 
     private async Task ExportProfileAsync()
@@ -209,11 +268,9 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Team profile export failed", exception);
-            string failure = exception.TimedOut
+            SetProfileFailure(exception.TimedOut
                 ? UiStrings.SettingsConfigTimedOut
-                : UiStrings.FormatSettingsProfilesExportFailed(exception.Message);
-            ProfileStatusText = failure;
-            StatusMessage = failure;
+                : UiStrings.FormatSettingsProfilesExportFailed(DescribeProfileFailure(exception)));
         }
         finally
         {
@@ -242,5 +299,132 @@ public sealed partial class SettingsViewModel
                 userChanged,
                 confluenceChanged,
                 string.Join(" ", hints));
+    }
+
+    /// <summary>Holds a private, hash-verified copy of a previewed profile and deletes it when disposed.</summary>
+    private sealed class PinnedProfile : IDisposable
+    {
+        private readonly string _directory;
+        private readonly byte[] _hash;
+        private FileStream? _lock;
+
+        private PinnedProfile(string directory, string path, byte[] hash)
+        {
+            _directory = directory;
+            Path = path;
+            _hash = hash;
+        }
+
+        /// <summary>Gets the pinned copy every later profile command reads.</summary>
+        public string Path { get; }
+
+        /// <summary>Copies the profile into an application-owned directory and records its SHA-256.</summary>
+        public static async Task<PinnedProfile> CreateAsync(
+            string pinRoot,
+            string sourcePath,
+            CancellationToken cancellationToken)
+        {
+            byte[] content = await ReadBoundedAsync(sourcePath, cancellationToken);
+            byte[] hash = SHA256.HashData(content);
+            string directory = System.IO.Path.Combine(
+                pinRoot,
+                AppConstants.ProfilePinsDirectoryName,
+                Guid.NewGuid().ToString("N"));
+            string path = System.IO.Path.Combine(directory, System.IO.Path.GetFileName(sourcePath));
+            PinnedProfile pin = new(directory, path, hash);
+            try
+            {
+                Directory.CreateDirectory(directory);
+                string temporaryPath = System.IO.Path.Combine(
+                    directory,
+                    $".{System.IO.Path.GetFileName(sourcePath)}.{Guid.NewGuid():N}.tmp");
+                await File.WriteAllBytesAsync(temporaryPath, content, cancellationToken);
+                File.Move(temporaryPath, path, overwrite: true);
+            }
+            catch
+            {
+                pin.Dispose();
+                throw;
+            }
+
+            return pin;
+        }
+
+        /// <summary>Re-reads the pinned copy, holds it against writers, and returns whether its hash is unchanged.</summary>
+        public bool Verify()
+        {
+            _lock?.Dispose();
+            _lock = null;
+            try
+            {
+                FileStream stream = new(Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                try
+                {
+                    byte[] actual = SHA256.HashData(stream);
+                    if (!CryptographicOperations.FixedTimeEquals(actual, _hash))
+                    {
+                        stream.Dispose();
+                        return false;
+                    }
+
+                    stream.Position = 0;
+                    _lock = stream;
+                    return true;
+                }
+                catch
+                {
+                    stream.Dispose();
+                    throw;
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                FileLogger.Error("Pinned team profile could not be re-verified", exception);
+                return false;
+            }
+        }
+
+        /// <summary>Releases the verification lock and removes the pinned copy.</summary>
+        public void Dispose()
+        {
+            _lock?.Dispose();
+            _lock = null;
+            try
+            {
+                if (Directory.Exists(_directory))
+                {
+                    Directory.Delete(_directory, recursive: true);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                FileLogger.Warn($"Pinned team profile copy could not be removed: {exception.GetType().Name}");
+            }
+        }
+
+        private static async Task<byte[]> ReadBoundedAsync(string sourcePath, CancellationToken cancellationToken)
+        {
+            await using FileStream source = new(
+                sourcePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 4096,
+                useAsync: true);
+            using MemoryStream buffer = new();
+            byte[] chunk = new byte[4096];
+            int read;
+            while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
+            {
+                if (buffer.Length + read > AppConstants.MaxProfileFileBytes)
+                {
+                    throw new InvalidDataException("The team profile exceeds the supported size.");
+                }
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            return buffer.ToArray();
+        }
     }
 }
