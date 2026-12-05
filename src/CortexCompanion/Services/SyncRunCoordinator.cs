@@ -17,6 +17,16 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
     private readonly string _runsRoot;
     private readonly string _companionExecutablePath;
 
+    /// <summary>Gets or sets the writer of worker.json and active-run.json (seam for failure tests).</summary>
+    internal Func<string, SyncWorkerState, CancellationToken, Task> StateWriter { get; set; } =
+        SyncRunPersistence.WriteJsonAtomicAsync;
+
+    /// <summary>Gets or sets the worker launcher (seam for failure tests).</summary>
+    internal Func<ProcessStartInfo, Process?> ProcessStarter { get; set; } = Process.Start;
+
+    /// <summary>Gets or sets a hook run after the worker was stopped and before the result is written.</summary>
+    internal Action<string>? AfterWorkerStopped { get; set; }
+
     /// <summary>Initializes an application-owned detached run coordinator.</summary>
     public SyncRunCoordinator(string runsRoot, string companionExecutablePath)
     {
@@ -82,30 +92,40 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
         Process? process = null;
         try
         {
-            process = Process.Start(startInfo);
+            process = ProcessStarter(startInfo);
             if (process is null)
             {
                 throw new SyncWorkerLaunchException("Process.Start returned no worker process.");
             }
 
-            DateTimeOffset startedAt = process.StartTime.ToUniversalTime();
-            SyncWorkerState state = new()
+            try
             {
-                RunId = runId,
-                WorkerProcessId = process.Id,
-                WorkerStartedAt = startedAt,
-                RunKind = runKind,
-            };
-            await SyncRunPersistence.WriteJsonAtomicAsync(
-                Path.Combine(runDirectory, SyncRunPersistence.WorkerStateFileName),
-                state,
-                cancellationToken);
-            await SyncRunPersistence.WriteJsonAtomicAsync(
-                Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName),
-                state,
-                cancellationToken);
-            FileLogger.Info($"Detached sync worker started run_id={runId} worker_pid={process.Id}");
-            return new SyncRunHandle(runId, runDirectory, process.Id, startedAt, runKind);
+                DateTimeOffset startedAt = process.StartTime.ToUniversalTime();
+                SyncWorkerState state = new()
+                {
+                    RunId = runId,
+                    WorkerProcessId = process.Id,
+                    WorkerStartedAt = startedAt,
+                    RunKind = runKind,
+                };
+                await StateWriter(
+                    Path.Combine(runDirectory, SyncRunPersistence.WorkerStateFileName),
+                    state,
+                    cancellationToken);
+                await StateWriter(
+                    Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName),
+                    state,
+                    cancellationToken);
+                FileLogger.Info($"Detached sync worker started run_id={runId} worker_pid={process.Id}");
+                return new SyncRunHandle(runId, runDirectory, process.Id, startedAt, runKind);
+            }
+            catch (Exception exception)
+            {
+                // A worker that is running but not tracked can never be observed or cancelled.
+                FileLogger.Error($"Detached sync worker could not be tracked run_id={runId}; stopping it", exception);
+                TryKillUntrackedWorker(process);
+                throw;
+            }
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
         {
@@ -219,9 +239,12 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
             return false;
         }
 
+        AfterWorkerStopped?.Invoke(resultPath);
+
         // The worker died before it could write its own terminal file, so the
-        // coordinator records the cancelled outcome to keep observation honest.
-        await SyncRunPersistence.WriteJsonAtomicAsync(
+        // coordinator records the cancelled outcome to keep observation honest. A
+        // result that appeared meanwhile is the worker's real outcome and is kept.
+        bool recorded = !File.Exists(resultPath) && await SyncRunPersistence.WriteJsonCreateNewAsync(
             resultPath,
             new SyncWorkerResult
             {
@@ -231,6 +254,12 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
                 Cancelled = true,
             },
             cancellationToken);
+        if (!recorded)
+        {
+            FileLogger.Info($"Detached sync worker finished before cancellation was recorded run_id={handle.RunId}");
+            return false;
+        }
+
         string activePath = Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName);
         if (File.Exists(activePath))
         {
@@ -239,6 +268,20 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
 
         FileLogger.Info($"Detached sync worker stopped on request run_id={handle.RunId}");
         return true;
+    }
+
+    private static void TryKillUntrackedWorker(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit((int)AppConstants.ProcessTerminationGracePeriod.TotalMilliseconds);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or
+                                          NotSupportedException or AggregateException)
+        {
+            FileLogger.Error("An untracked detached sync worker could not be stopped", exception);
+        }
     }
 
     private static bool TryStopIdentifiedWorker(SyncRunHandle handle)

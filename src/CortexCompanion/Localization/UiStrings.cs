@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Resources;
 using System.Text;
+using CortexCompanion.Constants;
 
 namespace CortexCompanion.Localization;
 
@@ -1252,6 +1253,27 @@ public static partial class UiStrings
     /// <summary>Formats the outcome message when the daemon endpoint refused stop.</summary>
     public static string FormatSettingsDaemonStopUnavailableOutcome(string reason) =>
         string.Format(CultureInfo.CurrentCulture, SettingsDaemonStopUnavailableOutcomeFormat, reason);
+
+    /// <summary>Maps a daemon stop refusal token to a localized phrase, with a generic fallback.</summary>
+    public static string DaemonStopReasonText(string? reason) => reason switch
+    {
+        AppConstants.DaemonReasonEndpointForeign => SettingsDaemonStopReasonEndpointForeign,
+        AppConstants.DaemonReasonMalformedReply => SettingsDaemonStopReasonMalformedReply,
+        AppConstants.DaemonReasonConnectionError => SettingsDaemonStopReasonConnectionError,
+        _ => SettingsDaemonStopReasonUnknown,
+    };
+
+    /// <summary>Gets the stop refusal phrase for an endpoint owned by another process.</summary>
+    public static string SettingsDaemonStopReasonEndpointForeign => GetString(nameof(SettingsDaemonStopReasonEndpointForeign));
+
+    /// <summary>Gets the stop refusal phrase for a malformed endpoint reply.</summary>
+    public static string SettingsDaemonStopReasonMalformedReply => GetString(nameof(SettingsDaemonStopReasonMalformedReply));
+
+    /// <summary>Gets the stop refusal phrase for an unreachable endpoint.</summary>
+    public static string SettingsDaemonStopReasonConnectionError => GetString(nameof(SettingsDaemonStopReasonConnectionError));
+
+    /// <summary>Gets the stop refusal phrase for an unrecognized reason.</summary>
+    public static string SettingsDaemonStopReasonUnknown => GetString(nameof(SettingsDaemonStopReasonUnknown));
 
     /// <summary>Gets the fallback message when stopping the daemon throws a contract error.</summary>
     public static string SettingsDaemonStopFailed => GetString(nameof(SettingsDaemonStopFailed));

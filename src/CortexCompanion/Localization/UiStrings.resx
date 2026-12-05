@@ -727,6 +727,10 @@
   <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>No shared daemon was running.</value></data>
   <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>The shared daemon is still draining after the wait timeout.</value></data>
   <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>The daemon endpoint refused the stop request ({0}).</value></data>
+  <data name="SettingsDaemonStopReasonEndpointForeign" xml:space="preserve"><value>another program is using the service address</value></data>
+  <data name="SettingsDaemonStopReasonMalformedReply" xml:space="preserve"><value>the service sent an unreadable reply</value></data>
+  <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>the service could not be reached</value></data>
+  <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>reason not recognized, see the application log</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The daemon could not be stopped. Refresh status and check the application log.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Background service</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Technical details</value></data>

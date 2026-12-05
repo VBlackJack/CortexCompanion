@@ -106,6 +106,32 @@ public static class SyncWorker
         return terminal.LaunchError is null ? terminal.ExitCode ?? 1 : 1;
     }
 
+    /// <summary>Records a failed terminal result for a worker that died of an unexpected exception.</summary>
+    /// <remarks>An existing result is never replaced, and a write failure is logged, not thrown.</remarks>
+    /// <param name="runDirectory">The application-owned run directory.</param>
+    /// <param name="exception">The exception that ended the worker.</param>
+    public static async Task TryRecordFailureAsync(string runDirectory, Exception exception)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runDirectory);
+        ArgumentNullException.ThrowIfNull(exception);
+        try
+        {
+            await SyncRunPersistence.WriteJsonCreateNewAsync(
+                Path.Combine(runDirectory, SyncRunPersistence.ResultFileName),
+                new SyncWorkerResult
+                {
+                    ExitCode = null,
+                    LaunchError = exception.GetType().Name,
+                    CompletedAt = DateTimeOffset.UtcNow,
+                },
+                CancellationToken.None);
+        }
+        catch (Exception writeException) when (writeException is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("The failed worker result could not be recorded", writeException);
+        }
+    }
+
     private static Task PruneCompletedRunsAsync(string currentRunDirectory)
     {
         string current = Path.GetFullPath(currentRunDirectory);

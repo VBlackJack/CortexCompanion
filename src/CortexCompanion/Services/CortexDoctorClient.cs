@@ -10,7 +10,6 @@ namespace CortexCompanion.Services;
 /// <summary>Invokes `cortex doctor --json` and `cortex register --yes --clients all --json` safely.</summary>
 public sealed class CortexDoctorClient : ICortexDoctorClient
 {
-    private static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(30);
     private readonly IProcessRunner _processRunner;
 
     /// <summary>Initializes the client with a bounded process runner.</summary>
@@ -26,7 +25,7 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
         CancellationToken cancellationToken = default)
     {
         // Doctor runs read-only MCP handshake warmup and client probes, so allow at least 30s.
-        TimeSpan effectiveTimeout = timeout < MinimumDoctorTimeout ? MinimumDoctorTimeout : timeout;
+        TimeSpan effectiveTimeout = timeout < AppConstants.MinimumDoctorTimeout ? AppConstants.MinimumDoctorTimeout : timeout;
         ProcessRunResult result = await RunJsonCommandAsync(
             cliPath,
             ["doctor", "--json"],

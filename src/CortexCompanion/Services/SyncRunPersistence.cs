@@ -20,9 +20,24 @@ internal static class SyncRunPersistence
         WriteIndented = true,
     };
 
-    internal static async Task WriteJsonAtomicAsync<T>(
+    internal static Task WriteJsonAtomicAsync<T>(
         string path,
         T value,
+        CancellationToken cancellationToken) =>
+        WriteJsonCoreAsync(path, value, overwrite: true, cancellationToken);
+
+    /// <summary>Writes the file only when it does not exist, and reports whether it did.</summary>
+    /// <remarks>Used for terminal results so a result written by the worker is never replaced.</remarks>
+    internal static Task<bool> WriteJsonCreateNewAsync<T>(
+        string path,
+        T value,
+        CancellationToken cancellationToken) =>
+        WriteJsonCoreAsync(path, value, overwrite: false, cancellationToken);
+
+    private static async Task<bool> WriteJsonCoreAsync<T>(
+        string path,
+        T value,
+        bool overwrite,
         CancellationToken cancellationToken)
     {
         string absolutePath = Path.GetFullPath(path);
@@ -45,7 +60,21 @@ internal static class SyncRunPersistence
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, absolutePath, overwrite: true);
+            if (overwrite)
+            {
+                File.Move(temporaryPath, absolutePath, overwrite: true);
+                return true;
+            }
+
+            try
+            {
+                File.Move(temporaryPath, absolutePath, overwrite: false);
+                return true;
+            }
+            catch (IOException) when (File.Exists(absolutePath))
+            {
+                return false;
+            }
         }
         finally
         {

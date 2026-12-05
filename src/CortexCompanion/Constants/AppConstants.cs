@@ -289,6 +289,54 @@ public static class AppConstants
     /// <summary>Gets the ignore-new multiple-instance policy.</summary>
     public const int ScheduledTaskInstancesIgnoreNew = 2;
 
+    /// <summary>Gets the official latest-release API endpoint.</summary>
+    public const string ReleaseLatestApiUrl = "https://api.github.com/repos/VBlackJack/Cortex/releases/latest";
+
+    /// <summary>Gets the official common installer entry point.</summary>
+    public const string ReleasesPageUrl = "https://github.com/VBlackJack/Cortex/releases/latest";
+
+    /// <summary>Gets the bounded network wait of the release check.</summary>
+    public static readonly TimeSpan ReleaseCheckTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>Gets the byte-lock acquisition budget of the Confluence configuration store.</summary>
+    public static readonly TimeSpan ConfluenceConfigLockTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>Gets the retry delay between byte-lock acquisition attempts.</summary>
+    public static readonly TimeSpan ConfluenceConfigLockRetryDelay = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>Gets the floor under the timeout of a doctor run.</summary>
+    /// <remarks>Doctor runs read-only MCP handshake warmup and client probes.</remarks>
+    public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>Gets the bounded wait of the Confluence converter capability probe.</summary>
+    public static readonly TimeSpan ConfluenceConverterProbeTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>Gets the longest drain wait of a Cortex <c>daemon stop --wait</c> (STOP_WAIT_TIMEOUT_SECONDS).</summary>
+    public const int DaemonStopWaitSeconds = 60;
+
+    /// <summary>Gets the margin added on top of the Cortex stop wait before Companion gives up.</summary>
+    public const int DaemonStopWaitMarginSeconds = 15;
+
+    /// <summary>Gets the floor under the timeout of <c>daemon stop --wait</c>.</summary>
+    /// <remarks>
+    /// Cortex waits up to <see cref="DaemonStopWaitSeconds"/> seconds for the drain. A shorter
+    /// client timeout would kill the CLI and report an unknown outcome while the stop succeeds.
+    /// </remarks>
+    public static readonly TimeSpan MinimumDaemonStopTimeout =
+        TimeSpan.FromSeconds(DaemonStopWaitSeconds + DaemonStopWaitMarginSeconds);
+
+    /// <summary>Gets the daemon reason token reported when the endpoint belongs to another process.</summary>
+    public const string DaemonReasonEndpointForeign = "endpoint_foreign";
+
+    /// <summary>Gets the daemon reason token reported when the endpoint answered with malformed data.</summary>
+    public const string DaemonReasonMalformedReply = "malformed_reply";
+
+    /// <summary>Gets the daemon reason token reported when the endpoint could not be reached.</summary>
+    public const string DaemonReasonConnectionError = "connection_error";
+
+    /// <summary>Gets the progress step in percent between two throttled screen-reader announcements.</summary>
+    public const int ProgressAnnouncementStepPercent = 10;
+
     /// <summary>Gets the UI polling interval for detached run files.</summary>
     public static readonly TimeSpan SyncRunPollingInterval = TimeSpan.FromMilliseconds(250);
 

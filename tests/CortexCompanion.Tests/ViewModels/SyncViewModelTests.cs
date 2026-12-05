@@ -384,6 +384,128 @@ public sealed class SyncViewModelTests
         await WaitUntilAsync(() => viewModel.StateMessage == UiStrings.SyncCancelFailed);
     }
 
+    [TestMethod]
+    public async Task RestartingTheMonitorDoesNotClaimTheRunContinuesOutsideTheApplication()
+    {
+        using TemporaryDirectory temporary = new();
+        await using SyncViewModel viewModel = CreateViewModel(
+            temporary.CreateFakeCli(),
+            CreateConfig(temporary),
+            CreateHealth(temporary, null),
+            new LatestRunCoordinator(RunningSnapshot(string.Empty)));
+        List<string> messages = [];
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SyncViewModel.StateMessage))
+            {
+                messages.Add(viewModel.StateMessage);
+            }
+        };
+
+        await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+        await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
+        await Task.Delay(300);
+
+        CollectionAssert.DoesNotContain(messages, UiStrings.SyncContinuesAfterClose);
+    }
+
+    [TestMethod]
+    public async Task ApplicationShutdownTellsTheUserTheRunContinues()
+    {
+        using TemporaryDirectory temporary = new();
+        using CancellationTokenSource application = new();
+        await using SyncViewModel viewModel = CreateViewModel(
+            temporary.CreateFakeCli(),
+            CreateConfig(temporary),
+            CreateHealth(temporary, null),
+            new LatestRunCoordinator(RunningSnapshot(string.Empty)));
+
+        await viewModel.InitializeAsync(isReadOnly: false, application.Token);
+        await application.CancelAsync();
+
+        await WaitUntilAsync(() => viewModel.StateMessage == UiStrings.SyncContinuesAfterClose);
+    }
+
+    [TestMethod]
+    public async Task ProgressAnnouncementFollowsPhasesAndStepsNotEveryPoll()
+    {
+        using TemporaryDirectory temporary = new();
+        MutableRunCoordinator coordinator = new();
+        await using SyncViewModel viewModel = CreateViewModel(
+            temporary.CreateFakeCli(),
+            CreateConfig(temporary),
+            CreateHealth(temporary, null),
+            coordinator);
+        List<string> announcements = [];
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SyncViewModel.ProgressAnnouncement))
+            {
+                announcements.Add(viewModel.ProgressAnnouncement);
+            }
+        };
+        coordinator.Latest = RunningSnapshot(ProgressRecord("conversion", 1, 1000));
+        await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+
+        string first = viewModel.ProgressText;
+        coordinator.Latest = RunningSnapshot(ProgressRecord("conversion", 2, 1000));
+        await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
+        Assert.AreNotEqual(first, viewModel.ProgressText, "The visible text still follows every poll.");
+        Assert.AreEqual(1, announcements.Count, "A poll inside the same step is not announced.");
+
+        coordinator.Latest = RunningSnapshot(ProgressRecord("conversion", 500, 1000));
+        await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
+        Assert.AreEqual(2, announcements.Count);
+        Assert.AreEqual(viewModel.ProgressText, viewModel.ProgressAnnouncement);
+    }
+
+    private static string ProgressRecord(string phase, int current, int total) =>
+        $"CORTEX_PROGRESS {{\"contract_version\":1,\"current\":{current},\"phase\":\"{phase}\",\"total\":{total}}}";
+
+    private static SyncRunSnapshot RunningSnapshot(string standardError) =>
+        new(
+            new SyncRunHandle(
+                "run",
+                Path.Combine(Path.GetTempPath(), "run"),
+                Environment.ProcessId,
+                DateTimeOffset.UtcNow,
+                SyncRunKind.LocalDocuments),
+            standardError,
+            string.Empty,
+            true,
+            false,
+            false,
+            null,
+            null);
+
+    private sealed class MutableRunCoordinator : ISyncRunCoordinator
+    {
+        public SyncRunSnapshot Latest { get; set; } = RunningSnapshot(string.Empty);
+
+        public Task<SyncRunHandle> StartLocalDocumentsAsync(string cliPath, CancellationToken cancellationToken) =>
+            Task.FromException<SyncRunHandle>(new AssertFailedException("Unexpected local sync launch."));
+
+        public Task<SyncRunHandle> StartConfluenceAsync(
+            string cliPath,
+            string confluenceConfigPath,
+            bool force,
+            CancellationToken cancellationToken) =>
+            Task.FromException<SyncRunHandle>(new AssertFailedException("Unexpected Confluence sync launch."));
+
+        public Task<SyncRunSnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<SyncRunSnapshot?>(Latest);
+
+        public async Task<SyncRunSnapshot> ObserveAsync(SyncRunHandle handle, CancellationToken cancellationToken)
+        {
+            // Hold the monitor on the first poll so only explicit refreshes change the observation.
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return Latest;
+        }
+
+        public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
+            Task.FromException<bool>(new AssertFailedException("Unexpected cancellation."));
+    }
+
     private static SyncViewModel CreateViewModel(
         string cliPath,
         string configPath,

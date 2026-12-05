@@ -91,7 +91,7 @@
                         <TextBlock x:Name="ProgressLabel"
                                    Text="{Binding ProgressText}"
                                    AutomationProperties.LiveSetting="Polite"
-                                   accessibility:LiveRegionBehavior.Announcement="{Binding ProgressText}"
+                                   accessibility:LiveRegionBehavior.Announcement="{Binding ProgressAnnouncement}"
                                    FontWeight="SemiBold" />
                         <ProgressBar AutomationProperties.LabeledBy="{Binding ElementName=ProgressLabel}"
                                      Minimum="0"

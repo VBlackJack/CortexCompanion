@@ -27,8 +27,19 @@ public partial class App : Application, IDisposable
         FileLogger.Info("Cortex Companion starting");
         RegisterExceptionHandlers();
 
-        if (await TryRunWorkerModeAsync(e.Args, paths))
+        try
         {
+            if (await TryRunWorkerModeAsync(e.Args, paths))
+            {
+                return;
+            }
+        }
+        catch (Exception exception)
+        {
+            // This method is async void: an escaping exception would crash the process unrecorded.
+            FileLogger.Error("Worker mode failed before it could report", exception);
+            FileLogger.Flush();
+            Shutdown(AppConstants.CliExitError);
             return;
         }
 
@@ -141,8 +152,20 @@ public partial class App : Application, IDisposable
                 return true;
             }
 
-            SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
-            int exitCode = await SyncWorker.ExecuteAsync(workerArguments, workerSettings.Settings.EffectiveCliTimeout);
+            int exitCode;
+            try
+            {
+                SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
+                exitCode = await SyncWorker.ExecuteAsync(workerArguments, workerSettings.Settings.EffectiveCliTimeout);
+            }
+            catch (Exception exception)
+            {
+                // The run directory is the only channel back to the window: leave a failed result there.
+                FileLogger.Error("Detached sync worker failed unexpectedly", exception);
+                await SyncWorker.TryRecordFailureAsync(workerArguments.RunDirectory, exception);
+                exitCode = AppConstants.CliExitError;
+            }
+
             Shutdown(exitCode);
             return true;
         }
@@ -162,17 +185,27 @@ public partial class App : Application, IDisposable
                 return true;
             }
 
-            IProcessRunner processRunner = new ProcessRunner();
-            ICliHandshakeService handshake = new CliHandshakeService(
-                new CliVersionPolicy(),
-                processRunner);
-            SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
-            ScheduledWorker worker = new(
-                handshake,
-                new ScheduledProcessRunner(),
-                new ScheduledRunPersistence(paths.ScheduledRunsDirectory),
-                workerSettings.Settings.CliHandshakeTimeoutSeconds);
-            int exitCode = await worker.ExecuteAsync(workerArguments);
+            int exitCode;
+            try
+            {
+                IProcessRunner processRunner = new ProcessRunner();
+                ICliHandshakeService handshake = new CliHandshakeService(
+                    new CliVersionPolicy(),
+                    processRunner);
+                SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
+                ScheduledWorker worker = new(
+                    handshake,
+                    new ScheduledProcessRunner(),
+                    new ScheduledRunPersistence(paths.ScheduledRunsDirectory),
+                    workerSettings.Settings.CliHandshakeTimeoutSeconds);
+                exitCode = await worker.ExecuteAsync(workerArguments);
+            }
+            catch (Exception exception)
+            {
+                FileLogger.Error("Scheduled worker failed unexpectedly", exception);
+                exitCode = AppConstants.CliExitError;
+            }
+
             Shutdown(exitCode);
             return true;
         }

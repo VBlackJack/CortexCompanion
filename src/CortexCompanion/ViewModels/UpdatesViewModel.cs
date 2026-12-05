@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
@@ -28,7 +29,7 @@ public sealed class UpdatesViewModel : ViewModelBase
         CheckCommand = check;
         AsyncRelayCommand open = new(() =>
         {
-            Process.Start(new ProcessStartInfo(ReleaseUpdateClient.ReleasesPage) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(AppConstants.ReleasesPageUrl) { UseShellExecute = true });
             return Task.CompletedTask;
         });
         open.ExecutionFailed += (_, _) => Status = UiStrings.UpdateOpenFailed;

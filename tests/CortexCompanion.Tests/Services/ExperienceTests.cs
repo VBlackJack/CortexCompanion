@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
@@ -234,7 +235,7 @@ public sealed class ExperienceTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests++;
-            Assert.AreEqual(ReleaseUpdateClient.LatestApi, request.RequestUri?.AbsoluteUri);
+            Assert.AreEqual(AppConstants.ReleaseLatestApiUrl, request.RequestUri?.AbsoluteUri);
             return Task.FromResult(new HttpResponseMessage(StatusCode) { Content = new StringContent(content) });
         }
     }

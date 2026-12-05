@@ -15,7 +15,6 @@ public sealed class ConfluenceConverterProbe
     private const string ProbeArgument = "--probe";
     private const int SupportedSchemaVersion = 1;
     private const int MaximumProbeCharacters = 4_096;
-    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
     private readonly IProcessRunner _processRunner;
 
     /// <summary>Initializes the bounded process probe.</summary>
@@ -32,7 +31,7 @@ public sealed class ConfluenceConverterProbe
             new ProcessRequest(
                 fullPath,
                 [ProbeArgument],
-                ProbeTimeout,
+                AppConstants.ConfluenceConverterProbeTimeout,
                 MaximumProbeCharacters),
             cancellationToken);
         if (result.TimedOut || result.OutcomeUnknown || result.LaunchError is not null ||

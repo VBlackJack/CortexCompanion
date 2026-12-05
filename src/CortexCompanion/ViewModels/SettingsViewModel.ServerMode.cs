@@ -3,6 +3,7 @@
 
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
 using CortexCompanion.Logging;
@@ -396,9 +397,14 @@ public sealed partial class SettingsViewModel
             DaemonStopResult result = await _daemonControlClient.StopDaemonAsync(
                 cliPath,
                 wait: true,
-                _activeSettings.EffectiveCliTimeout,
+                MaxTimeout(_activeSettings.EffectiveCliTimeout, AppConstants.MinimumDaemonStopTimeout),
                 CancellationToken.None);
             FileLogger.Info($"daemon_stop completed with outcome {result.RawOutcome}");
+            if (result.Outcome == DaemonStopOutcomeKind.Unavailable)
+            {
+                FileLogger.Warn($"daemon_stop refused with reason {result.Reason ?? "(none)"}");
+            }
+
             string outcome = result.Outcome switch
             {
                 DaemonStopOutcomeKind.Stopped => UiStrings.SettingsDaemonStoppedOutcome,
@@ -406,7 +412,7 @@ public sealed partial class SettingsViewModel
                 DaemonStopOutcomeKind.NotRunning => UiStrings.SettingsDaemonNotRunningOutcome,
                 DaemonStopOutcomeKind.Timeout => UiStrings.SettingsDaemonStopTimeoutOutcome,
                 DaemonStopOutcomeKind.Unavailable =>
-                    UiStrings.FormatSettingsDaemonStopUnavailableOutcome(result.Reason ?? "unavailable"),
+                    UiStrings.FormatSettingsDaemonStopUnavailableOutcome(UiStrings.DaemonStopReasonText(result.Reason)),
                 _ => UiStrings.SettingsDaemonStopFailed,
             };
 
@@ -426,6 +432,8 @@ public sealed partial class SettingsViewModel
             IsBusy = false;
         }
     }
+
+    private static TimeSpan MaxTimeout(TimeSpan first, TimeSpan second) => first > second ? first : second;
 
     private static IReadOnlyList<ServerModeOption> CreateServerModeOptions() =>
     [

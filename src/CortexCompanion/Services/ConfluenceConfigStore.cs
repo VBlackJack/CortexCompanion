@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Models;
 
@@ -12,8 +13,6 @@ namespace CortexCompanion.Services;
 /// <summary>Replicates Cortex A2 exact-byte CAS, backup, validation, and Windows byte-lock semantics.</summary>
 public sealed partial class ConfluenceConfigStore : IConfluenceConfigStore
 {
-    private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(50);
     private readonly string _path;
 
     /// <summary>Initializes the store for the absolute session configuration path.</summary>
@@ -33,8 +32,8 @@ public sealed partial class ConfluenceConfigStore : IConfluenceConfigStore
         CancellationToken cancellationToken) =>
         await ConfluenceMutationLock.AcquireAsync(
             Path.GetFullPath(configurationPath) + ".mutation.lock",
-            LockTimeout,
-            RetryDelay,
+            AppConstants.ConfluenceConfigLockTimeout,
+            AppConstants.ConfluenceConfigLockRetryDelay,
             cancellationToken);
 
     /// <inheritdoc />
@@ -60,8 +59,8 @@ public sealed partial class ConfluenceConfigStore : IConfluenceConfigStore
             ?? throw new InvalidOperationException("The configuration path has no parent directory."));
         await using ConfluenceMutationLock mutationLock = await ConfluenceMutationLock.AcquireAsync(
             LockPath,
-            LockTimeout,
-            RetryDelay,
+            AppConstants.ConfluenceConfigLockTimeout,
+            AppConstants.ConfluenceConfigLockRetryDelay,
             cancellationToken);
 
         byte[]? current;

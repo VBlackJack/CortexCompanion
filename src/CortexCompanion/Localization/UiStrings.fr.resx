@@ -727,6 +727,10 @@
   <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>Aucun service partagé n'était en cours d'exécution.</value></data>
   <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>Le service partagé se termine toujours après le délai d'attente.</value></data>
   <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>Le point de terminaison du service a refusé la demande d'arrêt ({0}).</value></data>
+  <data name="SettingsDaemonStopReasonEndpointForeign" xml:space="preserve"><value>un autre programme utilise l'adresse du service</value></data>
+  <data name="SettingsDaemonStopReasonMalformedReply" xml:space="preserve"><value>le service a envoyé une réponse illisible</value></data>
+  <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>le service est injoignable</value></data>
+  <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>motif non reconnu, consultez le journal de l'application</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Service en arrière-plan</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Détails techniques</value></data>
