@@ -14,8 +14,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("HistoryStatsLatency"));
     private static readonly CompositeFormat HistoryStatsBreakdownFormat =
         CompositeFormat.Parse(GetString("HistoryStatsBreakdown"));
-    private static readonly CompositeFormat SettingsProfilesInvalidFormat =
-        CompositeFormat.Parse(GetString("SettingsProfilesInvalid"));
     private static readonly CompositeFormat SettingsProfilesPreviewFailedFormat =
         CompositeFormat.Parse(GetString("SettingsProfilesPreviewFailed"));
     private static readonly CompositeFormat SettingsProfilesApplyConfirmFormat =
@@ -159,9 +157,8 @@ public static partial class UiStrings
     /// <summary>Gets the busy message while validating and previewing a team profile.</summary>
     public static string SettingsProfilesValidating => GetString(nameof(SettingsProfilesValidating));
 
-    /// <summary>Formats the validation failure summary.</summary>
-    public static string FormatSettingsProfilesInvalid(string reason) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsProfilesInvalidFormat, reason);
+    /// <summary>Gets the validation failure summary; the raw validation errors go to the application log.</summary>
+    public static string SettingsProfilesInvalid => GetString(nameof(SettingsProfilesInvalid));
 
     /// <summary>Formats the dry-run preview failure summary.</summary>
     public static string FormatSettingsProfilesPreviewFailed(string reason) =>

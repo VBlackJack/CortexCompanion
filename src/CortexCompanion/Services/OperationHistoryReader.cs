@@ -185,6 +185,9 @@ public sealed class OperationHistoryReader(AppPaths paths)
 public sealed record OperationHistoryEntry(string Id, DateTimeOffset? StartedAt, string Kind, string Status,
     string Counters, string Action, string Details, NavigationPage Destination)
 {
+    /// <summary>Gets the accessible name of the action that opens the status page of this entry.</summary>
+    public string OpenAccessibleName => UiStrings.FormatHistoryOpenAccessibleName(Kind, StartedText);
+
     /// <summary>Gets a local timestamp, explicitly unknown when evidence is corrupt.</summary>
     public string StartedText => StartedAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown;
 }

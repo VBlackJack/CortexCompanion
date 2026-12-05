@@ -139,6 +139,137 @@ public sealed class SyncRunCancellationTests
             () => coordinator.CancelAsync(escaped, CancellationToken.None));
     }
 
+    [TestMethod]
+    public async Task CancelKeepsAResultThatAppearedWhileTheWorkerWasBeingStopped()
+    {
+        using TemporaryDirectory temporary = new();
+        using Process worker = StartLongLivedProcess();
+        SyncRunHandle handle = CreateRun(temporary, worker);
+        const string workerResult = """{"exit_code":0,"launch_error":null,"completed_at":"2026-09-01T00:00:00+00:00"}""";
+        SyncRunCoordinator coordinator = new(RunsRoot(temporary), FakeCompanion(temporary))
+        {
+            AfterWorkerStopped = resultPath => File.WriteAllText(resultPath, workerResult),
+        };
+
+        bool cancelled = await coordinator.CancelAsync(handle, CancellationToken.None);
+
+        Assert.IsFalse(cancelled);
+        Assert.AreEqual(
+            workerResult,
+            File.ReadAllText(Path.Combine(handle.RunDirectory, SyncRunPersistence.ResultFileName)));
+    }
+
+    [TestMethod]
+    public async Task CreateNewWriteNeverReplacesAnExistingFile()
+    {
+        using TemporaryDirectory temporary = new();
+        string path = Path.Combine(temporary.Path, "result.json");
+
+        bool first = await SyncRunPersistence.WriteJsonCreateNewAsync(
+            path, new SyncWorkerResult { ExitCode = 0, CompletedAt = DateTimeOffset.UtcNow }, CancellationToken.None);
+        string written = File.ReadAllText(path);
+        bool second = await SyncRunPersistence.WriteJsonCreateNewAsync(
+            path, new SyncWorkerResult { ExitCode = 7, CompletedAt = DateTimeOffset.UtcNow }, CancellationToken.None);
+
+        Assert.IsTrue(first);
+        Assert.IsFalse(second);
+        Assert.AreEqual(written, File.ReadAllText(path));
+        Assert.AreEqual(0, Directory.GetFiles(temporary.Path, "*.tmp").Length, "No temporary file may be left behind.");
+    }
+
+    [TestMethod]
+    public async Task StartStopsTheWorkerWhenItsStateCannotBeRecorded()
+    {
+        using TemporaryDirectory temporary = new();
+        int startedId = 0;
+        SyncRunCoordinator coordinator = new(RunsRoot(temporary), FakeCompanion(temporary))
+        {
+            ProcessStarter = _ => StartTracked(out startedId),
+            StateWriter = (_, _, _) => Task.FromException(new IOException("disk full")),
+        };
+
+        await Assert.ThrowsExactlyAsync<IOException>(
+            () => coordinator.StartLocalDocumentsAsync("cortex.exe", CancellationToken.None));
+
+        Assert.IsTrue(HasExited(startedId), "An untracked worker must not be left running.");
+        string[] results = Directory.GetFiles(
+            RunsRoot(temporary),
+            SyncRunPersistence.ResultFileName,
+            SearchOption.AllDirectories);
+        Assert.HasCount(1, results, "A killed untracked worker must leave a failed result.");
+        SyncWorkerResult? recorded = JsonSerializer.Deserialize<SyncWorkerResult>(File.ReadAllText(results[0]));
+        Assert.IsNotNull(recorded);
+        Assert.IsNull(recorded.ExitCode);
+        Assert.AreEqual(nameof(IOException), recorded.LaunchError);
+    }
+
+    [TestMethod]
+    public async Task StartStopsTheWorkerWhenRecordingItsStateIsCancelled()
+    {
+        using TemporaryDirectory temporary = new();
+        int startedId = 0;
+        SyncRunCoordinator coordinator = new(RunsRoot(temporary), FakeCompanion(temporary))
+        {
+            ProcessStarter = _ => StartTracked(out startedId),
+            StateWriter = (_, _, _) => Task.FromCanceled(new CancellationToken(canceled: true)),
+        };
+
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(
+            () => coordinator.StartLocalDocumentsAsync("cortex.exe", CancellationToken.None));
+
+        Assert.IsTrue(HasExited(startedId), "An untracked worker must not be left running.");
+    }
+
+    [TestMethod]
+    public async Task UnexpectedWorkerFailureLeavesAFailedResultAndKeepsAnExistingOne()
+    {
+        using TemporaryDirectory temporary = new();
+        string runDirectory = Path.Combine(temporary.Path, "run");
+        string resultPath = Path.Combine(runDirectory, SyncRunPersistence.ResultFileName);
+
+        await SyncWorker.TryRecordFailureAsync(runDirectory, new InvalidDataException("boom"));
+        SyncWorkerResult? failed = JsonSerializer.Deserialize<SyncWorkerResult>(File.ReadAllText(resultPath));
+
+        Assert.IsNotNull(failed);
+        Assert.IsNull(failed.ExitCode);
+        Assert.AreEqual(nameof(InvalidDataException), failed.LaunchError);
+
+        string before = File.ReadAllText(resultPath);
+        await SyncWorker.TryRecordFailureAsync(runDirectory, new InvalidOperationException("later"));
+        Assert.AreEqual(before, File.ReadAllText(resultPath));
+    }
+
+    private static Process StartTracked(out int processId)
+    {
+        Process process = StartLongLivedProcess();
+        processId = process.Id;
+        return process;
+    }
+
+    private static bool HasExited(int processId)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            try
+            {
+                using Process process = Process.GetProcessById(processId);
+                if (process.HasExited)
+                {
+                    return true;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+
+            Thread.Sleep(50);
+        }
+
+        return false;
+    }
+
     private static string RunsRoot(TemporaryDirectory temporary) =>
         Path.Combine(temporary.Path, "sync-runs");
 

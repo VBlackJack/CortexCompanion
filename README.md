@@ -1,6 +1,6 @@
 # Cortex Companion
 
-**English** | [Francais](README.fr.md)
+**English** | [Français](README.fr.md)
 
 Cortex Companion is the Windows desktop interface for Cortex. It is designed for
 people who should not need to edit TOML files or use a terminal for everyday setup,
@@ -12,7 +12,7 @@ Since paired release 2026.1204.00, Cortex uses bilingual hybrid search (vector +
 
 Paired release 2026.1203.00 brings desktop themes, one-click tool diagnostics, shared daemon controls, team profiles, and clearer daily navigation:
 
-- **Appearance and language**: choose **Follow Windows**, **Light**, or **Dark** themes (all WCAG AA contrast checked) alongside **Interface language** directly at the top of **Settings**, saving preferences without reconnecting `cortex.exe`.
+- **Appearance and language**: choose **Follow Windows**, **Light**, or **Dark** themes (all WCAG AA contrast checked) alongside **Interface language** directly at the top of **Settings**, saved with **Save appearance and language** without reconnecting `cortex.exe`.
 - **AI tools and health**: inspect read-only `cortex doctor` health checks, copy a diagnostic summary, and register supported AI tools in one click from **Settings** (`cortex register --json`).
 - **Background AI service and Team profiles**: toggle per-client vs shared server mode, monitor or stop the shared Cortex daemon, import or export shareable team profiles, and inspect local anonymized usage metrics in **History**.
 - **Streamlined daily screens**: unified **Synchronization** terminology, frequency-ordered left navigation, compact **Search** with automatic first-result selection and double-click opening, explicit `HH:mm` quick presets in **Confluence scheduling**, and a fifth optional AI-tool connection step on **Home**.
@@ -83,11 +83,11 @@ English rather than showing raw resource keys.
 
 ## Manage Confluence sources (2026.0906.02)
 
-**Mes sources** appears first. Search by space or page title, open the original
-in Confluence, or select **Modifier la selection**. **Ajouter une source** opens
+**My sources** appears first. Search by space or page title, open the original
+in Confluence, or select **Edit selection**. **Add a source** opens
 the link form when needed.
 
-The editor preserves selected roots. **Charger les pages de cet espace** loads
+The editor preserves selected roots. **Load the pages in this space** loads
 a searchable remote tree and identifies pages implicitly covered by a selected
 ancestor. Scope is shared by all roots in the space. The catalogue is bounded
 to 10,000 pages; partial reads are never presented as complete. Failed loading
@@ -95,15 +95,15 @@ preserves the selection draft.
 
 The review distinguishes changed roots from effectively added/removed documents,
 including descendants and overlapping subtrees. Unavailable measurements are
-explicitly labelled. **Enregistrer et mettre a jour** collects all sources and
-indexes only after success. **Enregistrer pour plus tard** only saves selection.
+explicitly labelled. **Save and update** collects all sources and
+indexes only after success. **Save for later** only saves selection.
 
 Cards show pending, updating, available, action required, or unverified status.
 Readiness is conservative for the shared source generation: both published
 selection and indexed generation identity must match. Collection success alone
 never implies that search is current.
 
-**Retirer de Cortex** never deletes remote originals. The last removal in the
+**Remove from Cortex** never deletes remote originals. The last removal in the
 session can be undone only if no configuration byte has changed; applying again
 may be required after restoration. Persistent error feedback offers retry,
 Confluence reconnection and detailed results. Reconnection validates expiry and
@@ -154,12 +154,12 @@ remaining manual acceptance scenarios.
    only then choose **More info** and **Run anyway**.
 3. Open **Settings**. Companion normally detects the `cortex.exe` from the same
    Cortex installation, including the parent folder used by the combined installer.
-   Choose an existing knowledge-base folder, then select **Save folder**.
+   Choose an existing knowledge-base folder, then select **Save the folder**.
 4. Open **My sources** and paste the full HTTPS link of a page or space.
-   Select **View documents to add**. Companion infers the instance and
+   Select **View the documents to add**. Companion infers the instance and
    space. Legacy short links and `viewpage.action` require a space key.
 5. If connection details are missing or refused, enter the token and expiry date
-   in the same screen, then select **Save token and continue**. The pasted link
+   in the same screen, then select **Save the token and continue**. The pasted link
    stays in place. The token goes directly to Windows Credential Manager.
 6. Choose this page, this page and its children, or the whole space. Review the
    measured page count and approximate storage, then confirm the count. A space
@@ -184,7 +184,7 @@ atomically on first load, after the embedded converter passes the same probe.
 
 ## Stopping a run
 
-While a run is alive, **Interrompre** appears next to the two collection actions.
+While a run is alive, **Stop** appears next to the two collection actions.
 It asks for confirmation, states the exact consequence, then stops the detached
 worker and the Cortex process it owns. A stopped run is recorded as stopped, not
 as a failure: the previously published generation stays intact and the local index
@@ -200,7 +200,7 @@ display is lost.
 
 | Shortcut | Action |
 |---|---|
-| `F5` | Reload the current screen |
+| `F5` | Reload the current screen (not available on **Search**; there, `Return` in the query box runs the search instead) |
 | `Ctrl+S` | Save the document folder when its field has focus, or save and connect Cortex when the CLI path field has focus |
 | `Tab` / `Shift+Tab` | Move between controls; the focused control is outlined |
 | `Esc` | Cancel the open confirmation dialog |

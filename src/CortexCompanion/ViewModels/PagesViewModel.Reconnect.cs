@@ -32,6 +32,9 @@ public sealed partial class PagesViewModel
         OnPropertyChanged(nameof(SourceFormHelp));
     }
 
+    /// <summary>Shows a localized error when the credential workflow failed unexpectedly.</summary>
+    public void ReportSourceCredentialFailure() => SetSourceError(UiStrings.FlowUnexpectedFailure);
+
     /// <summary>Validates the expiry before replacing the Windows credential.</summary>
     public bool PrepareSourceCredential()
     {

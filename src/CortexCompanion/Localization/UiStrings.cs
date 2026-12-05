@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Resources;
 using System.Text;
+using CortexCompanion.Constants;
 
 namespace CortexCompanion.Localization;
 
@@ -201,6 +202,8 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsDaemonEndpointUnavailable"));
     private static readonly CompositeFormat SettingsDaemonDetailsFormat =
         CompositeFormat.Parse(GetString("SettingsDaemonDetails"));
+    private static readonly CompositeFormat SettingsDaemonDetailsWithPidFormat =
+        CompositeFormat.Parse(GetString("SettingsDaemonDetailsWithPid"));
     private static readonly CompositeFormat SettingsDaemonStopConfirmActiveFormat =
         CompositeFormat.Parse(GetString("SettingsDaemonStopConfirmActive"));
     private static readonly CompositeFormat SettingsDaemonStopUnavailableOutcomeFormat =
@@ -1196,16 +1199,16 @@ public static partial class UiStrings
     public static string SettingsDaemonStateReadFailed => GetString(nameof(SettingsDaemonStateReadFailed));
 
     /// <summary>Formats the summary when the shared daemon is running.</summary>
-    public static string FormatSettingsDaemonRunning(int pid, int sessions, int inFlight) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningFormat, pid, sessions, inFlight);
+    public static string FormatSettingsDaemonRunning(int sessions, int inFlight) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningFormat, sessions, inFlight);
 
     /// <summary>Formats the summary when the shared daemon is running an indexing sync.</summary>
-    public static string FormatSettingsDaemonRunningSync(int pid, int sessions) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningSyncFormat, pid, sessions);
+    public static string FormatSettingsDaemonRunningSync(int sessions) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningSyncFormat, sessions);
 
     /// <summary>Formats the summary when the shared daemon is draining before exit.</summary>
-    public static string FormatSettingsDaemonRunningDraining(int pid, int sessions) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningDrainingFormat, pid, sessions);
+    public static string FormatSettingsDaemonRunningDraining(int sessions) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsDaemonRunningDrainingFormat, sessions);
 
     /// <summary>Gets the summary when the shared daemon is stopped.</summary>
     public static string SettingsDaemonStopped => GetString(nameof(SettingsDaemonStopped));
@@ -1215,8 +1218,10 @@ public static partial class UiStrings
         string.Format(CultureInfo.CurrentCulture, SettingsDaemonEndpointUnavailableFormat, reason);
 
     /// <summary>Formats the daemon endpoint detail line.</summary>
-    public static string FormatSettingsDaemonDetails(string endpoint) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsDaemonDetailsFormat, endpoint);
+    public static string FormatSettingsDaemonDetails(string endpoint, int? pid = null) =>
+        pid is int processId
+            ? string.Format(CultureInfo.CurrentCulture, SettingsDaemonDetailsWithPidFormat, endpoint, processId)
+            : string.Format(CultureInfo.CurrentCulture, SettingsDaemonDetailsFormat, endpoint);
 
     /// <summary>Gets the in-flight status shown while probing the daemon.</summary>
     public static string SettingsDaemonChecking => GetString(nameof(SettingsDaemonChecking));
@@ -1252,6 +1257,27 @@ public static partial class UiStrings
     /// <summary>Formats the outcome message when the daemon endpoint refused stop.</summary>
     public static string FormatSettingsDaemonStopUnavailableOutcome(string reason) =>
         string.Format(CultureInfo.CurrentCulture, SettingsDaemonStopUnavailableOutcomeFormat, reason);
+
+    /// <summary>Maps a daemon stop refusal token to a localized phrase, with a generic fallback.</summary>
+    public static string DaemonStopReasonText(string? reason) => reason switch
+    {
+        AppConstants.DaemonReasonEndpointForeign => SettingsDaemonStopReasonEndpointForeign,
+        AppConstants.DaemonReasonMalformedReply => SettingsDaemonStopReasonMalformedReply,
+        AppConstants.DaemonReasonConnectionError => SettingsDaemonStopReasonConnectionError,
+        _ => SettingsDaemonStopReasonUnknown,
+    };
+
+    /// <summary>Gets the stop refusal phrase for an endpoint owned by another process.</summary>
+    public static string SettingsDaemonStopReasonEndpointForeign => GetString(nameof(SettingsDaemonStopReasonEndpointForeign));
+
+    /// <summary>Gets the stop refusal phrase for a malformed endpoint reply.</summary>
+    public static string SettingsDaemonStopReasonMalformedReply => GetString(nameof(SettingsDaemonStopReasonMalformedReply));
+
+    /// <summary>Gets the stop refusal phrase for an unreachable endpoint.</summary>
+    public static string SettingsDaemonStopReasonConnectionError => GetString(nameof(SettingsDaemonStopReasonConnectionError));
+
+    /// <summary>Gets the stop refusal phrase for an unrecognized reason.</summary>
+    public static string SettingsDaemonStopReasonUnknown => GetString(nameof(SettingsDaemonStopReasonUnknown));
 
     /// <summary>Gets the fallback message when stopping the daemon throws a contract error.</summary>
     public static string SettingsDaemonStopFailed => GetString(nameof(SettingsDaemonStopFailed));

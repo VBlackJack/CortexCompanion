@@ -165,7 +165,8 @@ public sealed class PageMutationConfirmationService : IPageMutationConfirmationS
         ConfirmationDialog dialog = ConfirmationDialog.CreateTyped(
             UiStrings.ConfirmModeTitle,
             message,
-            UiStrings.ConfirmModeInputLabel);
+            UiStrings.ConfirmModeInputLabel,
+            spaceKey);
         dialog.Owner = Application.Current.MainWindow;
         return ConfirmationDialog.IsConfirmed(dialog.ShowDialog()) ? dialog.ConfirmationText : null;
     }

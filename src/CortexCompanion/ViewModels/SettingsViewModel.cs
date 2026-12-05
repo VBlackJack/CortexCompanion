@@ -158,12 +158,23 @@ public sealed partial class SettingsViewModel : ViewModelBase
         set
         {
             UiThemeOption resolved = value ?? _uiThemeOptions[0];
-            if (SetProperty(ref _selectedUiTheme, resolved) && _preferencesInitialized)
+            if (SetProperty(ref _selectedUiTheme, resolved))
             {
-                ThemeService.ApplyTheme(System.Windows.Application.Current, resolved.Theme);
+                OnPropertyChanged(nameof(HasUnsavedThemeChange));
+                if (_preferencesInitialized)
+                {
+                    // Preview only: persisting stays an explicit Save preferences action.
+                    ThemeService.ApplyTheme(System.Windows.Application.Current, resolved.Theme);
+                }
             }
         }
     }
+
+    /// <summary>Gets whether the previewed theme differs from the saved one and would be lost on restart.</summary>
+    public bool HasUnsavedThemeChange => !string.Equals(
+        _selectedUiTheme.Theme,
+        _activeSettings.EffectiveUiTheme,
+        StringComparison.Ordinal);
 
     /// <summary>Gets the confirmation or error feedback for appearance and language changes.</summary>
     public string PreferencesStatusText
@@ -354,6 +365,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(settingsResult);
         _activeSettings = settingsResult.Settings;
+        OnPropertyChanged(nameof(HasUnsavedThemeChange));
         CliPath = settingsResult.Settings.CliPath ?? string.Empty;
         CliTimeoutSeconds = settingsResult.Settings.EffectiveCliTimeoutSeconds;
         SelectedUiLanguage = UiLanguageOption.Resolve(
@@ -399,6 +411,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             {
                 await _settingsStore.SaveAsync(discoveredSettings, cancellationToken);
                 _activeSettings = discoveredSettings;
+                OnPropertyChanged(nameof(HasUnsavedThemeChange));
                 StatusMessage = UiStrings.SettingsCliDetected;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -461,6 +474,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             AppSettings updatedSettings = CreateCandidateSettings(runtime.CliPath);
             await _settingsStore.SaveAsync(updatedSettings);
             _activeSettings = updatedSettings;
+            OnPropertyChanged(nameof(HasUnsavedThemeChange));
             CliPath = runtime.CliPath;
             StatusMessage = UiStrings.SettingsCliSaved;
             await RefreshConfigCoreAsync(CancellationToken.None);
@@ -488,7 +502,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             CliValidationMessage = CliHandshakePresenter.Format(runtime.Handshake);
             if (!IsCliReady)
             {
-                StatusMessage = UiStrings.SettingsCliHandshakeFailed;
+                StatusMessage = CliHandshakePresenter.FormatSettingsFailure(runtime.Handshake);
                 ClearConfigProjection();
             }
 
@@ -514,7 +528,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             CliValidationMessage = CliHandshakePresenter.Format(current.Handshake);
             StatusMessage = IsCliReady
                 ? UiStrings.SettingsCliReplacementFailedPreviousRetained
-                : UiStrings.SettingsCliHandshakeFailed;
+                : CliHandshakePresenter.FormatSettingsFailure(current.Handshake);
             if (!IsCliReady)
             {
                 ClearConfigProjection();
@@ -544,6 +558,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 StringComparison.OrdinalIgnoreCase);
             await _settingsStore.SaveAsync(updated);
             _activeSettings = updated;
+            OnPropertyChanged(nameof(HasUnsavedThemeChange));
             ThemeService.ApplyTheme(System.Windows.Application.Current, _activeSettings.EffectiveUiTheme);
             string confirmation = languageChanged
                 ? UiStrings.SettingsPreferencesSavedRestart

@@ -4,6 +4,7 @@
 using System.Security;
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
@@ -116,6 +117,76 @@ public sealed class SettingsViewModelServerModeTests
     }
 
     [TestMethod]
+    public async Task StopDaemonWaitsAtLeastAsLongAsCortexDoesEvenWithTheDefaultTimeout()
+    {
+        using TemporaryDirectory temporary = new();
+        Harness harness = await CreateHarnessAsync(
+            temporary,
+            knowledgeBasePath: temporary.Path,
+            serverConfig: new ServerConfigSnapshot(true, HashA, true, new ServerConfigValues(ServerModeNames.Shared, 300), null),
+            daemonStatus: RunningStatus(sessions: 0, inFlight: 0, syncRunning: false),
+            acceptConfirmations: true);
+
+        await ExecuteAsync(harness.Settings.StopDaemonCommand);
+
+        Assert.IsNotNull(harness.DaemonControlClient.LastStopTimeout);
+        Assert.IsTrue(
+            harness.DaemonControlClient.LastStopTimeout >= AppConstants.MinimumDaemonStopTimeout,
+            "The stop must outlast the Cortex drain wait.");
+        Assert.IsTrue(AppConstants.MinimumDaemonStopTimeout > TimeSpan.FromSeconds(AppConstants.DaemonStopWaitSeconds));
+    }
+
+    [TestMethod]
+    public async Task RunningDaemonShowsThePidInTheDetailsOnly()
+    {
+        using TemporaryDirectory temporary = new();
+        Harness harness = await CreateHarnessAsync(
+            temporary,
+            knowledgeBasePath: temporary.Path,
+            serverConfig: new ServerConfigSnapshot(true, HashA, true, new ServerConfigValues(ServerModeNames.Shared, 300), null),
+            daemonStatus: RunningStatus(sessions: 0, inFlight: 0, syncRunning: false),
+            acceptConfirmations: true);
+
+        Assert.Contains("4242", harness.Settings.DaemonDetailsText, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242", harness.Settings.DaemonStateText, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("endpoint_foreign")]
+    [DataRow("connection_error")]
+    [DataRow("malformed_reply")]
+    [DataRow("a_reason_cortex_may_add_later")]
+    public async Task StopDaemonRefusalNeverShowsTheRawReasonToken(string reason)
+    {
+        using TemporaryDirectory temporary = new();
+        Harness harness = await CreateHarnessAsync(
+            temporary,
+            knowledgeBasePath: temporary.Path,
+            serverConfig: new ServerConfigSnapshot(true, HashA, true, new ServerConfigValues(ServerModeNames.Shared, 300), null),
+            daemonStatus: RunningStatus(sessions: 0, inFlight: 0, syncRunning: false),
+            acceptConfirmations: true);
+        harness.DaemonControlClient.StopResult = new DaemonStopResult(
+            DaemonStopOutcomeKind.Unavailable, "unavailable", reason, true, @"\\.\pipe\cortex-daemon-test");
+
+        await ExecuteAsync(harness.Settings.StopDaemonCommand);
+
+        Assert.AreEqual(
+            UiStrings.FormatSettingsDaemonStopUnavailableOutcome(UiStrings.DaemonStopReasonText(reason)),
+            harness.Settings.StatusMessage);
+        Assert.IsFalse(harness.Settings.StatusMessage.Contains(reason, StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void UnknownStopReasonFallsBackToTheGenericSentence()
+    {
+        Assert.AreEqual(UiStrings.SettingsDaemonStopReasonUnknown, UiStrings.DaemonStopReasonText("anything_else"));
+        Assert.AreEqual(UiStrings.SettingsDaemonStopReasonUnknown, UiStrings.DaemonStopReasonText(null));
+        Assert.AreEqual(
+            UiStrings.SettingsDaemonStopReasonEndpointForeign,
+            UiStrings.DaemonStopReasonText(AppConstants.DaemonReasonEndpointForeign));
+    }
+
+    [TestMethod]
     public async Task HomeDaemonAttentionAppearsOnlyWhenDaemonEndpointIsUnavailable()
     {
         using TemporaryDirectory temporary = new();
@@ -128,7 +199,16 @@ public sealed class SettingsViewModelServerModeTests
 
         Assert.IsTrue(unavailableHarness.Settings.HasDaemonAttention);
         Assert.IsTrue(main.HasDaemonAttention);
-        Assert.Contains("endpoint_foreign", main.DaemonAttentionNotice, StringComparison.Ordinal);
+        Assert.DoesNotContain("endpoint_foreign", main.DaemonAttentionNotice, StringComparison.Ordinal);
+        Assert.Contains(
+            UiStrings.DaemonStopReasonText("endpoint_foreign"),
+            main.DaemonAttentionNotice,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("endpoint_foreign", unavailableHarness.Settings.DaemonStateText, StringComparison.Ordinal);
+        Assert.Contains(
+            UiStrings.DaemonStopReasonText("endpoint_foreign"),
+            unavailableHarness.Settings.DaemonStateText,
+            StringComparison.Ordinal);
 
         unavailableHarness.DaemonControlClient.NextStatus = StoppedStatus();
         await ExecuteAsync(unavailableHarness.Settings.RefreshDaemonStatusCommand);
@@ -325,6 +405,8 @@ public sealed class SettingsViewModelServerModeTests
     {
         public DaemonStatusReport NextStatus { get; set; } = initial;
         public int StopCount { get; private set; }
+        public TimeSpan? LastStopTimeout { get; private set; }
+        public DaemonStopResult? StopResult { get; set; }
 
         public Task<DaemonStatusReport> GetDaemonStatusAsync(string cliPath, TimeSpan timeout, CancellationToken cancellationToken = default) =>
             Task.FromResult(NextStatus);
@@ -332,6 +414,12 @@ public sealed class SettingsViewModelServerModeTests
         public Task<DaemonStopResult> StopDaemonAsync(string cliPath, bool wait, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
             StopCount++;
+            LastStopTimeout = timeout;
+            if (StopResult is not null)
+            {
+                return Task.FromResult(StopResult);
+            }
+
             NextStatus = StoppedStatus();
             return Task.FromResult(new DaemonStopResult(
                 DaemonStopOutcomeKind.Stopped, "stopped", null, wait, @"\\.\pipe\cortex-daemon-test"));

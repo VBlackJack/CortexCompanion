@@ -15,6 +15,12 @@ public sealed record ConfiguredPageViewModel(
     /// <summary>Gets the primary title or the explicit unknown-title state.</summary>
     public string DisplayTitle => Title ?? UiStrings.PageTitleUnknown;
 
+    /// <summary>Gets the accessible name of the open-in-Confluence action of this page.</summary>
+    public string OpenAccessibleName => UiStrings.FormatPageOpenAccessibleName(DisplayTitle, PageId);
+
+    /// <summary>Gets the accessible name of the remove action of this page.</summary>
+    public string RemoveAccessibleName => UiStrings.FormatPageRemoveAccessibleName(DisplayTitle, PageId);
+
     /// <summary>Gets the page-identifier label and value as one unbreakable run.</summary>
     public string PageIdSummary => UiStrings.FormatLabelledValue(UiStrings.PageIdLabel, PageId);
 

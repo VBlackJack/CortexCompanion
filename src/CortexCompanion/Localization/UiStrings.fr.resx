@@ -97,6 +97,7 @@
   <data name="SubtreeModeDescription" xml:space="preserve"><value>Chaque page listée est une racine : elle est collectée avec toutes ses pages descendantes.</value></data>
   <data name="PagesSwitchMode" xml:space="preserve"><value>Changer de mode</value></data>
   <data name="PagesRemove" xml:space="preserve"><value>Retirer de Cortex</value></data>
+  <data name="PageRemoveAccessibleName" xml:space="preserve"><value>Retirer de Cortex : {0} ({1})</value></data>
   <data name="PagesReadOnly" xml:space="preserve"><value>Lecture seule : les mutations sont désactivées.</value></data>
   <data name="PagesMutationCommitted" xml:space="preserve"><value>Configuration mise à jour.</value></data>
   <data name="PagesMutationCancelled" xml:space="preserve"><value>Opération annulée ; aucune écriture.</value></data>
@@ -123,7 +124,7 @@
   <data name="PagesCliRemote" xml:space="preserve"><value>Le service Confluence distant est indisponible.</value></data>
   <data name="PagesCliInvalidInput" xml:space="preserve"><value>La configuration Confluence ou la référence de page est invalide.</value></data>
   <data name="PagesCliNotFound" xml:space="preserve"><value>La page n'existe pas.</value></data>
-  <data name="PagesCliOutsideAllowlist" xml:space="preserve"><value>La page appartient à un espace hors allowlist.</value></data>
+  <data name="PagesCliOutsideAllowlist" xml:space="preserve"><value>La page appartient à un espace hors de la liste autorisée.</value></data>
   <data name="PagesAddSpaceTitle" xml:space="preserve"><value>Autoriser un nouvel espace</value></data>
   <data name="PagesAddSpaceDescription" xml:space="preserve"><value>Un espace doit être autorisé avant que ses pages puissent être collectées. Collez l'URL d'une page de cet espace : sa clé en est déduite.</value></data>
   <data name="PagesAddSpaceReferenceLabel" xml:space="preserve"><value>URL d'une page de l'espace</value></data>
@@ -165,28 +166,28 @@
     <value>Programmation</value>
   </data>
   <data name="HandshakePending" xml:space="preserve">
-    <value>CLI : vérification en cours - lecture seule</value>
+    <value>Cortex : vérification en cours - lecture seule</value>
   </data>
   <data name="HandshakeNotConfigured" xml:space="preserve">
-    <value>CLI : non configuré - lecture seule</value>
+    <value>Cortex : non configuré - lecture seule</value>
   </data>
   <data name="HandshakeLaunchFailed" xml:space="preserve">
-    <value>CLI : lancement impossible - lecture seule</value>
+    <value>Cortex : lancement impossible - lecture seule</value>
   </data>
   <data name="HandshakeTimedOut" xml:space="preserve">
-    <value>CLI : délai dépassé - lecture seule</value>
+    <value>Cortex : délai dépassé - lecture seule</value>
   </data>
   <data name="HandshakeNonZeroExit" xml:space="preserve">
-    <value>CLI : commande en échec - lecture seule</value>
+    <value>Cortex : commande en échec - lecture seule</value>
   </data>
   <data name="HandshakeUnparseable" xml:space="preserve">
-    <value>CLI : version non reconnue - lecture seule</value>
+    <value>Cortex : version non reconnue - lecture seule</value>
   </data>
   <data name="HandshakeIncompatible" xml:space="preserve">
-    <value>CLI : version trop ancienne (détectée {0}, minimum {1}) - lecture seule</value>
+    <value>Cortex : version trop ancienne (détectée {0}, minimum {1}) - lecture seule</value>
   </data>
   <data name="HandshakeCompatible" xml:space="preserve">
-    <value>CLI : version {0} compatible</value>
+    <value>Cortex : version {0} compatible</value>
   </data>
   <data name="SyncRefresh" xml:space="preserve"><value>Recharger</value></data>
   <data name="SyncReadOnly" xml:space="preserve"><value>Connectez une version compatible de Cortex dans Réglages pour synchroniser la base locale. Les états déjà enregistrés restent lisibles.</value></data>
@@ -198,7 +199,7 @@
   <data name="SyncLoading" xml:space="preserve"><value>Lecture du dernier état local...</value></data>
   <data name="SyncStateReady" xml:space="preserve"><value>Dernier état local rechargé.</value></data>
   <data name="SyncStateCancelled" xml:space="preserve"><value>Observation interrompue par la fermeture de l'application.</value></data>
-  <data name="SyncStarting" xml:space="preserve"><value>Démarrage du worker de synchronisation...</value></data>
+  <data name="SyncStarting" xml:space="preserve"><value>Démarrage du processus de synchronisation...</value></data>
   <data name="SyncContinuesAfterClose" xml:space="preserve"><value>La synchronisation continue en dehors de l'application.</value></data>
   <data name="SyncHealthPathTitle" xml:space="preserve"><value>Canal d'état local</value></data>
   <data name="IngestionStorageTitle" xml:space="preserve"><value>Stockage des générations Confluence</value></data>
@@ -219,7 +220,7 @@
   <data name="SyncTombstonesLabel" xml:space="preserve"><value>Documents supprimés</value></data>
   <data name="SyncNeverRun" xml:space="preserve"><value>Jamais synchronisé</value></data>
   <data name="SyncHealthUnreadable" xml:space="preserve"><value>État local illisible</value></data>
-  <data name="SyncHealthLockedInformation" xml:space="preserve"><value>Information : un autre sync était en cours lors de la dernière tentative.</value></data>
+  <data name="SyncHealthLockedInformation" xml:space="preserve"><value>Information : une autre synchronisation était en cours lors de la dernière tentative.</value></data>
   <data name="SyncHealthOk" xml:space="preserve"><value>OK</value></data>
   <data name="SyncHealthDegraded" xml:space="preserve"><value>Dégradé</value></data>
   <data name="SyncHealthError" xml:space="preserve"><value>Erreur</value></data>
@@ -236,7 +237,7 @@
   <data name="ConfluenceSyncRunTitle" xml:space="preserve"><value>Dernière collecte Confluence</value></data>
   <data name="SyncDiagnosticsLabel" xml:space="preserve"><value>Diagnostics Cortex en direct (stderr)</value></data>
   <data name="SyncFinalOutputLabel" xml:space="preserve"><value>Sortie finale Cortex (stdout)</value></data>
-  <data name="SyncNoRunResult" xml:space="preserve"><value>Aucun run Companion enregistré.</value></data>
+  <data name="SyncNoRunResult" xml:space="preserve"><value>Aucune exécution Companion enregistrée.</value></data>
   <data name="SyncRunning" xml:space="preserve"><value>Synchronisation en cours.</value></data>
   <data name="ProgressEnumeration" xml:space="preserve"><value>Énumération</value></data>
   <data name="ProgressStaging" xml:space="preserve"><value>Téléchargement et préparation</value></data>
@@ -245,10 +246,10 @@
   <data name="ProgressIndexation" xml:space="preserve"><value>Indexation</value></data>
   <data name="ProgressCounter" xml:space="preserve"><value>{0} - {1:N0}/{2:N0}</value></data>
   <data name="SyncRunUnknown" xml:space="preserve"><value>Résultat inconnu ; l'état est relu depuis source-health.json.</value></data>
-  <data name="SyncLaunchFailed" xml:space="preserve"><value>Le worker de synchronisation n'a pas pu être lancé.</value></data>
+  <data name="SyncLaunchFailed" xml:space="preserve"><value>Le processus de synchronisation n'a pas pu être lancé.</value></data>
   <data name="SyncOutputPersistenceFailed" xml:space="preserve"><value>Le processus est terminé, mais ses journaux n'ont pas pu être enregistrés complètement. Vérifiez l'espace disque et les droits du dossier des journaux, puis consultez l'état de la synchronisation avant de relancer.</value></data>
   <data name="SyncSucceeded" xml:space="preserve"><value>Synchronisation terminée avec succès (code 0).</value></data>
-  <data name="SyncLocked" xml:space="preserve"><value>Un sync est déjà en cours ailleurs (code 2). Aucun nouvel essai automatique.</value></data>
+  <data name="SyncLocked" xml:space="preserve"><value>Une synchronisation est déjà en cours ailleurs. Aucun nouvel essai automatique.</value></data>
   <data name="SyncNotDue" xml:space="preserve"><value>Rien à faire : la collecte a déjà réussi récemment et Cortex ne la relance pas avant l'échéance planifiée (code 3). Choisissez Collecter Confluence pour forcer une collecte immédiate.</value></data>
   <data name="ConfluenceSyncForceHint" xml:space="preserve"><value>Cette action manuelle collecte toujours immédiatement. La cadence reste réservée aux exécutions automatiques.</value></data>
   <data name="SyncAuthFailed" xml:space="preserve"><value>Credential absent, expiré ou refusé (code 4).</value></data>
@@ -348,6 +349,7 @@
   <data name="SettingsCliReplacementFailedPreviousRetained" xml:space="preserve"><value>Le nouveau Cortex n'a pas pu être préparé. Le Cortex précédemment connecté reste actif ; son chemin n'a pas été remplacé.</value></data>
   <data name="SettingsCheckingCli" xml:space="preserve"><value>Vérification de la version de Cortex et chargement des fonctions...</value></data>
   <data name="SettingsCliHandshakeFailed" xml:space="preserve"><value>Cortex n'est pas compatible ou n'a pas répondu. Les actions restent désactivées. Vérifiez le chemin ou augmentez le délai sur un ordinateur lent, puis réessayez.</value></data>
+  <data name="SettingsCliHandshakeIncompatible" xml:space="preserve"><value>Cortex est trop ancien. Mettez Cortex à jour vers la version {0} ou plus récente ; les actions restent désactivées d'ici là.</value></data>
   <data name="SettingsRefreshing" xml:space="preserve"><value>Rechargement de la configuration Cortex...</value></data>
   <data name="SettingsRefreshed" xml:space="preserve"><value>La configuration Cortex a été rechargée.</value></data>
   <data name="SettingsConfigUnavailable" xml:space="preserve"><value>Configuration indisponible tant que Cortex n'est pas connecté.</value></data>
@@ -406,7 +408,7 @@
   <data name="SearchComplete" xml:space="preserve"><value>Résultats disponibles. Sélectionnez un document pour ouvrir sa source.</value></data>
   <data name="SearchEmpty" xml:space="preserve"><value>Aucun résultat pour cette recherche et ces filtres.</value></data>
   <data name="SearchDegraded" xml:space="preserve"><value>Résultats disponibles avec un classement dégradé. Consultez les diagnostics de Cortex.</value></data>
-  <data name="SearchFailed" xml:space="preserve"><value>Recherche indisponible. Vérifiez la compatibilité de Cortex et les diagnostics.</value></data>
+  <data name="SearchFailed" xml:space="preserve"><value>Recherche indisponible. Ouvrez Réglages pour vérifier que Cortex est connecté, ou Synchronisation pour mettre à jour les documents, puis réessayez.</value></data>
   <data name="SearchTimeout" xml:space="preserve"><value>Le délai de recherche est dépassé. Vous pouvez augmenter le délai CLI dans Réglages.</value></data>
   <data name="SearchCancelled" xml:space="preserve"><value>Recherche interrompue.</value></data>
   <data name="SearchOpenFailed" xml:space="preserve"><value>Impossible d'ouvrir cette source.</value></data>
@@ -480,6 +482,7 @@
   <data name="HistoryLoading" xml:space="preserve"><value>Chargement de l'historique...</value></data>
   <data name="HistoryEmpty" xml:space="preserve"><value>Aucune opération conservée par Companion. Lancez une synchronisation depuis Base locale.</value></data>
   <data name="HistoryOpen" xml:space="preserve"><value>Consulter l'état actuel</value></data>
+  <data name="HistoryOpenAccessibleName" xml:space="preserve"><value>Consulter l'état actuel : {0}, {1}</value></data>
   <data name="HistoryDetails" xml:space="preserve"><value>Détails des erreurs</value></data>
   <data name="HistoryRefresh" xml:space="preserve"><value>Actualiser l'historique</value></data>
   <data name="UpdateTitle" xml:space="preserve"><value>Versions et mises à jour</value></data>
@@ -540,8 +543,12 @@
   <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Disponibilité dans la recherche non confirmée. Consultez le résultat de l'indexation ci-dessous.</value></data>
   <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexés. Vous pouvez maintenant rechercher un document.</value></data>
   <data name="ManageEdit" xml:space="preserve"><value>Modifier la sélection</value></data>
+  <data name="SpaceEditAccessibleName" xml:space="preserve"><value>Modifier la sélection : {0}</value></data>
   <data name="ManageRemove" xml:space="preserve"><value>Retirer de Cortex</value></data>
+  <data name="SpaceRemoveAccessibleName" xml:space="preserve"><value>Retirer de Cortex : {0}</value></data>
   <data name="ManageOpen" xml:space="preserve"><value>Ouvrir dans Confluence</value></data>
+  <data name="PageOpenAccessibleName" xml:space="preserve"><value>Ouvrir dans Confluence : {0} ({1})</value></data>
+  <data name="SpaceOpenAccessibleName" xml:space="preserve"><value>Ouvrir dans Confluence : {0}</value></data>
   <data name="ManageHelp" xml:space="preserve"><value>Modifiez les documents suivis par Cortex. Les pages originales restent dans Confluence.</value></data>
   <data name="ManageScopeHelp" xml:space="preserve"><value>La portée choisie s'applique à toutes les pages cochées de cet espace. Décochez une page pour ne plus la suivre directement.</value></data>
   <data name="ManagePages" xml:space="preserve"><value>Les pages cochées uniquement</value></data>
@@ -582,6 +589,7 @@
   <data name="SourcesTreeTimedOut" xml:space="preserve"><value>La lecture de l'arbre de l'espace a expiré après {0} minutes. Vérifiez la connexion Confluence puis réessayez.</value></data>
   <data name="SourcesTreeError" xml:space="preserve"><value>Impossible de lire les pages. Vérifiez la connexion ou reconnectez Confluence, puis réessayez. Vos choix sont conservés.</value></data>
   <data name="SourcesTreeSearch" xml:space="preserve"><value>Rechercher une page dans cet espace</value></data>
+  <data name="SourcesTreeAccessibleName" xml:space="preserve"><value>Pages de l'espace</value></data>
   <data name="SourcesAddedPages" xml:space="preserve"><value>Documents ajoutés au périmètre</value></data>
   <data name="SourcesRemovedPages" xml:space="preserve"><value>Documents retirés du périmètre</value></data>
   <data name="SourcesImpactUnknown" xml:space="preserve"><value>Les sous-pages n'ont pas pu être mesurées. La liste ci-dessous montre uniquement les pages connues ; le nombre total de documents concernés reste inconnu.</value></data>
@@ -710,12 +718,13 @@
   <data name="SettingsDaemonStop" xml:space="preserve"><value>Arrêter le service partagé</value></data>
   <data name="SettingsDaemonStateUnavailable" xml:space="preserve"><value>L'état du service partagé apparaît une fois Cortex connecté.</value></data>
   <data name="SettingsDaemonStateReadFailed" xml:space="preserve"><value>L'état du service n'a pas pu être vérifié. Actualisez pour réessayer ; les détails figurent dans le journal de l'application.</value></data>
-  <data name="SettingsDaemonRunning" xml:space="preserve"><value>Service actif (PID {0}, {1} session(s), {2} appel(s) en cours).</value></data>
-  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Service actif (PID {0}, synchronisation d'indexation en cours, {1} session(s)).</value></data>
-  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Service en cours d'arrêt (PID {0}, {1} session(s)).</value></data>
+  <data name="SettingsDaemonRunning" xml:space="preserve"><value>Service actif ({0} session(s), {1} appel(s) en cours).</value></data>
+  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Service actif (synchronisation d'indexation en cours, {0} session(s)).</value></data>
+  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Service en cours d'arrêt ({0} session(s)).</value></data>
   <data name="SettingsDaemonStopped" xml:space="preserve"><value>Service arrêté.</value></data>
   <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>Service indisponible ({0}).</value></data>
   <data name="SettingsDaemonDetails" xml:space="preserve"><value>Point de terminaison : {0}</value></data>
+  <data name="SettingsDaemonDetailsWithPid" xml:space="preserve"><value>Point de terminaison : {0} ; PID : {1}</value></data>
   <data name="SettingsDaemonChecking" xml:space="preserve"><value>Vérification de l'état du service partagé...</value></data>
   <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Arrêter le service partagé Cortex</value></data>
   <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Arrêter le service partagé Cortex en cours d'exécution ? Les clients pourront le relancer au besoin.</value></data>
@@ -727,6 +736,10 @@
   <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>Aucun service partagé n'était en cours d'exécution.</value></data>
   <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>Le service partagé se termine toujours après le délai d'attente.</value></data>
   <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>Le point de terminaison du service a refusé la demande d'arrêt ({0}).</value></data>
+  <data name="SettingsDaemonStopReasonEndpointForeign" xml:space="preserve"><value>un autre programme utilise l'adresse du service</value></data>
+  <data name="SettingsDaemonStopReasonMalformedReply" xml:space="preserve"><value>le service a envoyé une réponse illisible</value></data>
+  <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>le service est injoignable</value></data>
+  <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>motif non reconnu, consultez le journal de l'application</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Service en arrière-plan</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Détails techniques</value></data>
@@ -765,7 +778,7 @@
   <data name="ProfileFileDialogFilter" xml:space="preserve"><value>Fichiers profil d'équipe (*.toml)|*.toml|Tous les fichiers (*.*)|*.*</value></data>
   <data name="ProfileDefaultExportFileName" xml:space="preserve"><value>cortex-profile.toml</value></data>
   <data name="SettingsProfilesValidating" xml:space="preserve"><value>Validation et prévisualisation du profil d'équipe...</value></data>
-  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>Le profil sélectionné est invalide ({0}).</value></data>
+  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>Le profil sélectionné n'est pas valide. Vérifiez-le par rapport au format de profil d'équipe Cortex ; les détails figurent dans le journal de l'application.</value></data>
   <data name="SettingsProfilesPreviewFailed" xml:space="preserve"><value>Le profil n'a pas pu être prévisualisé ({0}). Vérifiez qu'un dossier documentaire est déjà enregistré.</value></data>
   <data name="SettingsProfilesApplyConfirmTitle" xml:space="preserve"><value>Appliquer le profil d'équipe</value></data>
   <data name="SettingsProfilesApplyConfirm" xml:space="preserve"><value>Profil "{0}" : config utilisateur modifiée = {1}, Confluence modifiée = {2} (+{3} ajouté(s), {4} mis à jour, {5} conservé(s)). Appliquer ces réglages maintenant ?</value></data>
@@ -832,6 +845,7 @@
   <data name="SettingsThemeDark" xml:space="preserve"><value>Sombre</value></data>
   <data name="SettingsPreferencesSave" xml:space="preserve"><value>Enregistrer apparence et langue</value></data>
   <data name="SettingsPreferencesSaved" xml:space="preserve"><value>Apparence et langue enregistrées.</value></data>
+  <data name="SettingsThemeUnsavedNotice" xml:space="preserve"><value>Aperçu du thème seulement : choisissez Enregistrer apparence et langue pour le conserver après un redémarrage.</value></data>
   <data name="SettingsPreferencesSavedRestart" xml:space="preserve"><value>Thème appliqué. La nouvelle langue s'appliquera au prochain démarrage de Cortex Companion.</value></data>
   <data name="GuideAiTools" xml:space="preserve"><value>5. Connecter vos outils d'IA (facultatif)</value></data>
   <data name="GuideAiToolsHelp" xml:space="preserve"><value>Reliez Claude, Codex, Gemini, VS Code ou vos autres outils d'IA depuis les Réglages.</value></data>

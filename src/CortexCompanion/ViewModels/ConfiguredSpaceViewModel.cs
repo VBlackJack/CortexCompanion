@@ -23,6 +23,15 @@ public sealed record ConfiguredSpaceViewModel(
         _ => UiStrings.WholeSpaceModeName,
     };
 
+    /// <summary>Gets the accessible name of the edit-selection action of this space.</summary>
+    public string EditAccessibleName => UiStrings.FormatSpaceEditAccessibleName(SpaceKey);
+
+    /// <summary>Gets the accessible name of the open-in-Confluence action of this space.</summary>
+    public string OpenAccessibleName => UiStrings.FormatSpaceOpenAccessibleName(SpaceKey);
+
+    /// <summary>Gets the accessible name of the remove action of this space.</summary>
+    public string RemoveAccessibleName => UiStrings.FormatSpaceRemoveAccessibleName(SpaceKey);
+
     /// <summary>Gets the mode label and value as one unbreakable run.</summary>
     public string ModeSummary => UiStrings.FormatLabelledValue(UiStrings.SpaceModeLabel, SelectionName);
 

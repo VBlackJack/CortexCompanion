@@ -4,6 +4,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
+using CortexCompanion.Accessibility;
 using CortexCompanion.Commands;
 using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
@@ -50,6 +51,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private string _runResult = UiStrings.SyncNoRunResult;
     private string _runTitle = UiStrings.SyncRunTitle;
     private string _progressText = string.Empty;
+    private string _progressAnnouncement = string.Empty;
+    private readonly ProgressAnnouncementThrottle _announcementThrottle = new();
     private int _progressCurrent;
     private int _progressMaximum = 1;
     private bool _hasProgress;
@@ -237,6 +240,13 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     {
         get => _progressText;
         private set => SetProperty(ref _progressText, value);
+    }
+
+    /// <summary>Gets the throttled progress text announced to screen readers.</summary>
+    public string ProgressAnnouncement
+    {
+        get => _progressAnnouncement;
+        private set => SetProperty(ref _progressAnnouncement, value);
     }
 
     /// <summary>Gets the current numeric progress.</summary>
@@ -573,7 +583,12 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StateMessage = UiStrings.SyncContinuesAfterClose;
+            // A restarted monitor cancels the previous one while the run is still observed;
+            // only the application shutting down means the run goes on unobserved.
+            if (_applicationCancellation.IsCancellationRequested)
+            {
+                StateMessage = UiStrings.SyncContinuesAfterClose;
+            }
         }
         catch (Exception exception)
         {
@@ -658,6 +673,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             ProgressText = UiStrings.FormatProgress(phase, progress.Current, progress.Total);
             IsProgressIndeterminate = progress.Total == 0;
             HasProgress = snapshot.IsRunning || progress.Current < progress.Total;
+            AnnounceProgress(phase, progress.Current, progress.Total, !snapshot.IsRunning);
             return;
         }
 
@@ -668,11 +684,21 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             ProgressMaximum = 1;
             IsProgressIndeterminate = true;
             HasProgress = true;
+            AnnounceProgress(UiStrings.ProgressIndexation, 0, 0, completed: false);
             return;
         }
 
         HasProgress = false;
         IsProgressIndeterminate = false;
+        _announcementThrottle.Reset();
+    }
+
+    private void AnnounceProgress(string phase, int current, int total, bool completed)
+    {
+        if (_announcementThrottle.ShouldAnnounce(phase, current, total, completed))
+        {
+            ProgressAnnouncement = ProgressText;
+        }
     }
 
     private void ProjectHealth(IngestionHealthReadResult result)

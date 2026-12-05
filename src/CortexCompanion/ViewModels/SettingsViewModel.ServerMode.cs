@@ -3,6 +3,7 @@
 
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
 using CortexCompanion.Logging;
@@ -85,7 +86,7 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Gets the Home warning text when the daemon endpoint is unavailable.</summary>
     public string DaemonAttentionNotice => HasDaemonAttention && _daemonStatusSnapshot?.Reason is string reason
-        ? UiStrings.FormatHomeDaemonAttention(reason)
+        ? UiStrings.FormatHomeDaemonAttention(UiStrings.DaemonStopReasonText(reason))
         : string.Empty;
 
     /// <summary>Gets a compact server mode label for the Home details expander.</summary>
@@ -252,26 +253,32 @@ public sealed partial class SettingsViewModel
             DaemonStateText = status.State switch
             {
                 DaemonStateKind.Running when status.Draining == true =>
-                    UiStrings.FormatSettingsDaemonRunningDraining(status.Pid ?? 0, status.Sessions ?? 0),
+                    UiStrings.FormatSettingsDaemonRunningDraining(status.Sessions ?? 0),
                 DaemonStateKind.Running when status.SyncRunning == true =>
-                    UiStrings.FormatSettingsDaemonRunningSync(status.Pid ?? 0, status.Sessions ?? 0),
+                    UiStrings.FormatSettingsDaemonRunningSync(status.Sessions ?? 0),
                 DaemonStateKind.Running =>
                     UiStrings.FormatSettingsDaemonRunning(
-                        status.Pid ?? 0,
                         status.Sessions ?? 0,
                         status.InFlight ?? 0),
                 DaemonStateKind.Stopped => UiStrings.SettingsDaemonStopped,
                 DaemonStateKind.Unavailable =>
-                    UiStrings.FormatSettingsDaemonEndpointUnavailable(status.Reason ?? "unavailable"),
+                    UiStrings.FormatSettingsDaemonEndpointUnavailable(
+                        LogAndMapUnavailableReason(status.Reason)),
                 _ => UiStrings.SettingsDaemonStateUnavailable,
             };
-            DaemonDetailsText = UiStrings.FormatSettingsDaemonDetails(status.Endpoint);
+            DaemonDetailsText = UiStrings.FormatSettingsDaemonDetails(status.Endpoint, status.Pid);
         }
 
         OnPropertyChanged(nameof(HasDaemonAttention));
         OnPropertyChanged(nameof(DaemonAttentionNotice));
         OnPropertyChanged(nameof(HomeDaemonStatusText));
         _stopDaemonCommand?.RaiseCanExecuteChanged();
+    }
+
+    private static string LogAndMapUnavailableReason(string? reason)
+    {
+        FileLogger.Warn($"daemon status unavailable with reason {reason ?? "(none)"}");
+        return UiStrings.DaemonStopReasonText(reason);
     }
 
     private void ClearServerModeProjection()
@@ -396,9 +403,14 @@ public sealed partial class SettingsViewModel
             DaemonStopResult result = await _daemonControlClient.StopDaemonAsync(
                 cliPath,
                 wait: true,
-                _activeSettings.EffectiveCliTimeout,
+                MaxTimeout(_activeSettings.EffectiveCliTimeout, AppConstants.MinimumDaemonStopTimeout),
                 CancellationToken.None);
             FileLogger.Info($"daemon_stop completed with outcome {result.RawOutcome}");
+            if (result.Outcome == DaemonStopOutcomeKind.Unavailable)
+            {
+                FileLogger.Warn($"daemon_stop refused with reason {result.Reason ?? "(none)"}");
+            }
+
             string outcome = result.Outcome switch
             {
                 DaemonStopOutcomeKind.Stopped => UiStrings.SettingsDaemonStoppedOutcome,
@@ -406,7 +418,7 @@ public sealed partial class SettingsViewModel
                 DaemonStopOutcomeKind.NotRunning => UiStrings.SettingsDaemonNotRunningOutcome,
                 DaemonStopOutcomeKind.Timeout => UiStrings.SettingsDaemonStopTimeoutOutcome,
                 DaemonStopOutcomeKind.Unavailable =>
-                    UiStrings.FormatSettingsDaemonStopUnavailableOutcome(result.Reason ?? "unavailable"),
+                    UiStrings.FormatSettingsDaemonStopUnavailableOutcome(UiStrings.DaemonStopReasonText(result.Reason)),
                 _ => UiStrings.SettingsDaemonStopFailed,
             };
 
@@ -426,6 +438,8 @@ public sealed partial class SettingsViewModel
             IsBusy = false;
         }
     }
+
+    private static TimeSpan MaxTimeout(TimeSpan first, TimeSpan second) => first > second ? first : second;
 
     private static IReadOnlyList<ServerModeOption> CreateServerModeOptions() =>
     [

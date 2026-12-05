@@ -12,6 +12,11 @@
 - Stop reporting a successful AI client registration as a failure when the follow-up health check fails; the health check failure is now shown as a separate warning.
 - Stop standard error output from invalidating a complete result written to standard output; standard error is now decoded leniently and only a bounded tail is kept.
 - Show localized, readable error messages when a team profile preview, import, or export fails, instead of raw English CLI text (details stay in the log).
+- Harden sync reliability: cancelling a run keeps a result the worker wrote meanwhile, a worker whose state files cannot be written is stopped instead of left untracked, the detached sync worker records a failed result on an unexpected exception (the scheduled worker logs it and exits with code 1), and `daemon stop --wait` no longer times out before Cortex's own drain wait.
+- Make the status messages for incompatible Cortex versions, search failures and shared background service states plain-language and localized (EN and FR), give repeated row buttons and the source tree accessible names, throttle sync progress announcements for screen readers, and show an unsaved-change notice when the theme is previewed but not yet saved.
+- Stop test runs from writing into the real per-user log directory: the test assembly now redirects the file logger to a temporary folder, with a test asserting nothing reaches the user log.
+- Add tests for the daemon client security checks: opening reply validation (rejected status, fingerprint mismatch, version below the floor, non-positive pid, malformed JSON) and the pipe peer SID check against a local pipe, including a foreign SID.
+- Fix documentation drift: UI labels quoted in the README and validation guide now match the current interface strings, the changelog entries for 2026.1203.00 name the right profile command (`cortex profile apply`) and saving behavior, the keyboard table documents that `F5` does not apply on Search, and the acceptance scenarios headings no longer name a past release.
 
 
 ## [2026.1204.00] - 2026-12-04
@@ -24,10 +29,10 @@
 
 ### Added
 
-- Add Light, Dark, and Follow Windows theme support (`LightTheme.xaml`, `ThemeService`, WCAG AA contrast verification) plus a top-level `Appearance and language` card in Settings with immediate preference saving without reconnecting the CLI.
+- Add Light, Dark, and Follow Windows theme support (`LightTheme.xaml`, `ThemeService`, WCAG AA contrast verification) plus a top-level `Appearance and language` card in Settings with preference saving (via `Save appearance and language`) that does not reconnect the CLI.
 - Add the `AI tools and health` card in Settings for read-only `cortex doctor --json` diagnostics, a copyable support report, and one-click client registration via `cortex register --json`.
 - Add `Background AI service` controls in Settings and status visibility on Home for shared server mode (`cortex config set-server-mode`, `cortex daemon status`, `cortex daemon stop`).
-- Add team profile import and export in Settings (`cortex profile export` / `cortex profile import`) and local anonymized usage metrics in History (`cortex stats --json`).
+- Add team profile import and export in Settings (`cortex profile export` / `cortex profile apply`) and local anonymized usage metrics in History (`cortex stats --json`).
 - Add quick start-time preset buttons (`02:00`, `08:00`, `12:30`, `18:00`) and explicit `HH:mm` guidance in Confluence scheduling, plus step 5 (`Connect your AI tools (optional)`) in the Home getting-started guide.
 
 ### Changed

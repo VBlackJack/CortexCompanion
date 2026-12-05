@@ -72,14 +72,14 @@
                                                FontWeight="SemiBold" />
                                     <Button Grid.Column="1"
                                             Content="{x:Static localization:UiStrings.ManageEdit}"
-                                            AutomationProperties.Name="{x:Static localization:UiStrings.ManageEdit}"
+                                            AutomationProperties.Name="{Binding EditAccessibleName}"
                                             Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             Style="{StaticResource SecondaryButtonStyle}" />
                                 </Grid>
                                 <WrapPanel Margin="{StaticResource MarginStackItem}">
-                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageOpen}" Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
-                                    <Button Content="{x:Static localization:UiStrings.ManageRemove}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageRemove}" Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
+                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
+                                    <Button Content="{x:Static localization:UiStrings.ManageRemove}" AutomationProperties.Name="{Binding RemoveAccessibleName}" Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
                                 </WrapPanel>
                                 <WrapPanel Margin="{StaticResource MarginDetailRow}">
                                     <TextBlock Text="{Binding ModeSummary}"
@@ -100,7 +100,7 @@
                                                    FontWeight="SemiBold"
                                                    TextWrapping="Wrap" />
                                         <Button Content="{x:Static localization:UiStrings.ManageEdit}"
-                                                AutomationProperties.Name="{x:Static localization:UiStrings.ManageEdit}"
+                                                AutomationProperties.Name="{Binding EditAccessibleName}"
                                                 Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 HorizontalAlignment="Left"
@@ -140,10 +140,10 @@
                                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1">
-                                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageOpen}" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginStackItem}"/>
+                                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginStackItem}"/>
                                                     <Button
                                                             Content="{x:Static localization:UiStrings.PagesRemove}"
-                                                            AutomationProperties.Name="{x:Static localization:UiStrings.PagesRemove}"
+                                                            AutomationProperties.Name="{Binding RemoveAccessibleName}"
                                                             Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
                                                             Style="{StaticResource SecondaryButtonStyle}"

@@ -3,6 +3,7 @@
 
 using System.Net.Http;
 using System.Text.Json;
+using CortexCompanion.Constants;
 using CortexCompanion.Models;
 
 namespace CortexCompanion.Services;
@@ -10,13 +11,7 @@ namespace CortexCompanion.Services;
 /// <summary>Checks only the official stable release and never downloads or executes an installer.</summary>
 public sealed class ReleaseUpdateClient
 {
-    /// <summary>Gets the official release endpoint.</summary>
-    public const string LatestApi = "https://api.github.com/repos/VBlackJack/Cortex/releases/latest";
-    /// <summary>Gets the official common installer entry point.</summary>
-    public const string ReleasesPage = "https://github.com/VBlackJack/Cortex/releases/latest";
-    /// <summary>Gets the bounded network wait.</summary>
-    public static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(15);
-    private static readonly HttpClient SharedClient = new() { Timeout = CheckTimeout };
+    private static readonly HttpClient SharedClient = new() { Timeout = AppConstants.ReleaseCheckTimeout };
     private readonly HttpClient _client;
 
     /// <summary>Allows deterministic HTTP fixtures without contacting GitHub.</summary>
@@ -25,10 +20,10 @@ public sealed class ReleaseUpdateClient
     /// <summary>Validates the stable CalVer before presenting availability.</summary>
     public async Task<CliVersion> ReadLatestAsync(CancellationToken cancellationToken)
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, LatestApi);
+        using HttpRequestMessage request = new(HttpMethod.Get, AppConstants.ReleaseLatestApiUrl);
         request.Headers.UserAgent.ParseAdd("CortexCompanion");
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(CheckTimeout);
+        deadline.CancelAfter(AppConstants.ReleaseCheckTimeout);
         using HttpResponseMessage response = await _client.SendAsync(request, deadline.Token);
         response.EnsureSuccessStatusCode();
         await using Stream stream = await response.Content.ReadAsStreamAsync(deadline.Token);

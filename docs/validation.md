@@ -18,7 +18,7 @@ handshake and has no version floor of its own.
 
 Advanced filters start collapsed. Select a result to inspect its preview (the
 first hit is selected automatically, and double-clicking opens its source), then
-use **Copy excerpt and reference** to copy the excerpt, title and source.
+use **Copy the excerpt and its reference** to copy the excerpt, title and source.
 Editing the query or filters clears the obsolete results and selection.
 **Stop** or Escape cancels an active search.
 
@@ -35,7 +35,7 @@ Confluence freshness. Home recommends synchronization after a newer unsuccessful
 run or when publication and indexing do not match. The guide uses saved
 configuration, not an unsaved path, to validate the document-setup step.
 
-## Acceptance scenarios for 2026.0906.01
+## Acceptance scenarios
 
 | Area | Scenario | Expected behavior |
 |---|---|---|

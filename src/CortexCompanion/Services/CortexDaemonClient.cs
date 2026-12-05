@@ -709,7 +709,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         }
     }
 
-    private bool TryValidateOpeningReply(
+    internal bool TryValidateOpeningReply(
         JsonElement root,
         string expectedFingerprint,
         out string productVersion,
@@ -960,7 +960,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         return SearchClient.ValidateResponse(parsed);
     }
 
-    private static bool VerifyServerPeerSid(
+    internal static bool VerifyServerPeerSid(
         NamedPipeClientStream pipe,
         SecurityIdentifier expectedUserSid)
     {
