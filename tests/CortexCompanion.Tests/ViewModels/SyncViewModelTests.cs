@@ -388,11 +388,12 @@ public sealed class SyncViewModelTests
     public async Task RestartingTheMonitorDoesNotClaimTheRunContinuesOutsideTheApplication()
     {
         using TemporaryDirectory temporary = new();
+        LatestRunCoordinator latestCoordinator = new(RunningSnapshot(string.Empty));
         await using SyncViewModel viewModel = CreateViewModel(
             temporary.CreateFakeCli(),
             CreateConfig(temporary),
             CreateHealth(temporary, null),
-            new LatestRunCoordinator(RunningSnapshot(string.Empty)));
+            latestCoordinator);
         List<string> messages = [];
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -404,7 +405,12 @@ public sealed class SyncViewModelTests
 
         await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
         await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
-        await Task.Delay(300);
+        // The initial monitor and the one restarted by Refresh have both observed the run.
+        await WaitUntilAsync(() => latestCoordinator.ObserveCount >= 2);
+        for (int yields = 0; yields < 50; yields++)
+        {
+            await Task.Yield();
+        }
 
         CollectionAssert.DoesNotContain(messages, UiStrings.SyncContinuesAfterClose);
     }
@@ -647,10 +653,17 @@ public sealed class SyncViewModelTests
         public Task<SyncRunSnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
             Task.FromResult<SyncRunSnapshot?>(latest);
 
+        public int ObserveCount => Volatile.Read(ref _observeCount);
+
+        private int _observeCount;
+
         public Task<SyncRunSnapshot> ObserveAsync(
             SyncRunHandle handle,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(latest);
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _observeCount);
+            return Task.FromResult(latest);
+        }
 
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
             Task.FromException<bool>(new AssertFailedException("Unexpected cancellation."));

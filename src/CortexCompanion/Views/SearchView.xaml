@@ -75,14 +75,22 @@
                             <ComboBox ItemsSource="{x:Static vm:SearchViewModel.Choices}"
                                       SelectedItem="{Binding Source}"
                                       DisplayMemberPath="Label"
-                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchSource}" />
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchSource}">
+                                <ComboBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                                </ComboBox.InputBindings>
+                            </ComboBox>
                         </StackPanel>
                         <StackPanel Margin="{StaticResource MarginInlineField}">
                             <TextBlock Text="{x:Static localization:UiStrings.SearchRetrievalMode}" />
                             <ComboBox ItemsSource="{x:Static vm:SearchViewModel.RetrievalModes}"
                                       SelectedItem="{Binding SelectedRetrievalMode}"
                                       DisplayMemberPath="Label"
-                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchRetrievalMode}" />
+                                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchRetrievalMode}">
+                                <ComboBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                                </ComboBox.InputBindings>
+                            </ComboBox>
                         </StackPanel>
                     </WrapPanel>
                 </Expander>

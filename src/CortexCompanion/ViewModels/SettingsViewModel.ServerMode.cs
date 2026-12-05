@@ -86,7 +86,7 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Gets the Home warning text when the daemon endpoint is unavailable.</summary>
     public string DaemonAttentionNotice => HasDaemonAttention && _daemonStatusSnapshot?.Reason is string reason
-        ? UiStrings.FormatHomeDaemonAttention(reason)
+        ? UiStrings.FormatHomeDaemonAttention(UiStrings.DaemonStopReasonText(reason))
         : string.Empty;
 
     /// <summary>Gets a compact server mode label for the Home details expander.</summary>
@@ -262,7 +262,8 @@ public sealed partial class SettingsViewModel
                         status.InFlight ?? 0),
                 DaemonStateKind.Stopped => UiStrings.SettingsDaemonStopped,
                 DaemonStateKind.Unavailable =>
-                    UiStrings.FormatSettingsDaemonEndpointUnavailable(status.Reason ?? "unavailable"),
+                    UiStrings.FormatSettingsDaemonEndpointUnavailable(
+                        LogAndMapUnavailableReason(status.Reason)),
                 _ => UiStrings.SettingsDaemonStateUnavailable,
             };
             DaemonDetailsText = UiStrings.FormatSettingsDaemonDetails(status.Endpoint, status.Pid);
@@ -272,6 +273,12 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(DaemonAttentionNotice));
         OnPropertyChanged(nameof(HomeDaemonStatusText));
         _stopDaemonCommand?.RaiseCanExecuteChanged();
+    }
+
+    private static string LogAndMapUnavailableReason(string? reason)
+    {
+        FileLogger.Warn($"daemon status unavailable with reason {reason ?? "(none)"}");
+        return UiStrings.DaemonStopReasonText(reason);
     }
 
     private void ClearServerModeProjection()

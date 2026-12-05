@@ -212,7 +212,7 @@ progression est perdu.
 
 | Raccourci | Action |
 |---|---|
-| `F5` | Recharger l'écran courant (indisponible sur **Recherche** et **Synchronisation** ; dans **Recherche**, `Entrée` dans le champ de requête lance la recherche) |
+| `F5` | Recharger l'écran courant (indisponible sur **Recherche** ; là, `Entrée` dans le champ de requête lance la recherche) |
 | `Ctrl+S` | Enregistrer le dossier documentaire lorsque son champ a le focus, ou enregistrer et connecter Cortex lorsque le champ du chemin CLI a le focus |
 | `Entrée` | Valide le champ en cours de saisie : URL de page ou d'espace, PAT, dossier, chemin, heure |
 | `Tab` / `Maj+Tab` | Passer d'un contrôle à l'autre ; le contrôle actif est entouré |

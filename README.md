@@ -200,7 +200,7 @@ display is lost.
 
 | Shortcut | Action |
 |---|---|
-| `F5` | Reload the current screen (not available on **Search** and **Synchronization**; in **Search**, `Return` in the query box runs the search instead) |
+| `F5` | Reload the current screen (not available on **Search**; there, `Return` in the query box runs the search instead) |
 | `Ctrl+S` | Save the document folder when its field has focus, or save and connect Cortex when the CLI path field has focus |
 | `Tab` / `Shift+Tab` | Move between controls; the focused control is outlined |
 | `Esc` | Cancel the open confirmation dialog |

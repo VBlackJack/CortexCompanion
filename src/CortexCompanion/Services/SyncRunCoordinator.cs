@@ -124,6 +124,7 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
                 // A worker that is running but not tracked can never be observed or cancelled.
                 FileLogger.Error($"Detached sync worker could not be tracked run_id={runId}; stopping it", exception);
                 TryKillUntrackedWorker(process);
+                await SyncWorker.TryRecordFailureAsync(runDirectory, exception);
                 throw;
             }
         }

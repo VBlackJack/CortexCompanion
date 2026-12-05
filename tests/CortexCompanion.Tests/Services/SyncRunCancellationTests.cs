@@ -192,6 +192,15 @@ public sealed class SyncRunCancellationTests
             () => coordinator.StartLocalDocumentsAsync("cortex.exe", CancellationToken.None));
 
         Assert.IsTrue(HasExited(startedId), "An untracked worker must not be left running.");
+        string[] results = Directory.GetFiles(
+            RunsRoot(temporary),
+            SyncRunPersistence.ResultFileName,
+            SearchOption.AllDirectories);
+        Assert.HasCount(1, results, "A killed untracked worker must leave a failed result.");
+        SyncWorkerResult? recorded = JsonSerializer.Deserialize<SyncWorkerResult>(File.ReadAllText(results[0]));
+        Assert.IsNotNull(recorded);
+        Assert.IsNull(recorded.ExitCode);
+        Assert.AreEqual(nameof(IOException), recorded.LaunchError);
     }
 
     [TestMethod]

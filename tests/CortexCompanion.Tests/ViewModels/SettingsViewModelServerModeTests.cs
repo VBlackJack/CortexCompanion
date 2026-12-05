@@ -137,6 +137,21 @@ public sealed class SettingsViewModelServerModeTests
     }
 
     [TestMethod]
+    public async Task RunningDaemonShowsThePidInTheDetailsOnly()
+    {
+        using TemporaryDirectory temporary = new();
+        Harness harness = await CreateHarnessAsync(
+            temporary,
+            knowledgeBasePath: temporary.Path,
+            serverConfig: new ServerConfigSnapshot(true, HashA, true, new ServerConfigValues(ServerModeNames.Shared, 300), null),
+            daemonStatus: RunningStatus(sessions: 0, inFlight: 0, syncRunning: false),
+            acceptConfirmations: true);
+
+        Assert.Contains("4242", harness.Settings.DaemonDetailsText, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242", harness.Settings.DaemonStateText, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     [DataRow("endpoint_foreign")]
     [DataRow("connection_error")]
     [DataRow("malformed_reply")]
@@ -184,7 +199,16 @@ public sealed class SettingsViewModelServerModeTests
 
         Assert.IsTrue(unavailableHarness.Settings.HasDaemonAttention);
         Assert.IsTrue(main.HasDaemonAttention);
-        Assert.Contains("endpoint_foreign", main.DaemonAttentionNotice, StringComparison.Ordinal);
+        Assert.DoesNotContain("endpoint_foreign", main.DaemonAttentionNotice, StringComparison.Ordinal);
+        Assert.Contains(
+            UiStrings.DaemonStopReasonText("endpoint_foreign"),
+            main.DaemonAttentionNotice,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("endpoint_foreign", unavailableHarness.Settings.DaemonStateText, StringComparison.Ordinal);
+        Assert.Contains(
+            UiStrings.DaemonStopReasonText("endpoint_foreign"),
+            unavailableHarness.Settings.DaemonStateText,
+            StringComparison.Ordinal);
 
         unavailableHarness.DaemonControlClient.NextStatus = StoppedStatus();
         await ExecuteAsync(unavailableHarness.Settings.RefreshDaemonStatusCommand);
