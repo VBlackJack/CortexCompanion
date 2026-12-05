@@ -31,6 +31,7 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
             cliPath,
             ["doctor", "--json"],
             effectiveTimeout,
+            AppConstants.MaxDoctorOutputCharacters,
             "Cortex doctor",
             cancellationToken);
         return DoctorReport.Parse(result.StandardOutput);
@@ -46,6 +47,7 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
             cliPath,
             ["register", "--yes", "--clients", "all", "--json"],
             timeout,
+            AppConstants.MaxProcessOutputCharacters,
             "Cortex register",
             cancellationToken);
         return ClientRegistrationReport.Parse(result.StandardOutput);
@@ -55,6 +57,7 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
         string cliPath,
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
+        int maxOutputCharacters,
         string label,
         CancellationToken cancellationToken)
     {
@@ -65,7 +68,7 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
             cliPath,
             arguments,
             timeout,
-            AppConstants.MaxProcessOutputCharacters);
+            maxOutputCharacters);
         ProcessRunResult result = await _processRunner.RunAsync(request, cancellationToken);
         if (result.TimedOut)
         {

@@ -781,6 +781,17 @@
   <data name="SettingsProfilesExported" xml:space="preserve"><value>Team profile exported to {0}.</value></data>
   <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Team profile exported to {0} (warnings: {1}).</value></data>
   <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>The team profile could not be exported ({0}). Ensure a valid document folder is saved.</value></data>
+  <data name="SettingsProfilesConnectionBaseUrl" xml:space="preserve"><value>Confluence server</value></data>
+  <data name="SettingsProfilesConnectionCredentialTarget" xml:space="preserve"><value>Windows credential entry</value></data>
+  <data name="SettingsProfilesConnectionChange" xml:space="preserve"><value>{0}: {1} -> {2}</value></data>
+  <data name="SettingsProfilesConnectionNoPreviousValue" xml:space="preserve"><value>(none)</value></data>
+  <data name="SettingsProfilesConnectionWarning" xml:space="preserve"><value>Warning: this profile changes how Cortex connects to Confluence. The credential currently stored on this computer will be sent to the new server. Apply it only if you trust whoever wrote this profile.</value></data>
+  <data name="SettingsProfilesPinChanged" xml:space="preserve"><value>The profile file changed after it was previewed. Nothing was applied. Select the profile again.</value></data>
+  <data name="SettingsProfilesPinFailed" xml:space="preserve"><value>The profile file could not be read for review: it may be missing, unreadable or too large. Nothing was applied.</value></data>
+  <data name="SettingsProfilesCliLocked" xml:space="preserve"><value>Cortex is busy with another operation. Try again in a moment.</value></data>
+  <data name="SettingsProfilesCliInvalidInput" xml:space="preserve"><value>Cortex refused the team profile.</value></data>
+  <data name="SettingsProfilesCliConflict" xml:space="preserve"><value>The configuration changed while the profile was being processed. Try again.</value></data>
+  <data name="SettingsProfilesCliError" xml:space="preserve"><value>Cortex could not process the team profile. Check the local logs.</value></data>
   <data name="BooleanYes" xml:space="preserve"><value>yes</value></data>
   <data name="BooleanNo" xml:space="preserve"><value>no</value></data>
   <data name="SettingsHealthTitle" xml:space="preserve"><value>AI tools and health</value></data>
@@ -801,6 +812,7 @@
   <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Could not copy the support report to the clipboard.</value></data>
   <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>Health check could not finish. Review technical settings or try again.</value></data>
   <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>Connecting AI tools failed. Close your AI apps and try again.</value></data>
+  <data name="SettingsHealthRecheckFailed" xml:space="preserve"><value>{0} The follow-up health check could not finish. Select Check health to review.</value></data>
   <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Diagnostic details for support</value></data>
   <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>AI tools on this computer</value></data>
   <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connected</value></data>

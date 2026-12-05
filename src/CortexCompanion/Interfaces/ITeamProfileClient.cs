@@ -23,11 +23,18 @@ public interface ITeamProfileClient
         CancellationToken cancellationToken = default);
 
     /// <summary>Previews or applies a validated team profile with optional Confluence space replacement.</summary>
+    /// <remarks>
+    /// A dry run always reports the Confluence connection fields the profile would change and is
+    /// never refused for changing them. A real apply is refused for such a change unless
+    /// <paramref name="allowConnectionChange"/> is true, which callers set only after the user
+    /// confirmed the previewed change; it is ignored for a dry run.
+    /// </remarks>
     Task<TeamProfileApplyResult> ApplyAsync(
         string cliPath,
         string profilePath,
         bool dryRun,
         bool replaceSpaces,
+        bool allowConnectionChange,
         TimeSpan timeout,
         CancellationToken cancellationToken = default);
 }

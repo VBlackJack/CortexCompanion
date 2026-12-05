@@ -781,6 +781,17 @@
   <data name="SettingsProfilesExported" xml:space="preserve"><value>Profil d'équipe exporté vers {0}.</value></data>
   <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Profil d'équipe exporté vers {0} (avertissements : {1}).</value></data>
   <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>Le profil d'équipe n'a pas pu être exporté ({0}). Vérifiez qu'un dossier documentaire valide est enregistré.</value></data>
+  <data name="SettingsProfilesConnectionBaseUrl" xml:space="preserve"><value>Serveur Confluence</value></data>
+  <data name="SettingsProfilesConnectionCredentialTarget" xml:space="preserve"><value>Entrée d'identifiants Windows</value></data>
+  <data name="SettingsProfilesConnectionChange" xml:space="preserve"><value>{0} : {1} -> {2}</value></data>
+  <data name="SettingsProfilesConnectionNoPreviousValue" xml:space="preserve"><value>(aucune)</value></data>
+  <data name="SettingsProfilesConnectionWarning" xml:space="preserve"><value>Attention : ce profil modifie la façon dont Cortex se connecte à Confluence. Les identifiants actuellement enregistrés sur cet ordinateur seront envoyés au nouveau serveur. Ne l'appliquez que si vous faites confiance à l'auteur de ce profil.</value></data>
+  <data name="SettingsProfilesPinChanged" xml:space="preserve"><value>Le fichier de profil a changé après sa prévisualisation. Rien n'a été appliqué. Sélectionnez à nouveau le profil.</value></data>
+  <data name="SettingsProfilesPinFailed" xml:space="preserve"><value>Le fichier de profil n'a pas pu être lu pour examen : il est peut-être absent, illisible ou trop volumineux. Rien n'a été appliqué.</value></data>
+  <data name="SettingsProfilesCliLocked" xml:space="preserve"><value>Cortex est occupé par une autre opération. Réessayez dans un instant.</value></data>
+  <data name="SettingsProfilesCliInvalidInput" xml:space="preserve"><value>Cortex a refusé le profil d'équipe.</value></data>
+  <data name="SettingsProfilesCliConflict" xml:space="preserve"><value>La configuration a changé pendant le traitement du profil. Réessayez.</value></data>
+  <data name="SettingsProfilesCliError" xml:space="preserve"><value>Cortex n'a pas pu traiter le profil d'équipe. Consultez les journaux locaux.</value></data>
   <data name="BooleanYes" xml:space="preserve"><value>oui</value></data>
   <data name="BooleanNo" xml:space="preserve"><value>non</value></data>
   <data name="SettingsHealthTitle" xml:space="preserve"><value>Outils IA et santé</value></data>
@@ -801,6 +812,7 @@
   <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Impossible de copier le rapport dans le presse-papiers.</value></data>
   <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>La vérification n'a pas pu aboutir. Vérifiez les réglages techniques ou réessayez.</value></data>
   <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>La connexion aux outils d'IA a échoué. Fermez vos applications d'IA puis réessayez.</value></data>
+  <data name="SettingsHealthRecheckFailed" xml:space="preserve"><value>{0} La vérification qui suit n'a pas pu aboutir. Choisissez Vérifier la santé pour la relancer.</value></data>
   <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Détails du diagnostic pour le support</value></data>
   <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>Outils d'IA sur ce poste</value></data>
   <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connecté</value></data>

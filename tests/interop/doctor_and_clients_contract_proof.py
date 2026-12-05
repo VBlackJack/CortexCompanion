@@ -4,6 +4,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,10 @@ PROBE = (
     / "tests/CortexCompanion.LockProbe/bin/Debug/net10.0-windows/CortexCompanion.LockProbe.exe"
 )
 CONTRACT_REFUSED_EXIT = 65
+APP_CONSTANTS = COMPANION / "src/CortexCompanion/Constants/AppConstants.cs"
+# The measured reference document is 16,621 characters on a real machine. The proof document
+# must leave at least this factor of headroom under the cap read from AppConstants.cs.
+DOCTOR_CAP_MARGIN_FACTOR = 2
 
 
 def _run_probe(kind: str, payload: str, exit_code: int = 0) -> subprocess.CompletedProcess[str]:
@@ -60,6 +65,14 @@ def _assert_refuses(name: str, kind: str, payload: str, exit_code: int = 0) -> N
         )
 
 
+def _doctor_output_cap() -> int:
+    text = APP_CONSTANTS.read_text(encoding="utf-8")
+    match = re.search(r"MaxDoctorOutputCharacters\s*=\s*([0-9_]+)\s*;", text)
+    if match is None:
+        raise AssertionError("MaxDoctorOutputCharacters not found in AppConstants.cs")
+    return int(match.group(1).replace("_", ""))
+
+
 def main() -> int:
     if not PROBE.is_file():
         print(f"PROOF RESULT=FAIL missing probe {PROBE}")
@@ -80,6 +93,12 @@ def main() -> int:
             reranker_probe=lambda: doctor.DiagnosticCheck("reranker.ready", "INFO", "disabled"),
         )
         doctor_payload = doctor.render_json(doctor.run_doctor(ctx))
+
+    cap = _doctor_output_cap()
+    size = len(doctor_payload)
+    if size * DOCTOR_CAP_MARGIN_FACTOR > cap:
+        print(f"PROOF RESULT=FAIL doctor document {size} chars leaves no margin under cap {cap}")
+        return 1
 
     projected_doctor = _assert_accepts("doctor.exit_0_or_1", "doctor", doctor_payload, exit_code=1)
     assert projected_doctor["SchemaVersion"] == 1

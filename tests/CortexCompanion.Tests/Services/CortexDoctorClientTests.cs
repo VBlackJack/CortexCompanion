@@ -1,6 +1,7 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using CortexCompanion.Constants;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
 using CortexCompanion.Tests.TestSupport;
@@ -80,6 +81,8 @@ public sealed class CortexDoctorClientTests
         Assert.IsNotNull(runner.LastRequest);
         CollectionAssert.AreEqual(DoctorArguments, runner.LastRequest.Arguments.ToArray());
         Assert.IsGreaterThanOrEqualTo(TimeSpan.FromSeconds(30), runner.LastRequest.Timeout);
+        Assert.AreEqual(AppConstants.MaxDoctorOutputCharacters, runner.LastRequest.MaxOutputCharacters);
+        Assert.IsGreaterThan(AppConstants.MaxProcessOutputCharacters, runner.LastRequest.MaxOutputCharacters);
 
         IReadOnlyList<AiClientHealthItem> clients = report.GetAiClients();
         Assert.HasCount(3, clients);
@@ -129,6 +132,7 @@ public sealed class CortexDoctorClientTests
         Assert.AreEqual("Claude Desktop", report.Clients[0].DisplayName);
         Assert.IsNotNull(runner.LastRequest);
         CollectionAssert.AreEqual(RegisterArguments, runner.LastRequest.Arguments.ToArray());
+        Assert.AreEqual(AppConstants.MaxProcessOutputCharacters, runner.LastRequest.MaxOutputCharacters);
     }
 
     [TestMethod]

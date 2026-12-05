@@ -18,6 +18,8 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsHealthConnectSucceeded"));
     private static readonly CompositeFormat SettingsHealthConnectPartialFormat =
         CompositeFormat.Parse(GetString("SettingsHealthConnectPartial"));
+    private static readonly CompositeFormat SettingsHealthRecheckFailedFormat =
+        CompositeFormat.Parse(GetString("SettingsHealthRecheckFailed"));
     private static readonly CompositeFormat SettingsHealthClientStatusFormat =
         CompositeFormat.Parse(GetString("SettingsHealthClientStatus"));
 
@@ -58,6 +60,10 @@ public static partial class UiStrings
     /// <summary>Formats the partial client registration failure summary.</summary>
     public static string FormatSettingsHealthConnectPartial(int registeredCount, int failedCount) =>
         string.Format(CultureInfo.CurrentCulture, SettingsHealthConnectPartialFormat, registeredCount, failedCount);
+
+    /// <summary>Formats the warning shown when the check after a successful connection fails.</summary>
+    public static string FormatSettingsHealthRecheckFailed(string connectSummary) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsHealthRecheckFailedFormat, connectSummary);
 
     /// <summary>Gets the button label for connecting installed AI tools.</summary>
     public static string SettingsHealthConnectAiTools => GetString(nameof(SettingsHealthConnectAiTools));

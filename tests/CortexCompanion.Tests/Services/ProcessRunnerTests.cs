@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Diagnostics;
+using CortexCompanion.Constants;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
 using CortexCompanion.Tests.TestSupport;
@@ -9,6 +10,7 @@ using CortexCompanion.Tests.TestSupport;
 namespace CortexCompanion.Tests.Services;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class ProcessRunnerTests
 {
     [TestMethod]
@@ -232,25 +234,29 @@ public sealed class ProcessRunnerTests
     [TestMethod]
     public async Task RunAsyncStreamsStderrLinesIncrementallyAndSurvivesCallbackErrors()
     {
+        using TemporaryDirectory temporary = new();
+        string gatePath = Path.Combine(temporary.Path, "first-line-seen.flag");
         List<string> lines = [];
-        List<long> timestamps = [];
-        Stopwatch watch = Stopwatch.StartNew();
         ProcessRunner runner = new();
         ProcessRequest request = new(
             FindLockProbe(),
-            ["stream-progress"],
-            TimeSpan.FromSeconds(10),
+            ["stream-progress-gated", gatePath],
+            TimeSpan.FromSeconds(30),
             16_384)
         {
             StandardErrorLineReceived = line =>
             {
+                int count;
                 lock (lines)
                 {
                     lines.Add(line);
-                    timestamps.Add(watch.ElapsedMilliseconds);
+                    count = lines.Count;
                 }
-                if (lines.Count == 1)
+
+                if (count == 1)
                 {
+                    // Opens the gate the probe waits on before it writes its second line and exits.
+                    File.WriteAllText(gatePath, string.Empty);
                     throw new InvalidOperationException("simulated UI handler failure");
                 }
             },
@@ -258,12 +264,42 @@ public sealed class ProcessRunnerTests
 
         ProcessRunResult result = await runner.RunAsync(request, CancellationToken.None);
 
-        Assert.AreEqual(0, result.ExitCode);
+        // Exit code 0 means the probe saw the gate before exiting: the first callback fired
+        // while the process was still running, not after it ended.
+        Assert.AreEqual(0, result.ExitCode, $"stderr='{result.StandardError}'");
         Assert.HasCount(2, lines);
-        Assert.IsGreaterThanOrEqualTo(
-            timestamps[0],
-            timestamps[1],
-            $"Expected incremental delivery, got {timestamps[0]}ms then {timestamps[1]}ms.");
+    }
+
+    [TestMethod]
+    public async Task RunAsyncKeepsCompleteStdoutWhenStderrHoldsInvalidUtf8()
+    {
+        ProcessRunResult result = await new ProcessRunner().RunAsync(
+            new ProcessRequest(FindLockProbe(), ["stderr-invalid-utf8"], TimeSpan.FromSeconds(30), 4_096),
+            CancellationToken.None);
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.IsNull(result.LaunchError);
+        Assert.IsFalse(result.OutcomeUnknown);
+        Assert.IsFalse(result.OutputTruncated);
+        Assert.Contains("contract_version", result.StandardOutput, StringComparison.Ordinal);
+        Assert.Contains("\uFFFD", result.StandardError, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task RunAsyncKeepsCompleteStdoutAndAStderrTailWhenStderrOverflows()
+    {
+        ProcessRunResult result = await new ProcessRunner().RunAsync(
+            new ProcessRequest(FindLockProbe(), ["stderr-flood"], TimeSpan.FromSeconds(30), 4_096),
+            CancellationToken.None);
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.IsNull(result.LaunchError);
+        Assert.IsFalse(result.OutcomeUnknown);
+        Assert.IsFalse(result.OutputTruncated);
+        Assert.IsTrue(result.StandardErrorTruncated);
+        Assert.Contains("contract_version", result.StandardOutput, StringComparison.Ordinal);
+        Assert.AreEqual(AppConstants.MaxStandardErrorCharacters, result.StandardError.Length);
+        Assert.EndsWith("END-OF-STDERR" + Environment.NewLine, result.StandardError, StringComparison.Ordinal);
     }
 
     [TestMethod]

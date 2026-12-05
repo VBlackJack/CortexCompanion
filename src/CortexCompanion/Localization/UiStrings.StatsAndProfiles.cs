@@ -34,6 +34,8 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsProfilesExportedWarnings"));
     private static readonly CompositeFormat SettingsProfilesExportFailedFormat =
         CompositeFormat.Parse(GetString("SettingsProfilesExportFailed"));
+    private static readonly CompositeFormat SettingsProfilesConnectionChangeFormat =
+        CompositeFormat.Parse(GetString("SettingsProfilesConnectionChange"));
 
     /// <summary>Gets the History usage-statistics heading.</summary>
     public static string HistoryStatsTitle => GetString(nameof(HistoryStatsTitle));
@@ -246,6 +248,42 @@ public static partial class UiStrings
     /// <summary>Formats the export failure status.</summary>
     public static string FormatSettingsProfilesExportFailed(string reason) =>
         string.Format(CultureInfo.CurrentCulture, SettingsProfilesExportFailedFormat, reason);
+
+    /// <summary>Gets the label of the Confluence server address in a connection change.</summary>
+    public static string SettingsProfilesConnectionBaseUrl => GetString(nameof(SettingsProfilesConnectionBaseUrl));
+
+    /// <summary>Gets the label of the credential entry name in a connection change.</summary>
+    public static string SettingsProfilesConnectionCredentialTarget =>
+        GetString(nameof(SettingsProfilesConnectionCredentialTarget));
+
+    /// <summary>Gets the placeholder shown when no previous connection value was stored.</summary>
+    public static string SettingsProfilesConnectionNoPreviousValue =>
+        GetString(nameof(SettingsProfilesConnectionNoPreviousValue));
+
+    /// <summary>Gets the warning that a profile redirects the stored credential to another server.</summary>
+    public static string SettingsProfilesConnectionWarning => GetString(nameof(SettingsProfilesConnectionWarning));
+
+    /// <summary>Formats one connection change as label, old value, and new value.</summary>
+    public static string FormatSettingsProfilesConnectionChange(string label, string oldValue, string newValue) =>
+        string.Format(CultureInfo.CurrentCulture, SettingsProfilesConnectionChangeFormat, label, oldValue, newValue);
+
+    /// <summary>Gets the refusal shown when the previewed profile file changed before it was applied.</summary>
+    public static string SettingsProfilesPinChanged => GetString(nameof(SettingsProfilesPinChanged));
+
+    /// <summary>Gets the refusal shown when the profile file could not be copied for review.</summary>
+    public static string SettingsProfilesPinFailed => GetString(nameof(SettingsProfilesPinFailed));
+
+    /// <summary>Gets the stable sentence for a profile command refused because a lock is held.</summary>
+    public static string SettingsProfilesCliLocked => GetString(nameof(SettingsProfilesCliLocked));
+
+    /// <summary>Gets the stable sentence for a profile command refused for its input.</summary>
+    public static string SettingsProfilesCliInvalidInput => GetString(nameof(SettingsProfilesCliInvalidInput));
+
+    /// <summary>Gets the stable sentence for a profile command that lost a concurrent-change check.</summary>
+    public static string SettingsProfilesCliConflict => GetString(nameof(SettingsProfilesCliConflict));
+
+    /// <summary>Gets the stable sentence for any other failed profile command.</summary>
+    public static string SettingsProfilesCliError => GetString(nameof(SettingsProfilesCliError));
 
     /// <summary>Gets localized lowercase yes label.</summary>
     public static string BooleanYes => GetString(nameof(BooleanYes));

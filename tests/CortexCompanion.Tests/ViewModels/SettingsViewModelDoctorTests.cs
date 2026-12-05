@@ -77,6 +77,59 @@ public sealed class SettingsViewModelDoctorTests
         Assert.IsTrue(settings.HasDetectedClients);
     }
 
+    [TestMethod]
+    public async Task ConnectAiToolsReportsAFailedFollowUpCheckAsAWarningNotAFailedConnection()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        SettingsStore store = new(Path.Combine(temporary.Path, $"settings-{Guid.NewGuid():N}.json"));
+        AppSettings appSettings = new(cli);
+        await store.SaveAsync(appSettings);
+
+        StubDoctorClient doctorClient = new() { DoctorFails = true };
+        SettingsViewModel settings = CreateViewModel(
+            temporary.Path,
+            cli,
+            store,
+            doctorClient,
+            new StubClipboardService());
+
+        await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
+        await ExecuteAsync(settings.ConnectAiToolsCommand);
+
+        string summary = UiStrings.FormatSettingsHealthConnectSucceeded(1, 1);
+        Assert.AreEqual(1, doctorClient.RegisterCalls);
+        Assert.AreEqual(1, doctorClient.DoctorCalls);
+        Assert.AreEqual(UiStrings.FormatSettingsHealthRecheckFailed(summary), settings.HealthStatusText);
+        Assert.AreNotEqual(UiStrings.SettingsHealthConnectFailed, settings.HealthStatusText);
+        Assert.Contains(summary, settings.HealthStatusText, StringComparison.Ordinal);
+        Assert.IsFalse(settings.IsBusy);
+    }
+
+    [TestMethod]
+    public async Task ConnectAiToolsStillReportsAFailedRegistrationAsFailedConnection()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        SettingsStore store = new(Path.Combine(temporary.Path, $"settings-{Guid.NewGuid():N}.json"));
+        AppSettings appSettings = new(cli);
+        await store.SaveAsync(appSettings);
+
+        StubDoctorClient doctorClient = new() { RegisterFails = true };
+        SettingsViewModel settings = CreateViewModel(
+            temporary.Path,
+            cli,
+            store,
+            doctorClient,
+            new StubClipboardService());
+
+        await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
+        await ExecuteAsync(settings.ConnectAiToolsCommand);
+
+        Assert.AreEqual(UiStrings.SettingsHealthConnectFailed, settings.HealthStatusText);
+        Assert.AreEqual(0, doctorClient.DoctorCalls);
+    }
+
     private static SettingsViewModel CreateViewModel(
         string root,
         string cli,
@@ -116,6 +169,8 @@ public sealed class SettingsViewModelDoctorTests
     {
         public int DoctorCalls { get; private set; }
         public int RegisterCalls { get; private set; }
+        public bool DoctorFails { get; init; }
+        public bool RegisterFails { get; init; }
 
         public Task<DoctorReport> RunDoctorAsync(
             string cliPath,
@@ -123,6 +178,11 @@ public sealed class SettingsViewModelDoctorTests
             CancellationToken cancellationToken = default)
         {
             DoctorCalls++;
+            if (DoctorFails)
+            {
+                throw new CortexCliContractException("Cortex doctor exceeded the configured timeout.", true, true);
+            }
+
             Dictionary<string, int> counts = new(StringComparer.Ordinal)
             {
                 ["OK"] = 2,
@@ -158,6 +218,11 @@ public sealed class SettingsViewModelDoctorTests
             CancellationToken cancellationToken = default)
         {
             RegisterCalls++;
+            if (RegisterFails)
+            {
+                throw new CortexCliContractException("Cortex register could not be started.");
+            }
+
             return Task.FromResult(new ClientRegistrationReport(
                 1,
                 true,

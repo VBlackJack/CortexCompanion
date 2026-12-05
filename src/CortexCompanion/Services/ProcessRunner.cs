@@ -20,6 +20,11 @@ public sealed class ProcessRunner : IProcessRunner
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(
         encoderShouldEmitUTF8Identifier: false,
         throwOnInvalidBytes: true);
+
+    // Diagnostic stderr never decides the verdict: invalid bytes become replacement characters.
+    private static readonly Encoding LenientUtf8 = new UTF8Encoding(
+        encoderShouldEmitUTF8Identifier: false,
+        throwOnInvalidBytes: false);
     private readonly Func<Process, Task<bool>> _terminateProcessAsync;
 
     /// <summary>Initializes the production process boundary with bounded tree termination.</summary>
@@ -80,7 +85,7 @@ public sealed class ProcessRunner : IProcessRunner
             leaveOpen: true);
         using StreamReader standardErrorReader = new(
             process.StandardError.BaseStream,
-            Utf8WithoutBom,
+            LenientUtf8,
             detectEncodingFromByteOrderMarks: false,
             bufferSize: 1_024,
             leaveOpen: true);
@@ -92,9 +97,10 @@ public sealed class ProcessRunner : IProcessRunner
             outputReadSource.Token);
         Task<BoundedOutput> standardErrorTask = ReadBoundedAsync(
             standardErrorReader,
-            request.MaxOutputCharacters,
+            AppConstants.MaxStandardErrorCharacters,
             outputReadSource.Token,
-            request.StandardErrorLineReceived);
+            request.StandardErrorLineReceived,
+            keepTail: true);
 
         using CancellationTokenSource timeoutSource = new(request.Timeout);
         using CancellationTokenSource linkedSource = CancellationTokenSource.CreateLinkedTokenSource(
@@ -175,14 +181,18 @@ public sealed class ProcessRunner : IProcessRunner
         return ProcessRunResult.Completed(
             process.ExitCode,
             completed.StandardOutput,
-            completed.StandardError);
+            completed.StandardError) with
+        {
+            StandardErrorTruncated = completed.StandardErrorTruncated,
+        };
     }
 
     private static async Task<BoundedOutput> ReadBoundedAsync(
         StreamReader reader,
         int maximumCharacters,
         CancellationToken cancellationToken,
-        Action<string>? lineCallback = null)
+        Action<string>? lineCallback = null,
+        bool keepTail = false)
     {
         const int BufferLength = 1_024;
         char[] buffer = new char[BufferLength];
@@ -247,6 +257,19 @@ public sealed class ProcessRunner : IProcessRunner
                 }
             }
 
+            if (keepTail)
+            {
+                // Keep the end of the stream: the last diagnostic lines explain a failure best.
+                retained.Append(buffer, 0, charactersRead);
+                if (retained.Length > maximumCharacters)
+                {
+                    retained.Remove(0, retained.Length - maximumCharacters);
+                    truncated = true;
+                }
+
+                continue;
+            }
+
             int remaining = maximumCharacters - retained.Length;
             truncated |= charactersRead > remaining;
             if (remaining > 0)
@@ -277,7 +300,10 @@ public sealed class ProcessRunner : IProcessRunner
             BoundedOutput standardOutput = await standardOutputTask;
             BoundedOutput standardError = await standardErrorTask;
             return new ProcessOutputCapture(true, true, standardOutput.Text, standardError.Text)
-            { Truncated = standardOutput.Truncated || standardError.Truncated };
+            {
+                Truncated = standardOutput.Truncated,
+                StandardErrorTruncated = standardError.Truncated,
+            };
         }
         catch (DecoderFallbackException)
         {
@@ -407,6 +433,7 @@ public sealed class ProcessRunner : IProcessRunner
         string StandardError)
     {
         public bool Truncated { get; init; }
+        public bool StandardErrorTruncated { get; init; }
         public static ProcessOutputCapture Empty { get; } = new(false, true, string.Empty, string.Empty);
     }
 }

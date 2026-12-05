@@ -132,8 +132,17 @@ public static class AppConstants
     /// </remarks>
     public static readonly TimeSpan MinimumCatalogTimeout = TimeSpan.FromMinutes(5);
 
-    /// <summary>Gets the maximum retained characters for each process output stream.</summary>
+    /// <summary>Gets the maximum retained characters of standard output for ordinary commands.</summary>
     public const int MaxProcessOutputCharacters = 16_384;
+
+    /// <summary>Gets the maximum retained tail of diagnostic standard error for every command.</summary>
+    public const int MaxStandardErrorCharacters = 16_384;
+
+    /// <summary>
+    /// Gets the maximum standard output of a doctor run. Measured at 16,621 characters on the
+    /// reference machine, past the ordinary cap, and it grows with every detected AI client.
+    /// </summary>
+    public const int MaxDoctorOutputCharacters = 262_144;
 
     /// <summary>Bounds a single streamed stderr progress line so an unterminated stream stays bounded.</summary>
     public const int MaxProgressLineCharacters = 4_096;
@@ -181,6 +190,21 @@ public static class AppConstants
 
     /// <summary>Gets the isolated application-owned scheduled-run directory name.</summary>
     public const string ScheduledRunsDirectoryName = "scheduled-runs";
+
+    /// <summary>Gets the application-owned directory name holding pinned copies of previewed team profiles.</summary>
+    public const string ProfilePinsDirectoryName = "profile-pins";
+
+    /// <summary>Gets the age in minutes after which an orphaned profile pin directory is swept.</summary>
+    public const int ProfilePinStaleAgeMinutes = 60;
+
+    /// <summary>Gets the largest team profile the pin accepts, mirroring the Cortex profile size cap.</summary>
+    public const int MaxProfileFileBytes = 1_048_576;
+
+    /// <summary>Gets the exception data key carrying the Cortex process exit code of a failed profile command.</summary>
+    public const string ProfileFailureExitCodeKey = "cortex.profile.exit_code";
+
+    /// <summary>Gets the exception data key carrying the standard error text of a failed profile command.</summary>
+    public const string ProfileFailureStandardErrorKey = "cortex.profile.stderr";
 
     /// <summary>Gets the number of completed sync runs retained locally.</summary>
     public const int SyncRunRetentionCount = 10;
