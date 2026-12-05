@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Security
+
+- Show and confirm changes of Confluence server or Windows credential entry when importing a team profile: the confirmation now lists the old and new values and warns that the stored credential will be sent to the new server. The profile is copied to an application-owned folder and hashed, and exactly the previewed file is applied (the hash is checked again before apply; a changed copy is refused). Pairs with the matching Cortex release, whose `profile apply` command adds the connection-change flags this relies on.
+
+### Fixed
+
+- Fix the `AI tools and health` card always reporting a failure: `cortex doctor` output now has its own size limit instead of the shared, smaller one.
+- Stop reporting a successful AI client registration as a failure when the follow-up health check fails; the health check failure is now shown as a separate warning.
+- Stop standard error output from invalidating a complete result written to standard output; standard error is now decoded leniently and only a bounded tail is kept.
+- Show localized, readable error messages when a team profile preview, import, or export fails, instead of raw English CLI text (details stay in the log).
+
+
 ## [2026.1204.00] - 2026-12-04
 
 ### Changed
