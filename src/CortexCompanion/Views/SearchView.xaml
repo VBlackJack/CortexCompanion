@@ -6,9 +6,9 @@
              xmlns:services="clr-namespace:CortexCompanion.Services"
              xmlns:vm="clr-namespace:CortexCompanion.ViewModels"
              xmlns:models="clr-namespace:CortexCompanion.Models"
-             xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility">
+             xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility"
+             xmlns:views="clr-namespace:CortexCompanion.Views">
     <UserControl.InputBindings>
-        <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </UserControl.InputBindings>
     <Grid>
@@ -50,7 +50,11 @@
                 <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
                          MaxLength="{x:Static services:SearchClient.QueryLimit}"
                          AutomationProperties.Name="{x:Static localization:UiStrings.SearchQuery}"
-                         Margin="{StaticResource MarginStackItem}" />
+                         Margin="{StaticResource MarginStackItem}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
                 <Expander Header="{x:Static localization:UiStrings.SearchAdvanced}"
                           AutomationProperties.Name="{x:Static localization:UiStrings.SearchAdvanced}"
                           IsExpanded="False"
@@ -60,7 +64,11 @@
                             <TextBlock Text="{x:Static localization:UiStrings.SearchSection}" />
                             <TextBox Text="{Binding Section, UpdateSourceTrigger=PropertyChanged}"
                                      Width="{StaticResource SettingsInputWidth}"
-                                     AutomationProperties.Name="{x:Static localization:UiStrings.SearchSection}" />
+                                     AutomationProperties.Name="{x:Static localization:UiStrings.SearchSection}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
                         </StackPanel>
                         <StackPanel Margin="{StaticResource MarginInlineField}">
                             <TextBlock Text="{x:Static localization:UiStrings.SearchSource}" />
@@ -124,12 +132,15 @@
                      Background="{DynamicResource BackgroundBrush}"
                      Foreground="{DynamicResource TextPrimaryBrush}"
                      AutomationProperties.Name="{x:Static localization:UiStrings.SearchResults}">
+                <ListBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding OpenCommand}" />
+                </ListBox.InputBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="{StaticResource SpacingSm}">
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding UpdatedAt}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding UpdatedAt, Converter={x:Static views:IsoTimestampConverter.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding Excerpt}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="{StaticResource MarginSectionTop}" />
                         </StackPanel>
                     </DataTemplate>
@@ -174,7 +185,7 @@
                                Margin="{StaticResource MarginStackItem}" />
                     <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Selected.Path}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding Selected.UpdatedAt}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Selected.UpdatedAt, Converter={x:Static views:IsoTimestampConverter.Instance}}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBox Text="{Binding Selected.Excerpt, Mode=OneWay}"
                              IsReadOnly="True"
                              TextWrapping="Wrap"

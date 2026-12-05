@@ -124,6 +124,21 @@ public sealed class SettingsViewModelProfilesTests
     }
 
     [TestMethod]
+    public async Task InvalidProfileShowsLocalizedSentenceWithoutRawValidatorText()
+    {
+        const string RawError = "$.spaces[0].key: raw-validator-detail";
+        using Harness harness = await Harness.CreateAsync(
+            new StubProfileClient { ValidationErrors = [RawError] },
+            accept: true);
+
+        await ExecuteAsync(harness.Settings.ImportProfileCommand);
+
+        Assert.AreEqual(UiStrings.SettingsProfilesInvalid, harness.Settings.ProfileStatusText);
+        Assert.DoesNotContain(RawError, harness.Settings.ProfileStatusText, StringComparison.Ordinal);
+        Assert.AreEqual(0, harness.Client.ApplyCount);
+    }
+
+    [TestMethod]
     public async Task ConfirmedConnectionChangeIsAppliedWithConsentOnlyOnTheRealApply()
     {
         using Harness harness = await Harness.CreateAsync(
@@ -536,12 +551,19 @@ public sealed class SettingsViewModelProfilesTests
         public Exception? PreviewFailure { get; init; }
         public Exception? ApplyFailure { get; init; }
         public Exception? ExportFailure { get; init; }
+        public IReadOnlyList<string>? ValidationErrors { get; init; }
 
         public Task<TeamProfileValidationResult> ValidateAsync(
             string cliPath, string profilePath, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
             ValidateCount++;
-            return Task.FromResult(new TeamProfileValidationResult(true, profilePath, "Engineering", 2, 1, []));
+            return Task.FromResult(new TeamProfileValidationResult(
+                ValidationErrors is null,
+                profilePath,
+                "Engineering",
+                2,
+                1,
+                ValidationErrors ?? []));
         }
 
         public Task<TeamProfileExportResult> ExportAsync(

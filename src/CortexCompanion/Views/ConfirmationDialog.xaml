@@ -44,6 +44,7 @@
                      Background="{DynamicResource SurfaceBrush}"
                      Foreground="{DynamicResource TextPrimaryBrush}"
                      BorderBrush="{DynamicResource BorderBrush}"
+                     TextChanged="ConfirmationInputChanged"
                      AutomationProperties.LabeledBy="{Binding ElementName=InputLabelText}" />
         </StackPanel>
         <StackPanel Grid.Row="2"
@@ -56,7 +57,8 @@
                     Style="{StaticResource SecondaryButtonStyle}"
                     Margin="{StaticResource MarginInlineSm}"
                     AutomationProperties.Name="{x:Static localization:UiStrings.CancelButton}" />
-            <Button Content="{x:Static localization:UiStrings.ConfirmButton}"
+            <Button x:Name="ConfirmButton"
+                    Content="{x:Static localization:UiStrings.ConfirmButton}"
                     Click="ConfirmClick"
                     IsDefault="False"
                     Style="{StaticResource PrimaryButtonStyle}"

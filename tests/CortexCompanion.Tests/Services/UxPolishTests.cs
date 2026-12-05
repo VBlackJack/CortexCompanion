@@ -146,6 +146,59 @@ public sealed class UxPolishTests
         Assert.AreEqual("en", reloaded.Settings.EffectiveUiLanguage);
     }
 
+    [TestMethod]
+    public async Task ThemePreviewRaisesUnsavedNoticeUntilPreferencesAreSaved()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        SettingsStore store = new(Path.Combine(temporary.Path, "settings.json"));
+        AppSettings initial = new(cli, AppConstants.DefaultCliTimeoutSeconds, "fr", AppConstants.ThemeDark);
+        await store.SaveAsync(initial);
+
+        StubProcessRunner runner = new(ProcessRunResult.Completed(0, AppConstants.MinSupportedCliVersion, string.Empty));
+        CompanionRuntimeFactory factory = new(
+            new AppPaths(temporary.Path),
+            new CliHandshakeService(new CliVersionPolicy(), runner),
+            runner,
+            new StubFileDialogs());
+        CompanionRuntime runtime = factory.CreatePending() with
+        {
+            Handshake = new CliHandshakeResult(CliHandshakeStatus.Compatible, new CliVersion(2026, 12, 2, 1)),
+            CliPath = cli,
+        };
+        SettingsViewModel settings = new(
+            store,
+            new CliPathDiscovery(),
+            new CountingCoordinator(runtime),
+            new StubConfigClient(temporary.Path),
+            new StubSectionRootsClient(),
+            new StubFileDialogs(),
+            new StubCredentialTargetProvider(),
+            new StubCredentialStore(),
+            new StubSectionRootConfirmations());
+        List<string?> raised = [];
+        settings.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        await settings.InitializeAsync(new SettingsLoadResult(initial, SettingsLoadState.Loaded));
+        Assert.IsFalse(settings.HasUnsavedThemeChange);
+
+        settings.SelectedUiTheme = UiThemeOption.Resolve(settings.UiThemeOptions, AppConstants.ThemeLight);
+
+        Assert.IsTrue(settings.HasUnsavedThemeChange);
+        Assert.Contains(nameof(SettingsViewModel.HasUnsavedThemeChange), raised);
+        SettingsLoadResult beforeSave = await store.LoadAsync();
+        Assert.AreEqual(AppConstants.ThemeDark, beforeSave.Settings.EffectiveUiTheme);
+
+        await ((AsyncRelayCommand)settings.SavePreferencesCommand).ExecuteAsync(null);
+
+        Assert.IsFalse(settings.HasUnsavedThemeChange);
+        SettingsLoadResult afterSave = await store.LoadAsync();
+        Assert.AreEqual(AppConstants.ThemeLight, afterSave.Settings.EffectiveUiTheme);
+
+        settings.SelectedUiTheme = UiThemeOption.Resolve(settings.UiThemeOptions, AppConstants.ThemeLight);
+        Assert.IsFalse(settings.HasUnsavedThemeChange);
+    }
+
     private sealed class SingleResponseHandler(string payload) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

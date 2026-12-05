@@ -29,7 +29,7 @@
      <TextBlock Text="{x:Static localization:UiStrings.SourcesTreeSearch}"/>
      <TextBox x:Name="TreeSearch" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesTreeSearch}" ToolTip="{x:Static localization:UiStrings.SourcesTreeSearch}" TextChanged="SearchChanged" Margin="{StaticResource MarginStackItem}"/>
      </StackPanel>
-     <TreeView Grid.Row="1" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource SourceTreeItemStyle}" x:Name="PageChoices" Background="{DynamicResource BackgroundBrush}" BorderThickness="{StaticResource BorderNone}" Foreground="{DynamicResource TextPrimaryBrush}">
+     <TreeView Grid.Row="1" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource SourceTreeItemStyle}" x:Name="PageChoices" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesTreeAccessibleName}" Background="{DynamicResource BackgroundBrush}" BorderThickness="{StaticResource BorderNone}" Foreground="{DynamicResource TextPrimaryBrush}">
 
       <TreeView.ItemTemplate><HierarchicalDataTemplate ItemContainerStyle="{StaticResource SourceTreeItemStyle}" DataType="{x:Type viewModels:SourceTreeNode}" ItemsSource="{Binding Children}">
        <StackPanel>

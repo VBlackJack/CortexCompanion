@@ -253,12 +253,11 @@ public sealed partial class SettingsViewModel
             DaemonStateText = status.State switch
             {
                 DaemonStateKind.Running when status.Draining == true =>
-                    UiStrings.FormatSettingsDaemonRunningDraining(status.Pid ?? 0, status.Sessions ?? 0),
+                    UiStrings.FormatSettingsDaemonRunningDraining(status.Sessions ?? 0),
                 DaemonStateKind.Running when status.SyncRunning == true =>
-                    UiStrings.FormatSettingsDaemonRunningSync(status.Pid ?? 0, status.Sessions ?? 0),
+                    UiStrings.FormatSettingsDaemonRunningSync(status.Sessions ?? 0),
                 DaemonStateKind.Running =>
                     UiStrings.FormatSettingsDaemonRunning(
-                        status.Pid ?? 0,
                         status.Sessions ?? 0,
                         status.InFlight ?? 0),
                 DaemonStateKind.Stopped => UiStrings.SettingsDaemonStopped,
@@ -266,7 +265,7 @@ public sealed partial class SettingsViewModel
                     UiStrings.FormatSettingsDaemonEndpointUnavailable(status.Reason ?? "unavailable"),
                 _ => UiStrings.SettingsDaemonStateUnavailable,
             };
-            DaemonDetailsText = UiStrings.FormatSettingsDaemonDetails(status.Endpoint);
+            DaemonDetailsText = UiStrings.FormatSettingsDaemonDetails(status.Endpoint, status.Pid);
         }
 
         OnPropertyChanged(nameof(HasDaemonAttention));

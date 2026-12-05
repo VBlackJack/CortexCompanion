@@ -151,7 +151,7 @@ public sealed class SyncViewModelTests
     [TestMethod]
     [DataRow(0, "Synchronisation terminée")]
     [DataRow(1, "code 1")]
-    [DataRow(2, "code 2")]
+    [DataRow(2, "déjà en cours ailleurs")]
     [DataRow(3, "code 3")]
     [DataRow(4, "code 4")]
     [DataRow(5, "code 5")]

@@ -126,8 +126,9 @@ public sealed partial class SettingsViewModel
                 CancellationToken.None);
             if (!validation.IsValid)
             {
-                string validationDetail = string.Join(UiStrings.ListSeparator, validation.Errors);
-                SetProfileFailure(UiStrings.FormatSettingsProfilesInvalid(validationDetail));
+                FileLogger.Warn("Team profile validation failed: " +
+                    string.Join(UiStrings.ListSeparator, validation.Errors));
+                SetProfileFailure(UiStrings.SettingsProfilesInvalid);
                 return;
             }
 

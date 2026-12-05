@@ -121,6 +121,7 @@ public partial class App : Application, IDisposable
     /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
+        ThemeService.StopFollowingWindowsTheme();
         _applicationCancellation.Cancel();
         FileLogger.Info("Cortex Companion shutdown");
         FileLogger.Flush();

@@ -46,7 +46,7 @@
                                     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding Counters}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
                                     <TextBlock Text="{Binding Action}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
-                                    <Button Content="{x:Static localization:UiStrings.HistoryOpen}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryOpen}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Destination}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" />
+                                    <Button Content="{x:Static localization:UiStrings.HistoryOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Destination}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" />
                                     <Expander Header="{x:Static localization:UiStrings.HistoryDetails}" AutomationProperties.Name="{x:Static localization:UiStrings.HistoryDetails}" Margin="{StaticResource MarginSectionTop}">
                                         <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
                                     </Expander>

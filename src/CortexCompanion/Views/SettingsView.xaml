@@ -207,7 +207,7 @@
                             <ComboBox ItemsSource="{Binding UiThemeOptions}"
                                       SelectedItem="{Binding SelectedUiTheme, Mode=TwoWay}"
                                       DisplayMemberPath="Label"
-                                      Width="{StaticResource SettingsInputWidth}"
+                                      MinWidth="{StaticResource SettingsInputWidth}"
                                       HorizontalAlignment="Left"
                                       AutomationProperties.Name="{x:Static localization:UiStrings.SettingsThemeLabel}" />
                         </StackPanel>
@@ -218,7 +218,7 @@
                             <ComboBox ItemsSource="{Binding UiLanguageOptions}"
                                       SelectedItem="{Binding SelectedUiLanguage, Mode=TwoWay}"
                                       DisplayMemberPath="Label"
-                                      Width="{StaticResource SettingsInputWidth}"
+                                      MinWidth="{StaticResource SettingsInputWidth}"
                                       HorizontalAlignment="Left"
                                       AutomationProperties.Name="{x:Static localization:UiStrings.SettingsLanguageLabel}" />
                         </StackPanel>
@@ -226,6 +226,11 @@
                     <TextBlock Text="{x:Static localization:UiStrings.SettingsLanguageDescription}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
+                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SettingsThemeUnsavedNotice}"
+                               Foreground="{DynamicResource WarningBrush}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasUnsavedThemeChange, Converter={StaticResource BooleanToVisibilityConverter}}"
                                Margin="{StaticResource MarginStackItem}" />
                     <TextBlock Text="{Binding PreferencesStatusText}"
                                accessibility:LiveRegionBehavior.Announcement="{Binding PreferencesStatusText}"
