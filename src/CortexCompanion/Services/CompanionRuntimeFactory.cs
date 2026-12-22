@@ -151,9 +151,10 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             scheduledTaskContract,
             SchedulingEnvironmentInspector.GetActiveVariableNames());
 
-        await pages.InitializeAsync(handshake.IsReadOnly);
-        await sync.InitializeAsync(handshake.IsReadOnly, cancellationToken);
-        await scheduling.InitializeAsync(handshake.IsReadOnly, cancellationToken);
+        await InitializeScreenAsync("pages", () => pages.InitializeAsync(handshake.IsReadOnly));
+        await InitializeScreenAsync("sync", () => sync.InitializeAsync(handshake.IsReadOnly, cancellationToken));
+        await InitializeScreenAsync("scheduling",
+            () => scheduling.InitializeAsync(handshake.IsReadOnly, cancellationToken));
         return new CompanionRuntime(
             pages,
             sync,
@@ -169,6 +170,19 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                     new CortexDaemonClient(handshake.DetectedVersion))
                 : null),
         };
+    }
+
+    /// <summary>Initializes one screen so that its failure does not take the other screens down.</summary>
+    internal static async Task InitializeScreenAsync(string screen, Func<Task> initialize)
+    {
+        try
+        {
+            await initialize();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            FileLogger.Error($"The {screen} screen could not be initialized", exception);
+        }
     }
 
     /// <summary>Tells whether the handshake enables search.</summary>

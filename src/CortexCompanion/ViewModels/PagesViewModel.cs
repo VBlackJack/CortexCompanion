@@ -388,7 +388,8 @@ public sealed partial class PagesViewModel : ViewModelBase
                                           ConfluenceConfigLockedException or
                                           ConfluenceConfigMutationException or
                                           ConfluenceConfigValidationException or
-                                          IOException)
+                                          IOException or
+                                          UnauthorizedAccessException)
         {
             _isConfluenceConfigurationReady = false;
             Spaces.Clear();
@@ -770,7 +771,7 @@ public sealed partial class PagesViewModel : ViewModelBase
             ConfluenceConfigLockedException => UiStrings.PagesConfigLocked,
             ConfluenceConfigMutationException => UiStrings.PagesConfigMutationFailed,
             ConfluenceConfigConflictException => UiStrings.PagesCasConflict,
-            IOException => UiStrings.PagesConfigFileAccessFailed,
+            IOException or UnauthorizedAccessException => UiStrings.PagesConfigFileAccessFailed,
             _ => UiStrings.PagesConfigUnexpectedFailure,
         };
     }

@@ -38,6 +38,9 @@ public sealed partial class MainViewModel
     /// <summary>Allows the user to reopen or collapse the guide without losing progress.</summary>
     public bool IsGuideExpanded { get => _isGuideExpanded; set => SetProperty(ref _isGuideExpanded, value); }
 
+    /// <summary>Gets whether any stage of a documents update, or the gap between two, is under way.</summary>
+    public bool IsUpdateInProgress => _isUpdatingDocuments || Sync.IsSyncRunning || Pages.IsApplyingSources;
+
     /// <summary>Gets the retained operation history.</summary>
     public HistoryViewModel History { get; }
 
@@ -129,13 +132,15 @@ public sealed partial class MainViewModel
         CollectSourceCommand = collect;
         Settings.PropertyChanged += OnOverviewChanged;
         Sync.PropertyChanged += OnOverviewChanged;
-        ContinueSetupCommand = new AsyncRelayCommand(async () =>
+        ContinueSetupCommand = new AsyncRelayCommand(() =>
         {
+            // Not awaited: the update lasts minutes and reports its own failures.
             if (Settings.HasSavedKnowledgeBase && !RequiresAttention && NeedsIndexing && _updateDocuments.CanExecute(null))
-            { await _updateDocuments.ExecuteAsync(null); return; }
+            { _updateDocuments.Execute(null); return Task.CompletedTask; }
             Navigate(!Settings.IsCliReady || !Settings.HasSavedKnowledgeBase ? NavigationPage.Settings :
                 Sync.IsSyncRunning || _isUpdatingDocuments || RequiresAttention || NeedsIndexing
                     ? NavigationPage.LocalKnowledgeBase : NavigationPage.Search);
+            return Task.CompletedTask;
         });
         RefreshOverviewCommand = new AsyncRelayCommand(() =>
         {
@@ -155,8 +160,7 @@ public sealed partial class MainViewModel
         get => _sourceProgress;
         private set
         {
-            if (SetProperty(ref _sourceProgress, value))
-            { OnPropertyChanged(nameof(DocumentsStatus)); OnPropertyChanged(nameof(RecommendedAction)); OnPropertyChanged(nameof(ShowSearchAfterUpdate)); }
+            if (SetProperty(ref _sourceProgress, value)) { RaiseDocumentsState(); }
         }
     }
 
@@ -211,14 +215,20 @@ public sealed partial class MainViewModel
         finally { _sourceNavigation = false; }
         await ((AsyncRelayCommand)runtime.RefreshCommand).ExecuteAsync(null);
         if (!ReferenceEquals(runtime, Sync)) { SourceProgress = UiStrings.FlowIndexUnconfirmed; return; }
+        // A failed download is remembered: the documents already on disk are still prepared.
+        string? downloadFailure = null;
         if (requireConfluence || runtime.CanRunConfluenceActions || Pages.HasConfluenceConfiguration)
         {
             if (!runtime.ConfluenceSyncCommand.CanExecute(null))
-            { SourceProgress = UiStrings.FlowCollectionUnavailable; return; }
-            SourceProgress = UiStrings.FlowCollecting;
-            await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
-            if (!ReferenceEquals(runtime, Sync) || !runtime.LastRunSucceeded)
-            { SourceProgress = UiStrings.FlowCollectionUnconfirmed; return; }
+            { downloadFailure = UiStrings.FlowCollectionUnavailable; }
+            else
+            {
+                SourceProgress = UiStrings.FlowCollecting;
+                await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
+                if (!ReferenceEquals(runtime, Sync)) { SourceProgress = UiStrings.FlowCollectionUnconfirmed; return; }
+                if (runtime.LastRunCancelled) { SourceProgress = UiStrings.FlowStopped; return; }
+                if (!runtime.LastRunSucceeded) { downloadFailure = UiStrings.FlowCollectionUnconfirmed; }
+            }
         }
         SourceProgress = UiStrings.FlowIndexing;
         if (!runtime.SyncCommand.CanExecute(null))
@@ -227,15 +237,23 @@ public sealed partial class MainViewModel
             return;
         }
         await ((AsyncRelayCommand)runtime.SyncCommand).ExecuteAsync(null);
-        SourceProgress = ReferenceEquals(runtime, Sync) && runtime.LastRunSucceeded &&
-            LocalIndexReady && (!NeedsConfluenceEvidence || runtime.Freshness.Status == UiStrings.FreshnessCurrent)
+        if (ReferenceEquals(runtime, Sync) && runtime.LastRunCancelled) { SourceProgress = UiStrings.FlowStopped; return; }
+        bool indexed = ReferenceEquals(runtime, Sync) && runtime.LastRunSucceeded;
+        if (downloadFailure is not null)
+        {
+            SourceProgress = indexed ? downloadFailure : UiStrings.FlowIndexUnconfirmed;
+            return;
+        }
+        SourceProgress = indexed && LocalIndexReady &&
+            (!NeedsConfluenceEvidence || runtime.Freshness.Status == UiStrings.FreshnessCurrent)
             ? UiStrings.FlowSearchReady : UiStrings.FlowIndexUnconfirmed;
     }
 
     private void OnSourceOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PagesViewModel.HasSourceError) or nameof(PagesViewModel.SourceReadiness))
-        { OnPropertyChanged(nameof(DocumentsStatus)); OnPropertyChanged(nameof(RecommendedAction)); OnPropertyChanged(nameof(ShowSearchAfterUpdate)); }
+        if (e.PropertyName is nameof(PagesViewModel.HasSourceError) or nameof(PagesViewModel.SourceReadiness)
+            or nameof(PagesViewModel.IsApplyingSources))
+        { RaiseDocumentsState(); }
         if (e.PropertyName is nameof(PagesViewModel.IsBusy) or nameof(PagesViewModel.IsApplyingSources) or nameof(PagesViewModel.HasConfluenceConfiguration))
         { _updateDocuments?.RaiseCanExecuteChanged(); }
     }
@@ -247,16 +265,22 @@ public sealed partial class MainViewModel
         RefreshOverview();
     }
 
+    private void RaiseDocumentsState()
+    {
+        OnPropertyChanged(nameof(DocumentsStatus));
+        OnPropertyChanged(nameof(IsDocumentsReady));
+        OnPropertyChanged(nameof(NeedsDocumentsAttention));
+        OnPropertyChanged(nameof(RecommendedAction));
+        OnPropertyChanged(nameof(ShowSearchAfterUpdate));
+        OnPropertyChanged(nameof(IsUpdateInProgress));
+    }
+
     private void RefreshOverview()
     {
         Pages.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
         Pages.SetRuntimeBusy(Sync.IsSyncRunning);
-        OnPropertyChanged(nameof(RecommendedAction));
-        OnPropertyChanged(nameof(DocumentsStatus));
-        OnPropertyChanged(nameof(IsDocumentsReady));
-        OnPropertyChanged(nameof(NeedsDocumentsAttention));
+        RaiseDocumentsState();
         OnPropertyChanged(nameof(LocalSourcePath));
-        OnPropertyChanged(nameof(ShowSearchAfterUpdate));
         _updateDocuments?.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(SetupConfigurationState));
         OnPropertyChanged(nameof(SetupIndexState));

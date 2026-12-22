@@ -45,7 +45,7 @@ public partial class MainWindow : Window
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnClosing(e);
-        if (e.Cancel || !_viewModel.Sync.IsSyncRunning)
+        if (e.Cancel || !_viewModel.IsUpdateInProgress)
         {
             return;
         }

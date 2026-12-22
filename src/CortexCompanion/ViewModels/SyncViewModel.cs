@@ -32,6 +32,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private CancellationToken _applicationCancellation;
     private CancellationTokenSource? _monitorCancellation;
     private Task? _monitorTask;
+    private string? _monitoredRunId;
+    private string? _stopRequestedRunId;
     private bool _disposed;
     private string _stateMessage = UiStrings.SyncLoading;
     private string _healthStatus = UiStrings.SyncNeverRun;
@@ -336,6 +338,9 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>Reports the terminal outcome of the latest observed worker, never a prior success.</summary>
     public bool LastRunSucceeded { get; private set; }
 
+    /// <summary>Reports that the latest observed worker ended because the user stopped it.</summary>
+    public bool LastRunCancelled { get; private set; }
+
     /// <summary>Gets the detached sync launch command.</summary>
     public ICommand SyncCommand => _syncCommand;
 
@@ -387,6 +392,11 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
         {
             StateMessage = UiStrings.SyncStateCancelled;
+        }
+        catch (Exception exception) when (IsStateReadFailure(exception))
+        {
+            FileLogger.Error("The local update state could not be read", exception);
+            StateMessage = UiStrings.SyncStateUnreadable;
         }
         finally
         {
@@ -448,6 +458,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private async Task StartSyncAsync(Func<Task<SyncRunHandle>> start)
     {
         LastRunSucceeded = false;
+        LastRunCancelled = false;
         IsBusy = true;
         StateMessage = UiStrings.SyncStarting;
         try
@@ -527,11 +538,14 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        // The observer can see the worker gone before its cancelled result is written.
+        _stopRequestedRunId = handle.RunId;
         try
         {
             bool stopped = await _runCoordinator.CancelAsync(handle, _applicationCancellation);
             if (!stopped)
             {
+                _stopRequestedRunId = null;
                 StateMessage = UiStrings.SyncCancelFailed;
             }
         }
@@ -539,6 +553,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
                                           InvalidOperationException or System.Text.Json.JsonException)
         {
             FileLogger.Error("A detached sync run could not be stopped", exception);
+            _stopRequestedRunId = null;
             StateMessage = UiStrings.SyncCancelFailed;
         }
         catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
@@ -549,7 +564,15 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
     private void StartBackgroundMonitor(SyncRunHandle handle)
     {
+        // A refresh during a run must keep the observer the running workflow is awaiting.
+        if (_monitorTask is { IsCompleted: false } &&
+            string.Equals(_monitoredRunId, handle.RunId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
         StopBackgroundMonitor();
+        _monitoredRunId = handle.RunId;
         _monitorCancellation = CancellationTokenSource.CreateLinkedTokenSource(_applicationCancellation);
         _monitorTask = MonitorRunSafelyAsync(handle, _monitorCancellation.Token);
     }
@@ -560,6 +583,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         _monitorCancellation?.Cancel();
         _monitorCancellation?.Dispose();
         _monitorCancellation = null;
+        _monitoredRunId = null;
     }
 
     /// <summary>Cancels the observer and waits until it has released the local state files it reads.</summary>
@@ -583,7 +607,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // A restarted monitor cancels the previous one while the run is still observed;
+            // A monitor replaced by another one is cancelled while observation goes on;
             // only the application shutting down means the run goes on unobserved.
             if (_applicationCancellation.IsCancellationRequested)
             {
@@ -605,20 +629,37 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        int consecutiveReadFailures = 0;
         while (true)
         {
-            SyncRunSnapshot snapshot = await _runCoordinator.ObserveAsync(handle, cancellationToken);
-            ApplyRun(snapshot);
-            if (!snapshot.IsRunning)
+            try
             {
-                await RefreshHealthAndPatAsync(cancellationToken);
-                StateMessage = UiStrings.SyncStateReady;
-                return;
+                SyncRunSnapshot snapshot = await _runCoordinator.ObserveAsync(handle, cancellationToken);
+                ApplyRun(snapshot);
+                if (!snapshot.IsRunning)
+                {
+                    await RefreshHealthAndPatAsync(cancellationToken);
+                    StateMessage = UiStrings.SyncStateReady;
+                    return;
+                }
+
+                consecutiveReadFailures = 0;
+            }
+            catch (Exception exception) when (IsStateReadFailure(exception) &&
+                consecutiveReadFailures + 1 < AppConstants.SyncRunMaximumConsecutiveReadFailures)
+            {
+                if (consecutiveReadFailures++ == 0)
+                {
+                    FileLogger.Error("A detached sync run could not be read; retrying", exception);
+                }
             }
 
-            await Task.Delay(CortexCompanion.Constants.AppConstants.SyncRunPollingInterval, cancellationToken);
+            await Task.Delay(AppConstants.SyncRunPollingInterval, cancellationToken);
         }
     }
+
+    private static bool IsStateReadFailure(Exception exception) => exception is IOException or
+        UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException;
 
     private void ApplyRun(SyncRunSnapshot snapshot)
     {
@@ -631,6 +672,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             SyncReportOutcome.TryReadUsable(
                 snapshot.StandardOutput, snapshot.ExitCode, out skippedSources, out unavailableSections);
         LastRunSucceeded = (finished && snapshot.ExitCode == AppConstants.CliExitSuccess) || sourcesSkipped;
+        LastRunCancelled = snapshot.IsCancelled || (!snapshot.IsRunning && !snapshot.IsCompleted &&
+            string.Equals(_stopRequestedRunId, snapshot.Handle.RunId, StringComparison.Ordinal));
         RunTitle = snapshot.Handle.RunKind == SyncRunKind.LocalDocuments
             ? UiStrings.LocalSyncRunTitle
             : UiStrings.ConfluenceSyncRunTitle;

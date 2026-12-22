@@ -176,7 +176,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool IsInitializing
     {
         get => _isInitializing;
-        private set { if (SetProperty(ref _isInitializing, value)) { OnPropertyChanged(nameof(DocumentsStatus)); } }
+        private set { if (SetProperty(ref _isInitializing, value)) { RaiseDocumentsState(); } }
     }
 
     /// <summary>Loads local settings after the shell is visible.</summary>

@@ -388,8 +388,10 @@
   <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>La collecte Confluence va être arrêtée immédiatement. La génération publiée précédente reste intacte ; la collecte en cours est abandonnée. Interrompre ?</value></data>
   <data name="SyncCancelled" xml:space="preserve"><value>Opération interrompue à votre demande.</value></data>
   <data name="SyncCancelFailed" xml:space="preserve"><value>L'opération n'a pas pu être interrompue ; elle était probablement déjà terminée.</value></data>
+  <data name="FlowStopped" xml:space="preserve"><value>Mise à jour arrêtée. Rien d'autre n'a été lancé.</value></data>
+  <data name="SyncStateUnreadable" xml:space="preserve"><value>La dernière mise à jour n'a pas pu être lue. Actualisez cet écran dans un instant.</value></data>
   <data name="CloseDuringRunTitle" xml:space="preserve"><value>Une opération est en cours</value></data>
-  <data name="CloseDuringRunMessage" xml:space="preserve"><value>Une opération Cortex est en cours. Si vous fermez Cortex Companion maintenant, elle continue en arrière-plan et vous ne verrez plus sa progression. Fermer quand même ?</value></data>
+  <data name="CloseDuringRunMessage" xml:space="preserve"><value>L'étape en cours se terminera en arrière-plan, mais les étapes suivantes ne démarreront pas. Vous devrez peut-être mettre vos documents à jour de nouveau.</value></data>
   <data name="SyncDiagnosticsLanguageNote" xml:space="preserve"><value>Sortie brute de la ligne de commande Cortex. Ces messages sont en anglais.</value></data>
   <data name="ShortcutRefreshHint" xml:space="preserve"><value>Raccourci : F5</value></data>
   <data name="ShortcutSaveHint" xml:space="preserve"><value>Raccourci : Ctrl+S</value></data>
@@ -529,16 +531,16 @@
   <data name="FlowCollect" xml:space="preserve"><value>Collecter maintenant</value></data>
   <data name="FlowIndex" xml:space="preserve"><value>2. Indexer les documents collectés</value></data>
   <data name="FlowSearch" xml:space="preserve"><value>3. Rechercher un document</value></data>
-  <data name="FlowNextHelp" xml:space="preserve"><value>Les sources configurées seront collectées, puis indexées si la collecte réussit. La progression distingue les documents récupérés et leur disponibilité dans la recherche.</value></data>
+  <data name="FlowNextHelp" xml:space="preserve"><value>Vos sources sont téléchargées, puis préparées pour la recherche.</value></data>
   <data name="FlowSources" xml:space="preserve"><value>Mes sources</value></data>
   <data name="FlowAdvanced" xml:space="preserve"><value>Détails techniques et options avancées</value></data>
   <data name="FlowConfirmCount" xml:space="preserve"><value>Ajouter ces {0} pages</value></data>
   <data name="FlowScopeHelp" xml:space="preserve"><value>Choisissez ce que Cortex pourra rechercher. Tout l'espace inclut aussi les pages hors de cette arborescence.</value></data>
   <data name="FlowScopeIdentity" xml:space="preserve"><value>{0} - espace {1}</value></data>
   <data name="FlowSpaceHomepage" xml:space="preserve"><value>Le lien d'espace est présenté à partir de sa page d'accueil.</value></data>
-  <data name="FlowCollectionUnavailable" xml:space="preserve"><value>La collecte n'est pas disponible. Vérifiez les réglages ou attendez la fin de l'opération en cours.</value></data>
+  <data name="FlowCollectionUnavailable" xml:space="preserve"><value>Confluence n'est pas prêt. Vérifiez ses réglages. Les documents déjà présents sur cet ordinateur ont été mis à jour.</value></data>
   <data name="FlowCollecting" xml:space="preserve"><value>Lecture des documents Confluence...</value></data>
-  <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Collecte non confirmée. L'indexation automatique n'a pas été lancée. Consultez le résultat ci-dessous.</value></data>
+  <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Confluence n'a pas pu être lu. Les documents déjà présents sur cet ordinateur ont été mis à jour.</value></data>
   <data name="FlowIndexing" xml:space="preserve"><value>Préparation des documents pour la recherche...</value></data>
   <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Disponibilité dans la recherche non confirmée. Consultez le résultat de l'indexation ci-dessous.</value></data>
   <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexés. Vous pouvez maintenant rechercher un document.</value></data>
@@ -646,7 +648,7 @@
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} pages observées dans l'espace entier.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>État détaillé</value></data>
   <data name="ExperienceInitializing" xml:space="preserve"><value>Préparation de votre espace documentaire...</value></data>
-  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Lire les sources Confluence configurées, puis préparer vos documents pour la recherche. Si la collecte échoue, la préparation s'arrête.</value></data>
+  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Télécharge vos sources Confluence, puis prépare tous vos documents pour la recherche.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choisissez le dossier contenant vos documents. Enregistrez-le, puis mettez à jour vos documents pour les retrouver dans la recherche.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>La réponse de la source dépasse la taille prise en charge. Aucune sélection partielle n'a été chargée.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Préparation de la sélection à confirmer. Vous pouvez annuler cette lecture sans enregistrer vos modifications.</value></data>

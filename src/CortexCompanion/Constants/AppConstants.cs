@@ -340,6 +340,9 @@ public static class AppConstants
     /// <summary>Gets the UI polling interval for detached run files.</summary>
     public static readonly TimeSpan SyncRunPollingInterval = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Number of failed run reads in a row after which observation gives up.</summary>
+    public const int SyncRunMaximumConsecutiveReadFailures = 20;
+
     /// <summary>Gets the background log flush period.</summary>
     public static readonly TimeSpan LogFlushInterval = TimeSpan.FromSeconds(2);
 

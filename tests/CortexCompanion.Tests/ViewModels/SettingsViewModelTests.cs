@@ -21,9 +21,9 @@ public sealed class SettingsViewModelTests
 
     [TestMethod]
     [DataRow(0, 1)]
-    [DataRow(4, 0)]
-    [DataRow(5, 0)]
-    public async Task GuidedCollectionIndexesOnlyAfterObservedSuccess(int collectionExit, int expectedIndexes)
+    [DataRow(4, 1)]
+    [DataRow(5, 1)]
+    public async Task GuidedCollectionStillPreparesLocalDocumentsAfterAFailedDownload(int collectionExit, int expectedIndexes)
     {
         using TemporaryDirectory temporary = new();
         string cli = temporary.CreateFakeCli();
@@ -44,9 +44,9 @@ public sealed class SettingsViewModelTests
     [TestMethod]
     [DataRow(false, 0, 0, 1)]
     [DataRow(true, 0, 1, 1)]
-    [DataRow(true, 4, 1, 0)]
-    [DataRow(true, 5, 1, 0)]
-    public async Task UnifiedUpdateCollectsOnlyConfiguredSourcesAndStopsAfterFailure(bool confluence, int exit, int collections, int indexes)
+    [DataRow(true, 4, 1, 1)]
+    [DataRow(true, 5, 1, 1)]
+    public async Task UnifiedUpdateCollectsOnlyConfiguredSourcesAndPreparesDocumentsAfterAFailedDownload(bool confluence, int exit, int collections, int indexes)
     {
         using TemporaryDirectory temporary = new();
         string cli = temporary.CreateFakeCli();
@@ -101,20 +101,184 @@ public sealed class SettingsViewModelTests
         Assert.AreEqual(UiStrings.ExperienceReady, main.DocumentsStatus);
     }
 
+    [TestMethod]
+    [DataRow(5, 1, false)]
+    [DataRow(5, 0, true)]
+    public async Task FailedDownloadClaimsUpdatedDocumentsOnlyWhenTheyWereUpdated(int collectionExit, int localExit, bool updated)
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, collectionExit) { LocalExit = localExit };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+
+        await ExecuteAsync(main.UpdateDocumentsCommand);
+
+        Assert.AreEqual(1, runs.Indexes);
+        Assert.AreEqual(updated ? UiStrings.FlowCollectionUnconfirmed : UiStrings.FlowIndexUnconfirmed, main.SourceProgress);
+        Assert.AreEqual(UiStrings.ExperienceAttention, main.DocumentsStatus);
+    }
+
+    [TestMethod]
+    public async Task StoppedDownloadDoesNotStartTheLocalStage()
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, 0) { CollectionCancelled = true };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+
+        await ExecuteAsync(main.UpdateDocumentsCommand);
+
+        Assert.AreEqual(0, runs.Indexes);
+        Assert.AreEqual(UiStrings.FlowStopped, main.SourceProgress);
+    }
+
+    [TestMethod]
+    public async Task NavigatingHomeDuringTheDownloadKeepsTheUpdateGoing()
+    {
+        using TemporaryDirectory temporary = new();
+        string runRoot = Path.Combine(temporary.Path, "runs");
+        Directory.CreateDirectory(Path.Combine(temporary.Path, "doc", "generations", "published", "documents"));
+        await File.WriteAllTextAsync(Path.Combine(temporary.Path, "doc", "current.json"),
+            """{"schema_version":1,"generation_id":"published"}""");
+        IngestionPathResolution publication = new("config", IngestionPathOrigin.Default, "default", temporary.Path,
+            IngestionPathOrigin.Default, "default", Path.Combine(temporary.Path, "health.json"));
+        GuidedRunCoordinator runs = new(runRoot, 0) { CollectionGate = new TaskCompletionSource() };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli,
+            new IndexFreshnessReader(runRoot, publication));
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        runs.LocalContext = context.ViewModel.SavedIndexContext;
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+
+        Task update = ExecuteAsync(main.UpdateDocumentsCommand);
+        await WaitForAsync(() => sync.IsSyncRunning);
+        main.NavigateCommand.Execute(NavigationPage.Home);
+        await WaitForAsync(() => runs.LatestReads > 1 && sync.RefreshCommand.CanExecute(null));
+        runs.CollectionGate.SetResult();
+        await update.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.AreEqual(1, runs.Indexes);
+        Assert.AreEqual(UiStrings.FlowSearchReady, main.SourceProgress);
+    }
+
+    [TestMethod]
+    public async Task HomeButtonStaysAvailableWhileItsUpdateRuns()
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, 0) { CollectionGate = new TaskCompletionSource() };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+
+        Task button = ExecuteAsync(main.ContinueSetupCommand);
+        await WaitForAsync(() => sync.IsSyncRunning);
+
+        Assert.IsTrue(main.ContinueSetupCommand.CanExecute(null));
+        runs.CollectionGate.SetResult();
+        await button.WaitAsync(TimeSpan.FromSeconds(10));
+        await WaitForAsync(() => !main.IsUpdateInProgress);
+        Assert.AreEqual(1, runs.Indexes);
+    }
+
+    [TestMethod]
+    public async Task UpdateStaysInProgressBetweenTwoStages()
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, 0) { LocalStartGate = new TaskCompletionSource() };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        Assert.IsFalse(main.IsUpdateInProgress);
+
+        Task update = ExecuteAsync(main.UpdateDocumentsCommand);
+        await WaitForAsync(() => runs.Indexes == 1);
+
+        Assert.IsFalse(sync.IsSyncRunning);
+        Assert.IsTrue(main.IsUpdateInProgress);
+        runs.LocalStartGate.SetResult();
+        await update.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.IsFalse(main.IsUpdateInProgress);
+    }
+
+    [TestMethod]
+    public async Task SourceWorkRaisesEveryHomeStateProperty()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        TestContext context = await CreateInitializedContextAsync(temporary, cli);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        List<string?> raised = [];
+        main.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        main.Pages.BeginSourceUpdate();
+
+        CollectionAssert.IsSubsetOf(new[]
+        {
+            nameof(MainViewModel.DocumentsStatus),
+            nameof(MainViewModel.IsDocumentsReady),
+            nameof(MainViewModel.NeedsDocumentsAttention),
+            nameof(MainViewModel.RecommendedAction),
+            nameof(MainViewModel.ShowSearchAfterUpdate),
+            nameof(MainViewModel.IsUpdateInProgress),
+        }, raised);
+        Assert.IsTrue(main.IsUpdateInProgress);
+    }
+
+    private static SyncViewModel CreateConfluenceSync(
+        TemporaryDirectory temporary,
+        ISyncRunCoordinator runs,
+        out string cli,
+        IndexFreshnessReader? freshness = null)
+    {
+        cli = temporary.CreateFakeCli();
+        string config = Path.Combine(temporary.Path, "confluence.toml");
+        File.WriteAllText(config, "schema_version = 1\nauth_expires_at = 2099-01-01T00:00:00Z\n");
+        return new SyncViewModel(runs, cli, config, null, []) { FreshnessReader = freshness };
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                Assert.Fail("The asynchronous view-model condition was not reached.");
+            }
+
+            await Task.Delay(10);
+        }
+    }
+
     private sealed class GuidedRunCoordinator(string root, int collectionExit) : ISyncRunCoordinator
     {
         public LocalIndexContext? LocalContext { get; set; }
         public int Collections { get; private set; }
         public int Indexes { get; private set; }
+        public int LatestReads { get; private set; }
+        public int LocalExit { get; init; }
+        public bool CollectionCancelled { get; init; }
+        public TaskCompletionSource? CollectionGate { get; init; }
+        public TaskCompletionSource? LocalStartGate { get; init; }
+        private SyncRunHandle? _heldCollection;
         public Task<SyncRunHandle> StartConfluenceAsync(string cliPath, string confluenceConfigPath, bool force, CancellationToken cancellationToken)
         {
             Collections++;
             Assert.IsTrue(force);
-            return Task.FromResult(new SyncRunHandle("collect", root, Environment.ProcessId, DateTimeOffset.UtcNow, SyncRunKind.Confluence));
+            SyncRunHandle handle = new("collect", root, Environment.ProcessId, DateTimeOffset.UtcNow, SyncRunKind.Confluence);
+            _heldCollection = CollectionGate is null ? null : handle;
+            return Task.FromResult(handle);
         }
         public async Task<SyncRunHandle> StartLocalDocumentsAsync(string cliPath, CancellationToken cancellationToken)
         {
             Indexes++;
+            if (LocalStartGate is not null) { await LocalStartGate.Task; }
             string directory = Path.Combine(root, "index");
             if (LocalContext is not null)
             {
@@ -123,15 +287,29 @@ public sealed class SettingsViewModelTests
                 { RunId = "index", WorkerProcessId = 1, WorkerStartedAt = DateTimeOffset.UtcNow, RunKind = SyncRunKind.LocalDocuments }, cancellationToken);
                 await SyncRunPersistence.WriteJsonAtomicAsync(Path.Combine(directory, "result.json"), new SyncWorkerResult
                 { ExitCode = 0, CompletedAt = DateTimeOffset.UtcNow }, cancellationToken);
-                await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), """{"contract_version":1,"operation":"sync","status":"succeeded","scope":{"included_ingestion_documents":false}}""", cancellationToken);
+                await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), """{"contract_version":1,"operation":"sync","status":"succeeded","scope":{"included_ingestion_documents":true},"ingestion":{"indexed_generation_id":"published"}}""", cancellationToken);
                 await LocalIndexContext.PersistIfUnchangedAsync(directory, LocalContext, LocalContext);
             }
             return new SyncRunHandle("index", directory, Environment.ProcessId, DateTimeOffset.UtcNow, SyncRunKind.LocalDocuments);
         }
-        public Task<SyncRunSnapshot?> GetLatestAsync(CancellationToken cancellationToken) => Task.FromResult<SyncRunSnapshot?>(null);
+        public Task<SyncRunSnapshot?> GetLatestAsync(CancellationToken cancellationToken)
+        {
+            LatestReads++;
+            return Task.FromResult(_heldCollection is null || CollectionGate!.Task.IsCompleted ? null : Observe(_heldCollection));
+        }
         public Task<SyncRunSnapshot> ObserveAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
-            Task.FromResult(new SyncRunSnapshot(handle, string.Empty, "{}", false, true, false,
-                handle.RunKind == SyncRunKind.Confluence ? collectionExit : 0, null));
+            Task.FromResult(Observe(handle));
+        private SyncRunSnapshot Observe(SyncRunHandle handle)
+        {
+            bool collection = handle.RunKind == SyncRunKind.Confluence;
+            if (collection && CollectionGate?.Task.IsCompleted == false)
+            {
+                return new SyncRunSnapshot(handle, string.Empty, string.Empty, true, false, false, null, null);
+            }
+
+            return new SyncRunSnapshot(handle, string.Empty, "{}", false, true, false,
+                collection ? collectionExit : LocalExit, null, collection && CollectionCancelled);
+        }
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

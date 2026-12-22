@@ -388,8 +388,10 @@
   <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>The Confluence collection will stop immediately. The previous published generation stays intact; the collection in progress is discarded. Stop the run?</value></data>
   <data name="SyncCancelled" xml:space="preserve"><value>Operation stopped at your request.</value></data>
   <data name="SyncCancelFailed" xml:space="preserve"><value>The operation could not be stopped; it had probably already finished.</value></data>
+  <data name="FlowStopped" xml:space="preserve"><value>Update stopped. Nothing else was started.</value></data>
+  <data name="SyncStateUnreadable" xml:space="preserve"><value>The last update could not be read. Refresh this screen in a moment.</value></data>
   <data name="CloseDuringRunTitle" xml:space="preserve"><value>An operation is in progress</value></data>
-  <data name="CloseDuringRunMessage" xml:space="preserve"><value>A Cortex operation is in progress. If you close Cortex Companion now, it continues in the background and you will no longer see its progress. Close anyway?</value></data>
+  <data name="CloseDuringRunMessage" xml:space="preserve"><value>The step in progress will finish in the background, but the next steps will not start. You may have to update your documents again.</value></data>
   <data name="SyncDiagnosticsLanguageNote" xml:space="preserve"><value>Raw output from the Cortex command line. These messages are in English.</value></data>
   <data name="ShortcutRefreshHint" xml:space="preserve"><value>Shortcut: F5</value></data>
   <data name="ShortcutSaveHint" xml:space="preserve"><value>Shortcut: Ctrl+S</value></data>
@@ -529,16 +531,16 @@
   <data name="FlowCollect" xml:space="preserve"><value>Collect now</value></data>
   <data name="FlowIndex" xml:space="preserve"><value>2. Index the collected documents</value></data>
   <data name="FlowSearch" xml:space="preserve"><value>3. Search for a document</value></data>
-  <data name="FlowNextHelp" xml:space="preserve"><value>The configured sources will be collected, then indexed if the collection succeeds. The progress distinguishes the documents retrieved from their availability in search.</value></data>
+  <data name="FlowNextHelp" xml:space="preserve"><value>Your sources are downloaded, then prepared for search.</value></data>
   <data name="FlowSources" xml:space="preserve"><value>My sources</value></data>
   <data name="FlowAdvanced" xml:space="preserve"><value>Technical details and advanced options</value></data>
   <data name="FlowConfirmCount" xml:space="preserve"><value>Add these {0} pages</value></data>
   <data name="FlowScopeHelp" xml:space="preserve"><value>Choose what Cortex can search. The whole space also includes pages outside this page tree.</value></data>
   <data name="FlowScopeIdentity" xml:space="preserve"><value>{0} - space {1}</value></data>
   <data name="FlowSpaceHomepage" xml:space="preserve"><value>The space link is presented from its homepage.</value></data>
-  <data name="FlowCollectionUnavailable" xml:space="preserve"><value>The collection is not available. Check Settings or wait for the operation in progress to finish.</value></data>
+  <data name="FlowCollectionUnavailable" xml:space="preserve"><value>Confluence is not ready. Check its settings. The documents already on this computer were updated.</value></data>
   <data name="FlowCollecting" xml:space="preserve"><value>Reading Confluence documents...</value></data>
-  <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Collection not confirmed. Automatic indexing was not started. Check the result below.</value></data>
+  <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Confluence could not be read. The documents already on this computer were updated.</value></data>
   <data name="FlowIndexing" xml:space="preserve"><value>Preparing documents for search...</value></data>
   <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Availability in search not confirmed. Check the indexing result below.</value></data>
   <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexed. You can now search for a document.</value></data>
@@ -646,7 +648,7 @@
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} observed pages in the whole space.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>Detailed status</value></data>
   <data name="ExperienceInitializing" xml:space="preserve"><value>Preparing your document workspace...</value></data>
-  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Read configured Confluence sources, then prepare your documents for search. If collection fails, indexing does not start.</value></data>
+  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Downloads your Confluence sources, then prepares all your documents for search.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choose the folder containing your documents. Save it, then update your documents to make them searchable.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>The source response exceeds the supported size. No partial selection has been loaded.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Preparing the selection review. You can cancel this read without saving your changes.</value></data>

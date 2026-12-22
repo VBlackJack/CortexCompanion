@@ -164,7 +164,18 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
 
             if (state is not null && string.Equals(state.RunId, Path.GetFileName(runDirectory), StringComparison.Ordinal))
             {
-                return await ObserveAsync(ToHandle(runDirectory, state), cancellationToken);
+                SyncRunHandle handle = ToHandle(runDirectory, state);
+                try
+                {
+                    return await ObserveAsync(handle, cancellationToken);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                                  System.Text.Json.JsonException or InvalidDataException)
+                {
+                    FileLogger.Error("The latest detached sync run could not be read", exception);
+                    bool running = IsProcessAlive(handle.WorkerProcessId, handle.WorkerStartedAt);
+                    return new SyncRunSnapshot(handle, string.Empty, string.Empty, running, false, true, null, null);
+                }
             }
         }
 
@@ -313,9 +324,18 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
     private async Task RefuseLiveActiveRunAsync(CancellationToken cancellationToken)
     {
         string activePath = Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName);
-        SyncWorkerState? active = await SyncRunPersistence.ReadJsonAsync<SyncWorkerState>(
-            activePath,
-            cancellationToken);
+        SyncWorkerState? active;
+        try
+        {
+            active = await SyncRunPersistence.ReadJsonAsync<SyncWorkerState>(activePath, cancellationToken);
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            // Corrupt content can never name a live worker. A file that cannot be read still could.
+            FileLogger.Error("The active sync run marker is corrupt and is ignored", exception);
+            return;
+        }
+
         if (active is null)
         {
             return;
