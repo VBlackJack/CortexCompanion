@@ -230,6 +230,100 @@ public sealed class SettingsViewModelTests
         Assert.IsTrue(main.IsUpdateInProgress);
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task UserStopIsNotReportedAsAProblem(bool duringDownload)
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, 0)
+        { CollectionCancelled = duringDownload, IndexCancelled = !duringDownload };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+
+        await ExecuteAsync(main.UpdateDocumentsCommand);
+
+        Assert.AreEqual(UiStrings.FlowStopped, main.SourceProgress);
+        Assert.IsFalse(main.Pages.HasSourceError);
+        Assert.AreEqual(UiStrings.FlowStopped, main.Pages.StateMessage);
+        Assert.IsTrue(main.Pages.RetrySourceCommand.CanExecute(null));
+        Assert.AreNotEqual(DocumentsState.NeedsAttention, main.DocumentsState);
+        Assert.IsFalse(main.NeedsDocumentsAttention);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ASecondStartFromEitherEntryPointIsRefused(bool homeFirst)
+    {
+        using TemporaryDirectory temporary = new();
+        GuidedRunCoordinator runs = new(temporary.Path, 0) { CollectionGate = new TaskCompletionSource() };
+        await using SyncViewModel sync = CreateConfluenceSync(temporary, runs, out string cli);
+        await sync.InitializeAsync(false, CancellationToken.None);
+        TestContext context = await CreateInitializedContextAsync(temporary, cli, sync);
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        System.Windows.Input.ICommand first = homeFirst ? main.UpdateDocumentsCommand : main.CollectSourceCommand;
+        System.Windows.Input.ICommand second = homeFirst ? main.CollectSourceCommand : main.UpdateDocumentsCommand;
+
+        Task running = ExecuteAsync(first);
+        await WaitForAsync(() => sync.IsSyncRunning);
+        await ExecuteAsync(second);
+        Assert.IsTrue(main.IsUpdateInProgress);
+        runs.CollectionGate.SetResult();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.AreEqual(1, runs.Collections);
+        Assert.AreEqual(1, runs.Indexes);
+    }
+
+    [TestMethod]
+    public async Task ChangingOnlyTheConfluenceConfigurationRaisesTheHomeState()
+    {
+        using TemporaryDirectory temporary = new();
+        TestContext context = await CreateInitializedContextAsync(temporary, temporary.CreateFakeCli());
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        List<string?> raised = [];
+        main.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        // Only this property changes: a refresh would also raise others and hide a missing notification.
+        typeof(PagesViewModel).GetProperty(nameof(PagesViewModel.HasConfluenceConfiguration))!
+            .SetValue(main.Pages, !main.Pages.HasConfluenceConfiguration);
+
+        CollectionAssert.IsSubsetOf(HomeStateProperties, raised);
+    }
+
+    [TestMethod]
+    public async Task TheEndOfStartUpRaisesTheHomeState()
+    {
+        using TemporaryDirectory temporary = new();
+        TestContext context = await CreateInitializedContextAsync(temporary, temporary.CreateFakeCli());
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        List<string?> raised = [];
+        main.PropertyChanged += (_, e) =>
+        {
+            // Loading the settings raises the same names: only what follows the end of start-up counts.
+            if (e.PropertyName == nameof(MainViewModel.IsInitializing)) { raised.Clear(); }
+            raised.Add(e.PropertyName);
+        };
+
+        await main.InitializeAsync(await context.SettingsStore.LoadAsync());
+
+        Assert.IsFalse(main.IsInitializing);
+        CollectionAssert.IsSubsetOf(HomeStateProperties, raised);
+    }
+
+    private static readonly string[] HomeStateProperties =
+    [
+        nameof(MainViewModel.DocumentsState),
+        nameof(MainViewModel.DocumentsStatus),
+        nameof(MainViewModel.IsDocumentsReady),
+        nameof(MainViewModel.NeedsDocumentsAttention),
+        nameof(MainViewModel.RecommendedAction),
+        nameof(MainViewModel.ShowSearchAfterUpdate),
+    ];
+
     private static SyncViewModel CreateConfluenceSync(
         TemporaryDirectory temporary,
         ISyncRunCoordinator runs,
@@ -256,7 +350,7 @@ public sealed class SettingsViewModelTests
         }
     }
 
-    private sealed class GuidedRunCoordinator(string root, int collectionExit) : ISyncRunCoordinator
+    internal sealed class GuidedRunCoordinator(string root, int collectionExit) : ISyncRunCoordinator
     {
         public LocalIndexContext? LocalContext { get; set; }
         public int Collections { get; private set; }
@@ -264,6 +358,7 @@ public sealed class SettingsViewModelTests
         public int LatestReads { get; private set; }
         public int LocalExit { get; init; }
         public bool CollectionCancelled { get; init; }
+        public bool IndexCancelled { get; init; }
         public TaskCompletionSource? CollectionGate { get; init; }
         public TaskCompletionSource? LocalStartGate { get; init; }
         private SyncRunHandle? _heldCollection;
@@ -308,7 +403,7 @@ public sealed class SettingsViewModelTests
             }
 
             return new SyncRunSnapshot(handle, string.Empty, "{}", false, true, false,
-                collection ? collectionExit : LocalExit, null, collection && CollectionCancelled);
+                collection ? collectionExit : LocalExit, null, collection ? CollectionCancelled : IndexCancelled);
         }
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

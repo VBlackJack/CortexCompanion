@@ -281,17 +281,17 @@ public sealed class PagesViewModelTests
         PagesViewModel model = new(client, new PagesMutationService(client, new StubConfigStore(), new RejectingConfirmationService()), null, null,
             new ConfluenceConfigPathResolution(configPath, ConfluenceConfigPathOrigin.Default, "APPDATA"), []);
         await model.InitializeAsync(false);
-        model.SetIndexEvidence(new IndexFreshness("new", "old", "today", UiStrings.FreshnessPending) { LatestLocalRunSucceeded = true });
+        model.SetIndexEvidence(new IndexFreshness("new", "old", "today", IndexFreshnessState.Pending) { LatestLocalRunSucceeded = true });
         Assert.AreEqual(UiStrings.SourcesPending, model.SourceReadiness);
-        model.SetIndexEvidence(new IndexFreshness("new", "new", "today", UiStrings.FreshnessCurrent) { LatestLocalRunSucceeded = true });
+        model.SetIndexEvidence(new IndexFreshness("new", "new", "today", IndexFreshnessState.Current) { LatestLocalRunSucceeded = true });
         Assert.AreEqual(UiStrings.SourcesAvailable, model.SourceReadiness);
         model.BeginSourceUpdate();
         Assert.AreEqual(UiStrings.SourcesUpdating, model.SourceReadiness);
         Assert.IsFalse(model.CanMutate);
-        await model.EndSourceUpdateAsync(false);
+        await model.EndSourceUpdateAsync(UpdateStage.IndexFailed);
         Assert.AreEqual(UiStrings.SourcesAttention, model.SourceReadiness);
         client.SourceStatus = client.SourceStatus with { SelectionCurrent = false };
-        await model.EndSourceUpdateAsync(true);
+        await model.EndSourceUpdateAsync(UpdateStage.Done);
         Assert.AreNotEqual(UiStrings.SourcesAvailable, model.SourceReadiness);
     }
 

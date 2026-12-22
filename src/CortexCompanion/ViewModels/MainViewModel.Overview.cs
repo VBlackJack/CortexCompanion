@@ -14,23 +14,29 @@ public sealed partial class MainViewModel
 {
     private bool _isGuideExpanded = true;
     private AsyncRelayCommand _updateDocuments = null!;
-    private bool _isUpdatingDocuments;
+    private DocumentsUpdateFlow _updateFlow = null!;
 
     /// <summary>Updates optional Confluence sources before indexing local documents.</summary>
     public ICommand UpdateDocumentsCommand => _updateDocuments;
 
-    /// <summary>Reports only observed readiness, with recovery taking priority over indexing.</summary>
-    public string DocumentsStatus => !Settings.IsCliReady ? (IsInitializing ? UiStrings.ExperienceInitializing : UiStrings.ExperienceAttention) :
-        !Settings.HasSavedKnowledgeBase ? UiStrings.ExperienceSetup :
-        _isUpdatingDocuments || Sync.IsSyncRunning ? UiStrings.ExperienceWorking :
-        RequiresAttention ? UiStrings.ExperienceAttention :
-        NeedsIndexing ? UiStrings.ExperiencePending : UiStrings.ExperienceReady;
+    /// <summary>Gets the observed state of the documents, recovery taking priority over indexing.</summary>
+    public DocumentsState DocumentsState => DocumentsStateRules.Evaluate(
+        Settings.IsCliReady,
+        IsInitializing,
+        Settings.HasSavedKnowledgeBase,
+        _updateFlow.IsRunning || Sync.IsSyncRunning,
+        RequiresAttention,
+        NeedsIndexing);
+
+    /// <summary>Reports <see cref="DocumentsState"/> in words.</summary>
+    public string DocumentsStatus => DocumentsStateRules.Describe(DocumentsState);
 
     /// <summary>Gets whether documents are verified ready for search.</summary>
-    public bool IsDocumentsReady => DocumentsStatus == UiStrings.ExperienceReady;
+    public bool IsDocumentsReady => DocumentsState == DocumentsState.Ready;
 
     /// <summary>Gets whether the overview requires user attention before continuing.</summary>
-    public bool NeedsDocumentsAttention => DocumentsStatus == UiStrings.ExperienceAttention;
+    public bool NeedsDocumentsAttention =>
+        DocumentsState is DocumentsState.CortexUnavailable or DocumentsState.NeedsAttention;
 
     /// <summary>Shows the configured local source or an explicit empty state.</summary>
     public string LocalSourcePath => Settings.HasSavedKnowledgeBase ? Settings.SavedKnowledgeBasePath : UiStrings.ExperienceLocalEmpty;
@@ -39,7 +45,7 @@ public sealed partial class MainViewModel
     public bool IsGuideExpanded { get => _isGuideExpanded; set => SetProperty(ref _isGuideExpanded, value); }
 
     /// <summary>Gets whether any stage of a documents update, or the gap between two, is under way.</summary>
-    public bool IsUpdateInProgress => _isUpdatingDocuments || Sync.IsSyncRunning || Pages.IsApplyingSources;
+    public bool IsUpdateInProgress => _updateFlow.IsRunning || Sync.IsSyncRunning || Pages.IsApplyingSources;
 
     /// <summary>Gets the retained operation history.</summary>
     public HistoryViewModel History { get; }
@@ -67,18 +73,20 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets the recommended action based only on observed state.</summary>
     public string RecommendedAction => !Settings.IsCliReady || !Settings.HasSavedKnowledgeBase ? UiStrings.GuideConfigure :
-        _isUpdatingDocuments || Sync.IsSyncRunning ? UiStrings.GuideObserve :
+        _updateFlow.IsRunning || Sync.IsSyncRunning ? UiStrings.GuideObserve :
         RequiresAttention ? UiStrings.ExperienceRecover :
         NeedsIndexing ? UiStrings.ExperienceUpdate : UiStrings.GuideSearch;
 
-    private bool RequiresAttention => Sync.HasRecoveryAction || Pages.HasSourceError || Pages.SourceReadiness == UiStrings.SourcesAttention ||
-        Sync.HealthStatus == UiStrings.SyncHealthError || Sync.HealthStatus == UiStrings.SyncHealthDegraded ||
-        SourceProgress == UiStrings.FlowCollectionUnconfirmed || SourceProgress == UiStrings.FlowCollectionUnavailable;
+    private bool RequiresAttention => Sync.HasRecoveryAction || Pages.HasSourceError ||
+        Pages.ReadinessState == SourceReadinessState.Attention ||
+        Sync.HealthState is SyncHealthState.Error or SyncHealthState.Degraded ||
+        _updateFlow.Stage is UpdateStage.DownloadFailed or UpdateStage.DownloadUnavailable;
 
     private bool NeedsConfluenceEvidence => Pages.HasConfluenceConfiguration || Sync.CanRunConfluenceActions;
-    private bool LocalIndexReady => Sync.Freshness.MatchesLocalConfiguration(Settings.SavedIndexContext);
+    private bool LocalIndexReady => _updateFlow.IsLocalIndexReady;
     private bool NeedsIndexing => !LocalIndexReady ||
-        NeedsConfluenceEvidence && (Sync.Freshness.Status != UiStrings.FreshnessCurrent || Pages.SourceReadiness != UiStrings.SourcesAvailable);
+        NeedsConfluenceEvidence &&
+        (Sync.Freshness.State != IndexFreshnessState.Current || Pages.ReadinessState != SourceReadinessState.Available);
 
     /// <summary>Gets the observed completion of the persisted configuration step.</summary>
     public string SetupConfigurationState => Settings.HasSavedKnowledgeBase ? UiStrings.GuideDone : UiStrings.GuidePending;
@@ -123,12 +131,15 @@ public sealed partial class MainViewModel
 
     private void InitializeOverview()
     {
-        _updateDocuments = CreateReportedCommand(UpdateDocumentsAsync, () => Settings.HasSavedKnowledgeBase &&
-            !Settings.IsBusy && !Sync.IsSyncRunning && !Pages.IsApplyingSources && !Pages.IsBusy && !_isUpdatingDocuments);
-        _updateDocuments.ExecutionFailed += (_, _) => SourceProgress = UiStrings.FlowIndexUnconfirmed;
+        _updateFlow = new DocumentsUpdateFlow(() => Sync, () => Pages, () => Settings.SavedIndexContext, ShowUpdateProgress);
+        _updateFlow.Changed += OnUpdateFlowChanged;
+        _updateDocuments = CreateReportedCommand(() => _updateFlow.RunAsync(requireDownload: false),
+            () => Settings.HasSavedKnowledgeBase && !Settings.IsBusy && !Sync.IsSyncRunning &&
+                !Pages.IsApplyingSources && !Pages.IsBusy && !_updateFlow.IsRunning);
+        _updateDocuments.ExecutionFailed += (_, _) => _updateFlow.ReportFailure(UpdateStage.IndexFailed);
         ConfigureSourceExperience();
-        AsyncRelayCommand collect = CreateReportedCommand(CollectSourceAsync);
-        collect.ExecutionFailed += (_, _) => SourceProgress = UiStrings.FlowCollectionUnconfirmed;
+        AsyncRelayCommand collect = CreateReportedCommand(() => _updateFlow.RunAsync(requireDownload: true));
+        collect.ExecutionFailed += (_, _) => _updateFlow.ReportFailure(UpdateStage.DownloadFailed);
         CollectSourceCommand = collect;
         Settings.PropertyChanged += OnOverviewChanged;
         Sync.PropertyChanged += OnOverviewChanged;
@@ -138,7 +149,7 @@ public sealed partial class MainViewModel
             if (Settings.HasSavedKnowledgeBase && !RequiresAttention && NeedsIndexing && _updateDocuments.CanExecute(null))
             { _updateDocuments.Execute(null); return Task.CompletedTask; }
             Navigate(!Settings.IsCliReady || !Settings.HasSavedKnowledgeBase ? NavigationPage.Settings :
-                Sync.IsSyncRunning || _isUpdatingDocuments || RequiresAttention || NeedsIndexing
+                Sync.IsSyncRunning || _updateFlow.IsRunning || RequiresAttention || NeedsIndexing
                     ? NavigationPage.LocalKnowledgeBase : NavigationPage.Search);
             return Task.CompletedTask;
         });
@@ -152,127 +163,65 @@ public sealed partial class MainViewModel
     /// <summary>Collects configured sources and indexes only after an observed successful collection.</summary>
     public ICommand CollectSourceCommand { get; private set; } = null!;
 
-    private string _sourceProgress = string.Empty;
     private bool _sourceNavigation;
+
     /// <summary>Reports collection and indexing as separate observed stages.</summary>
-    public string SourceProgress
-    {
-        get => _sourceProgress;
-        private set
-        {
-            if (SetProperty(ref _sourceProgress, value)) { RaiseDocumentsState(); }
-        }
-    }
+    public string SourceProgress => DocumentsStateRules.Describe(_updateFlow.Stage);
 
     /// <summary>Offers search after the shared workflow confirms indexing.</summary>
-    public bool ShowSearchAfterUpdate => SourceProgress == UiStrings.FlowSearchReady && !NeedsIndexing;
+    public bool ShowSearchAfterUpdate => _updateFlow.Stage == UpdateStage.Done && !NeedsIndexing;
 
     private void ConfigureSourceExperience()
     {
         PagesViewModel owner = Pages;
-        owner.ApplySourcesAsync = async () => { if (ReferenceEquals(owner, Pages)) { await CollectSourceAsync(); } };
+        owner.ApplySourcesAsync = async () =>
+        {
+            if (ReferenceEquals(owner, Pages)) { await _updateFlow.RunAsync(requireDownload: true); }
+        };
         owner.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
         owner.PropertyChanged += OnSourceOverviewChanged;
     }
 
-    private async Task UpdateDocumentsAsync()
+    private void ShowUpdateProgress()
     {
-        if (_isUpdatingDocuments || Sync.IsSyncRunning || Pages.IsApplyingSources) { return; }
-        _isUpdatingDocuments = true;
-        SourceProgress = UiStrings.ExperienceChecking;
-        RefreshOverview();
-        PagesViewModel owner = Pages;
-        owner.BeginSourceUpdate();
-        try { await CollectSourceCoreAsync(requireConfluence: false); }
-        finally
-        {
-            owner.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
-            try { await owner.EndSourceUpdateAsync(ReferenceEquals(owner, Pages) && SourceProgress == UiStrings.FlowSearchReady); }
-            finally { _isUpdatingDocuments = false; RefreshOverview(); }
-        }
-    }
-
-    private async Task CollectSourceAsync()
-    {
-        PagesViewModel owner = Pages;
-        if (owner.IsApplyingSources || Sync.IsSyncRunning) { return; }
-        SourceProgress = UiStrings.FlowCollecting;
-        owner.BeginSourceUpdate();
-        try { await CollectSourceCoreAsync(); }
-        finally
-        {
-            bool succeeded = ReferenceEquals(owner, Pages) && SourceProgress == UiStrings.FlowSearchReady;
-            owner.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
-            await owner.EndSourceUpdateAsync(succeeded);
-        }
-    }
-
-    private async Task CollectSourceCoreAsync(bool requireConfluence = true)
-    {
-        SyncViewModel runtime = Sync;
+        // The update refreshes the page itself, so opening it must not refresh it a second time.
         _sourceNavigation = true;
         try { Navigate(NavigationPage.LocalKnowledgeBase); }
         finally { _sourceNavigation = false; }
-        await ((AsyncRelayCommand)runtime.RefreshCommand).ExecuteAsync(null);
-        if (!ReferenceEquals(runtime, Sync)) { SourceProgress = UiStrings.FlowIndexUnconfirmed; return; }
-        // A failed download is remembered: the documents already on disk are still prepared.
-        string? downloadFailure = null;
-        if (requireConfluence || runtime.CanRunConfluenceActions || Pages.HasConfluenceConfiguration)
-        {
-            if (!runtime.ConfluenceSyncCommand.CanExecute(null))
-            { downloadFailure = UiStrings.FlowCollectionUnavailable; }
-            else
-            {
-                SourceProgress = UiStrings.FlowCollecting;
-                await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
-                if (!ReferenceEquals(runtime, Sync)) { SourceProgress = UiStrings.FlowCollectionUnconfirmed; return; }
-                if (runtime.LastRunCancelled) { SourceProgress = UiStrings.FlowStopped; return; }
-                if (!runtime.LastRunSucceeded) { downloadFailure = UiStrings.FlowCollectionUnconfirmed; }
-            }
-        }
-        SourceProgress = UiStrings.FlowIndexing;
-        if (!runtime.SyncCommand.CanExecute(null))
-        {
-            SourceProgress = UiStrings.FlowIndexUnconfirmed;
-            return;
-        }
-        await ((AsyncRelayCommand)runtime.SyncCommand).ExecuteAsync(null);
-        if (ReferenceEquals(runtime, Sync) && runtime.LastRunCancelled) { SourceProgress = UiStrings.FlowStopped; return; }
-        bool indexed = ReferenceEquals(runtime, Sync) && runtime.LastRunSucceeded;
-        if (downloadFailure is not null)
-        {
-            SourceProgress = indexed ? downloadFailure : UiStrings.FlowIndexUnconfirmed;
-            return;
-        }
-        SourceProgress = indexed && LocalIndexReady &&
-            (!NeedsConfluenceEvidence || runtime.Freshness.Status == UiStrings.FreshnessCurrent)
-            ? UiStrings.FlowSearchReady : UiStrings.FlowIndexUnconfirmed;
+    }
+
+    private void OnUpdateFlowChanged(object? sender, EventArgs eventArgs)
+    {
+        OnPropertyChanged(nameof(SourceProgress));
+        RefreshOverview();
     }
 
     private void OnSourceOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(PagesViewModel.HasSourceError) or nameof(PagesViewModel.SourceReadiness)
-            or nameof(PagesViewModel.IsApplyingSources))
+            or nameof(PagesViewModel.IsApplyingSources) or nameof(PagesViewModel.HasConfluenceConfiguration))
         { RaiseDocumentsState(); }
-        if (e.PropertyName is nameof(PagesViewModel.IsBusy) or nameof(PagesViewModel.IsApplyingSources) or nameof(PagesViewModel.HasConfluenceConfiguration))
-        { _updateDocuments?.RaiseCanExecuteChanged(); }
+        else if (e.PropertyName == nameof(PagesViewModel.IsBusy))
+        { _updateDocuments.RaiseCanExecuteChanged(); }
     }
 
     private void OnOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) && !LocalIndexReady && SourceProgress == UiStrings.FlowSearchReady)
-        { SourceProgress = string.Empty; }
+        if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) && !LocalIndexReady && _updateFlow.Stage == UpdateStage.Done)
+        { _updateFlow.Reset(); }
         RefreshOverview();
     }
 
     private void RaiseDocumentsState()
     {
+        OnPropertyChanged(nameof(DocumentsState));
         OnPropertyChanged(nameof(DocumentsStatus));
         OnPropertyChanged(nameof(IsDocumentsReady));
         OnPropertyChanged(nameof(NeedsDocumentsAttention));
         OnPropertyChanged(nameof(RecommendedAction));
         OnPropertyChanged(nameof(ShowSearchAfterUpdate));
         OnPropertyChanged(nameof(IsUpdateInProgress));
+        _updateDocuments?.RaiseCanExecuteChanged();
     }
 
     private void RefreshOverview()
@@ -281,7 +230,6 @@ public sealed partial class MainViewModel
         Pages.SetRuntimeBusy(Sync.IsSyncRunning);
         RaiseDocumentsState();
         OnPropertyChanged(nameof(LocalSourcePath));
-        _updateDocuments?.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(SetupConfigurationState));
         OnPropertyChanged(nameof(SetupIndexState));
         OnPropertyChanged(nameof(HasSkippedSources));

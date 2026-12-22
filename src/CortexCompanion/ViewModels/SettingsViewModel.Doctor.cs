@@ -22,6 +22,7 @@ public sealed partial class SettingsViewModel
     private AsyncRelayCommand _connectAiToolsCommand = null!;
     private DoctorReport? _latestDoctorReport;
     private string _healthStatusText = UiStrings.SettingsHealthUnavailable;
+    private bool _isHealthUnavailableShown = true;
     private string _healthRemediationText = string.Empty;
     private string _healthDetailsText = string.Empty;
 
@@ -32,7 +33,12 @@ public sealed partial class SettingsViewModel
     public string HealthStatusText
     {
         get => _healthStatusText;
-        private set => SetProperty(ref _healthStatusText, value);
+        private set
+        {
+            // Any other message replaces the unavailable one.
+            _isHealthUnavailableShown = false;
+            SetProperty(ref _healthStatusText, value);
+        }
     }
 
     /// <summary>Gets the optional guided remediation notice derived from doctor checks.</summary>
@@ -99,8 +105,9 @@ public sealed partial class SettingsViewModel
         if (!IsCliReady || _doctorClient is null)
         {
             HealthStatusText = UiStrings.SettingsHealthUnavailable;
+            _isHealthUnavailableShown = true;
         }
-        else if (HealthStatusText == UiStrings.SettingsHealthUnavailable)
+        else if (_isHealthUnavailableShown)
         {
             HealthStatusText = UiStrings.SettingsHealthStatusIdle;
         }

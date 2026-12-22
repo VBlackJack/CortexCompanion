@@ -124,8 +124,10 @@ public sealed partial class PagesViewModel
             ConfluenceConfigValidationException or ConfluenceConfigLockedException or ConfluenceConfigMutationException or IOException)
         {
             SetSourceError(DescribeFailure(exception));
-            if (exception.Message == UiStrings.PagesRejectWholeSpaceCovered ||
-                exception.Message == UiStrings.PagesRejectPageAlreadyConfigured)
+            if (exception is PageMutationRejectedException
+                {
+                    Reason: PageMutationRejectionReason.WholeSpaceCovered or PageMutationRejectionReason.PageAlreadyConfigured,
+                })
             {
                 SourceAdded = true;
             }

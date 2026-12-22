@@ -40,6 +40,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly AsyncRelayCommand _savePreferencesCommand;
     private string _preferencesStatusText = string.Empty;
     private bool _preferencesInitialized;
+    private bool _isPreferencesSaved;
     private string _knowledgeBasePath = string.Empty;
     private string _knowledgeBaseBaseline = string.Empty;
     private string _cliValidationMessage = UiStrings.SettingsCliNotConfigured;
@@ -182,19 +183,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string PreferencesStatusText
     {
         get => _preferencesStatusText;
-        private set
-        {
-            if (SetProperty(ref _preferencesStatusText, value))
-            {
-                OnPropertyChanged(nameof(IsPreferencesSaved));
-            }
-        }
+        private set => SetProperty(ref _preferencesStatusText, value);
     }
 
     /// <summary>Gets whether the appearance and language confirmation represents a saved state.</summary>
-    public bool IsPreferencesSaved =>
-        PreferencesStatusText == UiStrings.SettingsPreferencesSaved ||
-        PreferencesStatusText == UiStrings.SettingsPreferencesSavedRestart;
+    public bool IsPreferencesSaved
+    {
+        get => _isPreferencesSaved;
+        private set => SetProperty(ref _isPreferencesSaved, value);
+    }
 
     /// <summary>Gets how the current status message must be read.</summary>
     public StatusSeverity StatusSeverity
@@ -588,12 +585,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 ? UiStrings.SettingsPreferencesSavedRestart
                 : UiStrings.SettingsPreferencesSaved;
             PreferencesStatusText = confirmation;
+            IsPreferencesSaved = true;
             SetStatus(confirmation, StatusSeverity.Success);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             FileLogger.Error("Appearance and language preferences could not be saved", exception);
             PreferencesStatusText = UiStrings.SettingsSaveFailed;
+            IsPreferencesSaved = false;
             SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
         }
         finally

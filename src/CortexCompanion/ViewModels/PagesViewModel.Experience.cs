@@ -55,12 +55,15 @@ public sealed partial class PagesViewModel
     /// <summary>Allows a session undo only while mutations are enabled; CAS is rechecked on use.</summary>
     public bool CanUndoRemoval => _mutations?.CanUndoRemoval == true && CanMutate && !HasOverrides;
     /// <summary>Requires matching selection and indexed generation evidence before declaring availability.</summary>
-    public string SourceReadiness => IsApplyingSources ? UiStrings.SourcesUpdating :
-        HasSourceError || _sourceStatus?.Status is "error" or "degraded" ? UiStrings.SourcesAttention :
-        _sourceStatus is null ? (SourceAdded ? UiStrings.SourcesPending : UiStrings.SourcesUnknown) :
-        !_sourceStatus.SelectionCurrent ? UiStrings.SourcesPending :
+    public SourceReadinessState ReadinessState => IsApplyingSources ? SourceReadinessState.Updating :
+        HasSourceError || _sourceStatus?.Status is "error" or "degraded" ? SourceReadinessState.Attention :
+        _sourceStatus is null ? (SourceAdded ? SourceReadinessState.Pending : SourceReadinessState.Unknown) :
+        !_sourceStatus.SelectionCurrent ? SourceReadinessState.Pending :
         _sourceStatus.GenerationId is not null && _indexEvidence?.LatestLocalRunSucceeded == true &&
-        _sourceStatus.GenerationId == _indexEvidence.Indexed ? UiStrings.SourcesAvailable : UiStrings.SourcesPending;
+        _sourceStatus.GenerationId == _indexEvidence.Indexed
+            ? SourceReadinessState.Available : SourceReadinessState.Pending;
+    /// <summary>Gets <see cref="ReadinessState"/> in words.</summary>
+    public string SourceReadiness => DocumentsStateRules.Describe(ReadinessState);
     /// <summary>Starts the guarded shared-generation update.</summary>
     public ICommand ApplyPendingSourcesCommand => _applyPendingSourcesCommand;
     /// <summary>Restores the last removal through an exact resulting-hash check.</summary>
@@ -86,7 +89,7 @@ public sealed partial class PagesViewModel
     }
 
     private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); }
-    private void NotifySourceState() { OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); }
+    private void NotifySourceState() { OnPropertyChanged(nameof(ReadinessState)); OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); }
     private void SetSourceError(string message) { HasSourceError = true; StateMessage = message; NotifySourceState(); }
     private void ClearSourceError() { HasSourceError = false; }
 
@@ -103,12 +106,24 @@ public sealed partial class PagesViewModel
     /// <summary>Locks source mutation for the complete collection/indexing operation.</summary>
     public void BeginSourceUpdate() { ClearSourceError(); IsApplyingSources = true; }
     /// <summary>Reloads publication evidence after the shell finishes, preserving pending work after failure.</summary>
-    public async Task EndSourceUpdateAsync(bool succeeded)
+    public async Task EndSourceUpdateAsync(UpdateStage outcome)
     {
         IsApplyingSources = false;
         await RefreshAsync();
-        if (succeeded && _sourceStatus?.SelectionCurrent == true) { SourceAdded = false; ClearSourceError(); }
-        else if (!succeeded) { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); }
+        if (outcome == UpdateStage.Done)
+        {
+            if (_sourceStatus?.SelectionCurrent == true) { SourceAdded = false; ClearSourceError(); }
+        }
+        else if (outcome == UpdateStage.Stopped)
+        {
+            // A stop is the user's own choice. A failure found while reading the sources stays shown.
+            if (!HasSourceError)
+            {
+                _retryAction = ApplySourcesAsync;
+                StateMessage = DocumentsStateRules.Describe(outcome);
+            }
+        }
+        else { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); }
         NotifySourceState();
     }
 

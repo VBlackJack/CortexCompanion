@@ -1,0 +1,75 @@
+// Copyright 2026 Julien Bombled
+// Licensed under the Apache License, Version 2.0.
+
+using CortexCompanion.Localization;
+using CortexCompanion.Models;
+
+namespace CortexCompanion.ViewModels;
+
+/// <summary>Decides the documents state and gives every typed state its displayed text.</summary>
+public static class DocumentsStateRules
+{
+    /// <summary>Returns the state of the documents, the first matching condition taking priority.</summary>
+    public static DocumentsState Evaluate(
+        bool isCortexReady,
+        bool isInitializing,
+        bool hasFolder,
+        bool isUpdating,
+        bool requiresAttention,
+        bool needsUpdate) =>
+        !isCortexReady ? (isInitializing ? DocumentsState.Checking : DocumentsState.CortexUnavailable) :
+        !hasFolder ? DocumentsState.NoFolder :
+        isUpdating ? DocumentsState.Updating :
+        requiresAttention ? DocumentsState.NeedsAttention :
+        needsUpdate ? DocumentsState.UpdateNeeded : DocumentsState.Ready;
+
+    /// <summary>Gets the text shown for a documents state.</summary>
+    public static string Describe(DocumentsState state) => state switch
+    {
+        DocumentsState.Checking => UiStrings.ExperienceInitializing,
+        DocumentsState.CortexUnavailable or DocumentsState.NeedsAttention => UiStrings.ExperienceAttention,
+        DocumentsState.NoFolder => UiStrings.ExperienceSetup,
+        DocumentsState.Updating => UiStrings.ExperienceWorking,
+        DocumentsState.UpdateNeeded => UiStrings.ExperiencePending,
+        DocumentsState.Ready => UiStrings.ExperienceReady,
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+    };
+
+    /// <summary>Gets the text shown for an update stage, empty when there is nothing to report.</summary>
+    public static string Describe(UpdateStage stage) => stage switch
+    {
+        UpdateStage.None => string.Empty,
+        UpdateStage.Checking => UiStrings.ExperienceChecking,
+        UpdateStage.Downloading => UiStrings.FlowCollecting,
+        UpdateStage.DownloadUnavailable => UiStrings.FlowCollectionUnavailable,
+        UpdateStage.DownloadFailed => UiStrings.FlowCollectionUnconfirmed,
+        UpdateStage.Indexing => UiStrings.FlowIndexing,
+        UpdateStage.Stopped => UiStrings.FlowStopped,
+        UpdateStage.IndexFailed => UiStrings.FlowIndexUnconfirmed,
+        UpdateStage.Done => UiStrings.FlowSearchReady,
+        _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null),
+    };
+
+    /// <summary>Gets the text shown for the latest download attempt.</summary>
+    public static string Describe(SyncHealthState state) => state switch
+    {
+        SyncHealthState.NeverRun => UiStrings.SyncNeverRun,
+        SyncHealthState.Ok => UiStrings.SyncHealthOk,
+        SyncHealthState.Degraded => UiStrings.SyncHealthDegraded,
+        SyncHealthState.Error => UiStrings.SyncHealthError,
+        SyncHealthState.Busy => UiStrings.SyncHealthLockedInformation,
+        SyncHealthState.Unreadable => UiStrings.SyncHealthUnreadable,
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+    };
+
+    /// <summary>Gets the text shown for the readiness of the Confluence sources.</summary>
+    public static string Describe(SourceReadinessState state) => state switch
+    {
+        SourceReadinessState.Unknown => UiStrings.SourcesUnknown,
+        SourceReadinessState.Updating => UiStrings.SourcesUpdating,
+        SourceReadinessState.Attention => UiStrings.SourcesAttention,
+        SourceReadinessState.Pending => UiStrings.SourcesPending,
+        SourceReadinessState.Available => UiStrings.SourcesAvailable,
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+    };
+}

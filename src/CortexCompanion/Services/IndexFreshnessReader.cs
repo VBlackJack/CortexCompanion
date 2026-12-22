@@ -86,10 +86,10 @@ public sealed class IndexFreshnessReader(string runsDirectory, IngestionPathReso
             unavailableSections = 0;
         }
 
-        string status = published is null || completed is null ? UiStrings.FreshnessUnknown :
-            latestSucceeded && published == indexed ? UiStrings.FreshnessCurrent : UiStrings.FreshnessPending;
+        IndexFreshnessState state = published is null || completed is null ? IndexFreshnessState.Unknown :
+            latestSucceeded && published == indexed ? IndexFreshnessState.Current : IndexFreshnessState.Pending;
         return new(published ?? UiStrings.ValueUnknown, indexed ?? UiStrings.ValueUnknown,
-            completed?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown, status)
+            completed?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown, state)
         {
             LatestLocalRunSucceeded = latestSucceeded,
             SkippedSourceCount = skippedSources,
@@ -100,8 +100,16 @@ public sealed class IndexFreshnessReader(string runsDirectory, IngestionPathReso
 }
 
 /// <summary>Separates publication identity, indexed identity, timestamp and evidence status.</summary>
-public sealed record IndexFreshness(string Published, string Indexed, string LastIndex, string Status)
+public sealed record IndexFreshness(string Published, string Indexed, string LastIndex, IndexFreshnessState State)
 {
+    /// <summary>Gets <see cref="State"/> in words.</summary>
+    public string Status => State switch
+    {
+        IndexFreshnessState.Current => UiStrings.FreshnessCurrent,
+        IndexFreshnessState.Pending => UiStrings.FreshnessPending,
+        _ => UiStrings.FreshnessUnknown,
+    };
+
     /// <summary>Gets whether the newest observed local run completed successfully.</summary>
     public bool LatestLocalRunSucceeded { get; init; }
 

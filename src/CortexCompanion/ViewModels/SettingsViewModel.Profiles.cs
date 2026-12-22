@@ -22,6 +22,7 @@ public sealed partial class SettingsViewModel
     private AsyncRelayCommand _exportProfileCommand = null!;
     private bool _replaceExistingConfluenceSpaces;
     private string _profileStatusText = UiStrings.SettingsProfilesUnavailable;
+    private bool _isProfileUnavailableShown = true;
 
     /// <summary>Raised after a team profile changes local settings; carries whether Confluence config changed.</summary>
     public event Func<bool, Task>? TeamProfileAppliedAsync;
@@ -37,7 +38,12 @@ public sealed partial class SettingsViewModel
     public string ProfileStatusText
     {
         get => _profileStatusText;
-        private set => SetProperty(ref _profileStatusText, value);
+        private set
+        {
+            // Any other message replaces the unavailable one.
+            _isProfileUnavailableShown = false;
+            SetProperty(ref _profileStatusText, value);
+        }
     }
 
     /// <summary>Gets or sets the application-owned directory that holds the pinned copy of a previewed profile.</summary>
@@ -71,8 +77,9 @@ public sealed partial class SettingsViewModel
         if (!IsCliReady || _teamProfileClient is null)
         {
             ProfileStatusText = UiStrings.SettingsProfilesUnavailable;
+            _isProfileUnavailableShown = true;
         }
-        else if (ProfileStatusText == UiStrings.SettingsProfilesUnavailable)
+        else if (_isProfileUnavailableShown)
         {
             ProfileStatusText = UiStrings.SettingsProfilesStatusIdle;
         }

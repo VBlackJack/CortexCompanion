@@ -37,11 +37,11 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private string? _finishedRunId;
     private bool _disposed;
     private string _stateMessage = UiStrings.SyncLoading;
-    private string _healthStatus = UiStrings.SyncNeverRun;
+    private SyncHealthState _healthState = SyncHealthState.NeverRun;
     private string _lastAttempt = UiStrings.ValueUnknown;
     private string _lastSuccess = UiStrings.ValueUnknown;
     private string _errorCode = UiStrings.ValueNone;
-    private string _actionRequired = UiStrings.ValueNone;
+    private string? _actionRequired;
     private int _seen;
     private int _converted;
     private int _failed;
@@ -65,7 +65,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private bool _isSyncRunning;
     private bool _isReadOnly = true;
     private IndexFreshness _freshness = new(UiStrings.ValueUnknown, UiStrings.ValueUnknown,
-        UiStrings.ValueUnknown, UiStrings.FreshnessUnknown);
+        UiStrings.ValueUnknown, IndexFreshnessState.Unknown);
 
     /// <summary>Gets the optional durable observation reader for this runtime.</summary>
     public IndexFreshnessReader? FreshnessReader { get; init; }
@@ -136,12 +136,15 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         private set => SetProperty(ref _stateMessage, value);
     }
 
-    /// <summary>Gets the honest status of the latest persisted attempt.</summary>
-    public string HealthStatus
+    /// <summary>Gets the typed outcome of the latest persisted attempt.</summary>
+    public SyncHealthState HealthState
     {
-        get => _healthStatus;
-        private set => SetProperty(ref _healthStatus, value);
+        get => _healthState;
+        private set { if (SetProperty(ref _healthState, value)) { OnPropertyChanged(nameof(HealthStatus)); } }
     }
+
+    /// <summary>Gets the honest status of the latest persisted attempt.</summary>
+    public string HealthStatus => DocumentsStateRules.Describe(HealthState);
 
     /// <summary>Gets the localized last-attempt value.</summary>
     public string LastAttempt
@@ -165,14 +168,10 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     }
 
     /// <summary>Gets the persisted operator action.</summary>
-    public string ActionRequired
-    {
-        get => _actionRequired;
-        private set { if (SetProperty(ref _actionRequired, value)) { OnPropertyChanged(nameof(HasRecoveryAction)); } }
-    }
+    public string ActionRequired => _actionRequired ?? UiStrings.ValueNone;
 
     /// <summary>Shows actionable recovery independently of advanced diagnostics.</summary>
-    public bool HasRecoveryAction => !string.IsNullOrWhiteSpace(ActionRequired) && ActionRequired != UiStrings.ValueNone;
+    public bool HasRecoveryAction => !string.IsNullOrWhiteSpace(_actionRequired);
 
     /// <summary>Gets the persisted seen count.</summary>
     public int Seen { get => _seen; private set => SetProperty(ref _seen, value); }
@@ -412,7 +411,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         }
         if (_ingestionPath is null)
         {
-            ClearHealth(UiStrings.SyncHealthUnreadable);
+            ClearHealth(SyncHealthState.Unreadable);
         }
         else
         {
@@ -762,31 +761,31 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     {
         if (result.State == IngestionHealthReadState.Missing)
         {
-            ClearHealth(UiStrings.SyncNeverRun);
+            ClearHealth(SyncHealthState.NeverRun);
             return;
         }
 
         if (result.State == IngestionHealthReadState.Unreadable || result.Snapshot is null)
         {
-            ClearHealth(UiStrings.SyncHealthUnreadable);
+            ClearHealth(SyncHealthState.Unreadable);
             return;
         }
 
         IngestionHealthSnapshot snapshot = result.Snapshot;
         HasHealth = true;
-        HealthStatus = string.Equals(snapshot.ErrorCode, "sync_already_running", StringComparison.Ordinal)
-            ? UiStrings.SyncHealthLockedInformation
+        HealthState = string.Equals(snapshot.ErrorCode, "sync_already_running", StringComparison.Ordinal)
+            ? SyncHealthState.Busy
             : snapshot.Status switch
             {
-                "ok" => UiStrings.SyncHealthOk,
-                "degraded" => UiStrings.SyncHealthDegraded,
-                "error" => UiStrings.SyncHealthError,
-                _ => UiStrings.SyncHealthUnreadable,
+                "ok" => SyncHealthState.Ok,
+                "degraded" => SyncHealthState.Degraded,
+                "error" => SyncHealthState.Error,
+                _ => SyncHealthState.Unreadable,
             };
         LastAttempt = FormatDateTime(snapshot.LastAttemptAt);
         LastSuccess = snapshot.LastSuccessAt is null ? UiStrings.ValueNone : FormatDateTime(snapshot.LastSuccessAt.Value);
         ErrorCode = snapshot.ErrorCode ?? UiStrings.ValueNone;
-        ActionRequired = snapshot.ActionRequired ?? UiStrings.ValueNone;
+        SetActionRequired(snapshot.ActionRequired);
         Seen = snapshot.Counts.Seen;
         Converted = snapshot.Counts.Converted;
         Failed = snapshot.Counts.Failed;
@@ -794,14 +793,22 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         Tombstones = snapshot.Counts.Tombstones;
     }
 
-    private void ClearHealth(string status)
+    private void SetActionRequired(string? action)
+    {
+        if (SetProperty(ref _actionRequired, action, nameof(ActionRequired)))
+        {
+            OnPropertyChanged(nameof(HasRecoveryAction));
+        }
+    }
+
+    private void ClearHealth(SyncHealthState state)
     {
         HasHealth = false;
-        HealthStatus = status;
+        HealthState = state;
         LastAttempt = UiStrings.ValueUnknown;
         LastSuccess = UiStrings.ValueUnknown;
         ErrorCode = UiStrings.ValueNone;
-        ActionRequired = UiStrings.ValueNone;
+        SetActionRequired(null);
         Seen = 0;
         Converted = 0;
         Failed = 0;
