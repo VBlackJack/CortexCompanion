@@ -305,9 +305,9 @@ git config core.hooksPath .githooks
 
 Nine Python scripts under `tests/interop/` prove the contract Companion shares with
 the Cortex CLI on one machine. The `interoperability` workflow in both repositories
-runs them against the peer repository's `main` on every push and pull request.
-For coordinated changes, its manual `peer_ref` input selects the matching peer
-branch or commit. The scripts can also be run locally against sibling checkouts.
+runs them on every push and pull request against the peer branch of the same name
+when it exists, and against the peer repository's `main` otherwise. Its manual
+`peer_ref` input selects another peer branch or commit. The scripts can also be run locally against sibling checkouts.
 
 - `lock_interop_proof.py` takes the configuration lock from each side in turn and
   expects the other side to be refused (the C# probe exits with code `2`, the

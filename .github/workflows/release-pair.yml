@@ -28,12 +28,14 @@ jobs:
       - name: Checkout Cortex
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
+          persist-credentials: false
           repository: VBlackJack/Cortex
           ref: ${{ inputs.cortex_sha }}
           path: Cortex
       - name: Checkout Companion
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
+          persist-credentials: false
           repository: VBlackJack/CortexCompanion
           ref: ${{ inputs.companion_sha }}
           path: CortexCompanion

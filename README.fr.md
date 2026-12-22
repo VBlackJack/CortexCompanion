@@ -328,9 +328,9 @@ git config core.hooksPath .githooks
 
 Neuf scripts Python sous `tests/interop/` prouvent le contrat que Companion partage
 avec la CLI Cortex sur une même machine. Le workflow `interoperability` des deux
-dépôts les exécute contre `main` du dépôt partenaire à chaque push et pull request.
-Pour un changement coordonné, son paramètre manuel `peer_ref` permet de choisir la
-branche ou le commit partenaire. Les scripts restent exécutables localement avec
+dépôts les exécute à chaque push et pull request contre la branche partenaire de
+même nom si elle existe, sinon contre `main` du dépôt partenaire. Son paramètre
+manuel `peer_ref` permet de choisir une autre branche ou un commit partenaire. Les scripts restent exécutables localement avec
 les deux dépôts côte à côte et couvrent les schémas TOML v1, v2 et v3.
 
 - `lock_interop_proof.py` prend le verrou de configuration depuis chaque côté à tour
