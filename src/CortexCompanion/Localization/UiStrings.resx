@@ -286,15 +286,14 @@
   <data name="SchedulingRefresh" xml:space="preserve"><value>Reload</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - ingestion scheduling - contract 1</value></data>
   <data name="SchedulingReadOnly" xml:space="preserve"><value>Read-only: creation, editing and deletion are disabled. The task status remains readable.</value></data>
-  <data name="SchedulingSessionRequired" xml:space="preserve"><value>The task runs only while your Windows session is open. No administrator rights are required.</value></data>
-  <data name="SchedulingNotConfigured" xml:space="preserve"><value>The Cortex path or Confluence sources are not configured yet: connect Cortex in Settings, then initialize Confluence in My sources. Actions stay disabled, while the current state remains readable.</value></data>
+  <data name="SchedulingNotConfigured" xml:space="preserve"><value>Connect Cortex in Settings first. The schedule can be turned on after that.</value></data>
   <data name="SchedulingPresetLabel" xml:space="preserve"><value>Frequency</value></data>
-  <data name="SchedulingPresetDaily" xml:space="preserve"><value>Daily</value></data>
-  <data name="SchedulingPresetHourly" xml:space="preserve"><value>Hourly</value></data>
-  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Daily start time (HH:mm, e.g. 02:00)</value></data>
-  <data name="SchedulingCreateOrUpdate" xml:space="preserve"><value>Create or reconfigure</value></data>
-  <data name="SchedulingDelete" xml:space="preserve"><value>Delete the task</value></data>
-  <data name="SchedulingStateTitle" xml:space="preserve"><value>Task status</value></data>
+  <data name="SchedulingPresetDaily" xml:space="preserve"><value>Every day</value></data>
+  <data name="SchedulingPresetHourly" xml:space="preserve"><value>Every hour</value></data>
+  <data name="SchedulingStartTimeLabel" xml:space="preserve"><value>Start time (HH:mm, for example 12:30)</value></data>
+  <data name="SchedulingCreateOrUpdate" xml:space="preserve"><value>Turn on automatic update</value></data>
+  <data name="SchedulingDelete" xml:space="preserve"><value>Turn off automatic update</value></data>
+  <data name="SchedulingStateTitle" xml:space="preserve"><value>Technical details of the Windows task</value></data>
   <data name="SchedulingStateLabel" xml:space="preserve"><value>Status</value></data>
   <data name="SchedulingNextRunLabel" xml:space="preserve"><value>Next run</value></data>
   <data name="SchedulingLastRunLabel" xml:space="preserve"><value>Last run</value></data>
@@ -312,16 +311,16 @@
   <data name="SchedulingRunningSinceFormat" xml:space="preserve"><value>Running since {0}</value></data>
   <data name="SchedulingRunningSinceApproximateFormat" xml:space="preserve"><value>Running since approximately {0}</value></data>
   <data name="SchedulingNextRunDisabledFormat" xml:space="preserve"><value>{0} - task disabled, this run will not take place while it stays disabled</value></data>
-  <data name="SchedulingResultSuccess" xml:space="preserve"><value>Completed without error</value></data>
-  <data name="SchedulingResultNothingToDo" xml:space="preserve"><value>Nothing to do, nothing new to publish</value></data>
-  <data name="SchedulingResultFailure" xml:space="preserve"><value>Failed</value></data>
+  <data name="SchedulingResultSuccess" xml:space="preserve"><value>Documents updated</value></data>
+  <data name="SchedulingResultNothingToDo" xml:space="preserve"><value>Not completed this time: another update was running, or it was stopped</value></data>
+  <data name="SchedulingResultFailure" xml:space="preserve"><value>Something went wrong. Open History to see what.</value></data>
   <data name="SchedulingResultUnexpectedFormat" xml:space="preserve"><value>Unrecognized result: 0x{0:X8}</value></data>
   <data name="SchedulingInvalidTime" xml:space="preserve"><value>Enter a valid local time in HH:mm format.</value></data>
-  <data name="SchedulingSaved" xml:space="preserve"><value>The task has been created or reconfigured.</value></data>
-  <data name="SchedulingDeleted" xml:space="preserve"><value>The task has been deleted.</value></data>
-  <data name="SchedulingDeleteCancelled" xml:space="preserve"><value>Deletion cancelled.</value></data>
-  <data name="SchedulingDeleteConfirmationTitle" xml:space="preserve"><value>Delete scheduling</value></data>
-  <data name="SchedulingDeleteConfirmation" xml:space="preserve"><value>Delete the Cortex Companion scheduled task? It can be recreated from this screen.</value></data>
+  <data name="SchedulingSaved" xml:space="preserve"><value>Automatic update is on.</value></data>
+  <data name="SchedulingDeleted" xml:space="preserve"><value>Automatic update is off.</value></data>
+  <data name="SchedulingDeleteCancelled" xml:space="preserve"><value>Nothing was changed.</value></data>
+  <data name="SchedulingDeleteConfirmationTitle" xml:space="preserve"><value>Turn off automatic update</value></data>
+  <data name="SchedulingDeleteConfirmation" xml:space="preserve"><value>Turn off the automatic update? You can turn it on again on this page.</value></data>
   <data name="SchedulingEnvironmentBlockedFormat" xml:space="preserve"><value>Scheduling refused: the task will not inherit the following variables: {0}. Move the intended configuration to INGESTION.toml or CONFLUENCE.toml, then correct or remove the listed variables and restart Cortex Companion. Unknown variables must be corrected or deleted.</value></data>
   <data name="SchedulingErrorMissing" xml:space="preserve"><value>The task no longer exists. Reload the screen before starting again.</value></data>
   <data name="SchedulingErrorAccessDenied" xml:space="preserve"><value>Access denied. Check the owner account and the permissions on the CortexCompanion task folder.</value></data>
@@ -484,7 +483,7 @@
   <data name="GuideTryHelp" xml:space="preserve"><value>Search for a topic that appears in your documents, then open a source to check the result.</value></data>
   <data name="HistoryNavigation" xml:space="preserve"><value>History</value></data>
   <data name="HistoryScope" xml:space="preserve"><value>Operations kept by Companion on this Windows account (up to 100 per category). External runs and operations already purged are not included.</value></data>
-  <data name="HistoryScheduled" xml:space="preserve"><value>Scheduled collection</value></data>
+  <data name="HistoryScheduled" xml:space="preserve"><value>Automatic update</value></data>
   <data name="HistoryManual" xml:space="preserve"><value>Manual operation</value></data>
   <data name="HistoryLocal" xml:space="preserve"><value>Local documents</value></data>
   <data name="HistoryConfluence" xml:space="preserve"><value>Confluence collection</value></data>
@@ -879,4 +878,13 @@
   <data name="GuideAiToolsHelp" xml:space="preserve"><value>Link Claude, Codex, Gemini, VS Code, or other installed AI tools from Settings.</value></data>
   <data name="GuideAiToolsAction" xml:space="preserve"><value>Open AI tools settings</value></data>
   <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Quick times</value></data>
+  <data name="SchedulingIntro" xml:space="preserve"><value>Your documents are updated on their own while your Windows session is open. No administrator rights are needed.</value></data>
+  <data name="SchedulingWhatRuns" xml:space="preserve"><value>Each time: new Confluence pages first, when Confluence is set up, then your documents folder.</value></data>
+  <data name="SchedulingOnTitle" xml:space="preserve"><value>Automatic update is on</value></data>
+  <data name="SchedulingOffTitle" xml:space="preserve"><value>Automatic update is off</value></data>
+  <data name="SchedulingNextFormat" xml:space="preserve"><value>Next update: {0}</value></data>
+  <data name="SchedulingLastFormat" xml:space="preserve"><value>Last one: {0} - {1}</value></data>
+  <data name="SchedulingSaveChanges" xml:space="preserve"><value>Save the schedule</value></data>
+  <data name="SchedulingNeedsSaving" xml:space="preserve"><value>Save the schedule again so that it works correctly.</value></data>
+  <data name="HistorySkipped" xml:space="preserve"><value>Not completed: another update was running, or it was stopped</value></data>
 </root>

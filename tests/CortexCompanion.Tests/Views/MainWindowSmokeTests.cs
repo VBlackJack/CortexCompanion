@@ -1,6 +1,7 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -343,6 +344,7 @@ public sealed class MainWindowSmokeTests
 
             viewModel.NavigateCommand.Execute(NavigationPage.Settings);
             OnDispatcherContext(window, () => VerifySettingsBanner(window, settingsView, settings, paths.SettingsPath));
+            OnDispatcherContext(window, () => VerifySchedulePage(window, temporary.Path));
 
             viewModel.Pages.BeginSourceUpdate();
             Assert.IsTrue(viewModel.IsUpdateInProgress);
@@ -426,6 +428,84 @@ public sealed class MainWindowSmokeTests
         Assert.AreEqual(StatusSeverity.Error, banner.Severity);
         Assert.AreEqual(UiStrings.SettingsSaveFailed, banner.Title);
         Capture(window, "settings-failed-save");
+    }
+
+    private static void VerifySchedulePage(Window owner, string root)
+    {
+        ScheduledTaskSnapshot on = new(ScheduledTaskDisplayState.Active, true, true, true, false,
+            DateTimeOffset.Now.AddHours(1), DateTimeOffset.Now.AddHours(-23), 0, SchedulingPreset.Daily, new TimeOnly(12, 30));
+        ScheduledTaskContract contract = new(
+            Path.Combine(root, "CortexCompanion.exe"), Path.Combine(root, "cortex.exe"), Path.Combine(root, "ingestion.toml"),
+            Path.Combine(root, "confluence.toml"), Path.Combine(root, "scheduled-runs"), "confluence", "user");
+        (string Name, ScheduledTaskSnapshot Snapshot, StatusSeverity Severity)[] states =
+        [
+            ("off", ScheduledTaskSnapshot.Absent, StatusSeverity.Info),
+            ("on", on, StatusSeverity.Success),
+            ("failed", on with { LastTaskResult = 1 }, StatusSeverity.Warning),
+            ("outdated", on with { DisplayState = ScheduledTaskDisplayState.NeedsReconfiguration }, StatusSeverity.Warning),
+        ];
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (string language in new[] { "fr", "en" })
+            {
+                CultureInfo.CurrentUICulture = new CultureInfo(language);
+                foreach ((string name, ScheduledTaskSnapshot snapshot, StatusSeverity severity) in states)
+                {
+                    SchedulingViewModel scheduling = new(new FixedScheduler(snapshot), new RefusingDeletion(),
+                        new ScheduledRunPersistence(Path.Combine(root, "scheduled-runs")), contract, []);
+                    SchedulingView view = new() { DataContext = scheduling };
+                    Window host = new() { Content = view, Owner = owner, ShowInTaskbar = false, Width = 900, Height = 900 };
+                    host.SetResourceReference(Control.BackgroundProperty, "BackgroundBrush");
+                    host.SetResourceReference(Control.ForegroundProperty, "TextPrimaryBrush");
+                    try
+                    {
+                        host.Show();
+                        Await(host, scheduling.InitializeAsync(false, CancellationToken.None));
+
+                        StatusBanner banner = (StatusBanner)view.FindName("ScheduleBanner");
+                        Assert.IsTrue(banner.IsVisible);
+                        Assert.AreEqual(severity, banner.Severity, $"{language} {name}");
+                        Assert.AreEqual(scheduling.BannerTitle, banner.Title);
+                        Assert.AreEqual(scheduling.BannerDetail, banner.Detail);
+                        Button save = (Button)view.FindName("SaveScheduleButton");
+                        Assert.AreEqual(scheduling.PrimaryActionText, save.Content);
+                        Assert.AreEqual(save.Content, AutomationProperties.GetName(save));
+                        Assert.IsTrue(save.IsEnabled);
+                        Button turnOff = (Button)view.FindName("TurnOffScheduleButton");
+                        Assert.AreEqual(snapshot.Exists, turnOff.IsVisible, $"{language} {name}");
+                        Assert.AreEqual(UiStrings.SchedulingDelete, turnOff.Content);
+                        Expander details = (Expander)view.FindName("TaskDetails");
+                        Assert.IsFalse(details.IsExpanded);
+                        Capture(host, $"schedule-{name}-{language}");
+                    }
+                    finally
+                    {
+                        host.Close();
+                    }
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private sealed class FixedScheduler(ScheduledTaskSnapshot snapshot) : ITaskSchedulerService
+    {
+        public Task<ScheduledTaskSnapshot> ReadAsync(ScheduledTaskContract? expectedContract, CancellationToken cancellationToken) =>
+            Task.FromResult(snapshot);
+
+        public Task CreateOrUpdateAsync(ScheduledTaskRegistration registration, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class RefusingDeletion : ISchedulingConfirmationService
+    {
+        public bool ConfirmDelete() => false;
     }
 
     /// <summary>Makes awaited work resume on the window's thread, as it does in the running application.</summary>

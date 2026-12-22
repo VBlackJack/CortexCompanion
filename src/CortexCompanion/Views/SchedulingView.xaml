@@ -11,7 +11,8 @@
     <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
-            <controls:PageHeader Title="{x:Static localization:UiStrings.SchedulingTitle}">
+            <controls:PageHeader Title="{x:Static localization:UiStrings.SchedulingTitle}"
+                                 Description="{x:Static localization:UiStrings.SchedulingIntro}">
                 <controls:PageHeader.Actions>
                     <Button Content="{x:Static localization:UiStrings.SchedulingRefresh}"
                             AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingRefresh}"
@@ -22,47 +23,33 @@
                 </controls:PageHeader.Actions>
             </controls:PageHeader>
 
-            <Border Background="{DynamicResource WarningBrush}"
-                    Padding="{StaticResource SpacingSm}"
-                    Margin="{StaticResource MarginCardBottom}"
-                    Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="{x:Static localization:UiStrings.SchedulingReadOnly}"
-                           Foreground="{DynamicResource BackgroundBrush}"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
-            </Border>
+            <controls:StatusBanner Severity="Warning"
+                                   Title="{x:Static localization:UiStrings.SchedulingReadOnly}"
+                                   IsQuiet="True"
+                                   Margin="{StaticResource MarginCardBottom}"
+                                   Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <Border Background="{DynamicResource WarningBrush}"
-                    Padding="{StaticResource SpacingSm}"
-                    Margin="{StaticResource MarginCardBottom}"
-                    Visibility="{Binding HasEnvironmentBlock, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="{Binding EnvironmentBlockMessage}"
-                           AutomationProperties.LiveSetting="Assertive"
-                           accessibility:LiveRegionBehavior.Announcement="{Binding EnvironmentBlockMessage}"
-                           Foreground="{DynamicResource BackgroundBrush}"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
-            </Border>
+            <controls:StatusBanner Severity="Warning"
+                                   Title="{Binding EnvironmentBlockMessage}"
+                                   Margin="{StaticResource MarginCardBottom}"
+                                   Visibility="{Binding HasEnvironmentBlock, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <Border Background="{DynamicResource HighlightBrush}"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="{StaticResource BorderThin}"
-                    Padding="{StaticResource SpacingSm}"
-                    Margin="{StaticResource MarginCardBottom}">
-                <TextBlock Text="{x:Static localization:UiStrings.SchedulingSessionRequired}"
-                           TextWrapping="Wrap" />
-            </Border>
+            <controls:StatusBanner Severity="Warning"
+                                   Title="{Binding NotConfiguredMessage}"
+                                   Margin="{StaticResource MarginCardBottom}"
+                                   Visibility="{Binding IsNotConfigured, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <Border Background="{DynamicResource WarningBrush}"
-                    Padding="{StaticResource SpacingSm}"
-                    Margin="{StaticResource MarginCardBottom}"
-                    Visibility="{Binding IsNotConfigured, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="{Binding NotConfiguredMessage}"
-                           AutomationProperties.LiveSetting="Polite"
-                           accessibility:LiveRegionBehavior.Announcement="{Binding NotConfiguredMessage}"
-                           Foreground="{DynamicResource BackgroundBrush}"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
+            <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
+                <StackPanel>
+                    <controls:StatusBanner x:Name="ScheduleBanner"
+                                           Severity="{Binding BannerSeverity}"
+                                           Title="{Binding BannerTitle}"
+                                           Detail="{Binding BannerDetail}"
+                                           Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SchedulingWhatRuns}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
             </Border>
 
             <Border Style="{StaticResource PageCardStyle}"
@@ -113,13 +100,16 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <controls:ActionRow>
-                        <Button Content="{x:Static localization:UiStrings.SchedulingCreateOrUpdate}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingCreateOrUpdate}"
+                        <Button x:Name="SaveScheduleButton"
+                                Content="{Binding PrimaryActionText}"
+                                AutomationProperties.Name="{Binding PrimaryActionText}"
                                 Command="{Binding CreateOrUpdateCommand}"
                                 Style="{StaticResource PrimaryButtonStyle}" />
-                        <Button Content="{x:Static localization:UiStrings.SchedulingDelete}"
+                        <Button x:Name="TurnOffScheduleButton"
+                                Content="{x:Static localization:UiStrings.SchedulingDelete}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingDelete}"
                                 Command="{Binding DeleteCommand}"
+                                Visibility="{Binding HasOwnedTask, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource SecondaryButtonStyle}" />
                     </controls:ActionRow>
                     <TextBlock Text="{Binding OperationMessage}"
@@ -142,9 +132,11 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource PageCardStyle}">
-                <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SchedulingStateTitle}"  Style="{StaticResource SectionTitleStyle}" />
+            <Expander x:Name="TaskDetails"
+                      Header="{x:Static localization:UiStrings.SchedulingStateTitle}"
+                      AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingStateTitle}"
+                      IsExpanded="False">
+                <Border Style="{StaticResource PageCardStyle}">
                     <UniformGrid Columns="2">
                         <TextBlock Text="{x:Static localization:UiStrings.SchedulingStateLabel}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -162,8 +154,8 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock Text="{Binding ExecutionText}" TextWrapping="Wrap" />
                     </UniformGrid>
-                </StackPanel>
-            </Border>
+                </Border>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

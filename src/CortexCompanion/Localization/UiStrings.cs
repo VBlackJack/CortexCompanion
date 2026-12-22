@@ -744,8 +744,6 @@ public static partial class UiStrings
     public static string SchedulingRefresh => GetString(nameof(SchedulingRefresh));
     /// <summary>Gets the scheduling read-only explanation.</summary>
     public static string SchedulingReadOnly => GetString(nameof(SchedulingReadOnly));
-    /// <summary>Gets the interactive-session scheduling constraint.</summary>
-    public static string SchedulingSessionRequired => GetString(nameof(SchedulingSessionRequired));
     /// <summary>Gets the missing-configuration explanation.</summary>
     public static string SchedulingNotConfigured => GetString(nameof(SchedulingNotConfigured));
     /// <summary>Gets the preset field label.</summary>

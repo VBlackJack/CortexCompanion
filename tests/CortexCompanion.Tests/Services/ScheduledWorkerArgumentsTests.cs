@@ -69,6 +69,20 @@ public sealed class ScheduledWorkerArgumentsTests
     }
 
     [TestMethod]
+    public void WorkerArgumentsAreAcceptedWithoutAConfluenceFile()
+    {
+        using TemporaryDirectory temporary = new();
+        IReadOnlyList<string> arguments = ScheduledWorkerArguments.BuildWorkerArguments(
+            Path.Combine(temporary.Path, "scheduled-runs"),
+            temporary.CreateFakeCli(),
+            Path.Combine(temporary.Path, "ingestion.toml"),
+            Path.Combine(temporary.Path, "never-written.toml"),
+            AppConstants.IngestionSourceKind);
+
+        Assert.IsTrue(ScheduledWorkerArguments.TryParse(arguments, out _));
+    }
+
+    [TestMethod]
     public void WorkerArgumentsRejectAConfigPathThatDivergesFromTheRegisteredShape()
     {
         using TemporaryDirectory temporary = new();

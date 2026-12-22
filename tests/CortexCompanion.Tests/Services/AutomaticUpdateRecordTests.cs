@@ -1,0 +1,290 @@
+// Copyright 2026 Julien Bombled
+// Licensed under the Apache License, Version 2.0.
+
+using System.Diagnostics;
+using System.Text;
+using CortexCompanion.Constants;
+using CortexCompanion.Localization;
+using CortexCompanion.Models;
+using CortexCompanion.Services;
+using CortexCompanion.Tests.TestSupport;
+
+namespace CortexCompanion.Tests.Services;
+
+/// <summary>Guards what the automatic update reads, keeps and reports about its runs.</summary>
+[TestClass]
+public sealed class AutomaticUpdateRecordTests
+{
+    private const int LargeLineCount = 60_000;
+
+    private const string SucceededReport = """
+        {"contract_version":1,"operation":"sync","status":"succeeded",
+        "counters":{"published_files":4,"removed_files":1,"skipped_files":2,"empty_files":0,"errors":0},
+        "errors":[],"errors_truncated":false,"recommendation":"none"}
+        """;
+
+    private const string PartialReport = """
+        {"contract_version":1,"operation":"sync","status":"partial",
+        "counters":{"published_files":3,"removed_files":0,"skipped_files":0,"empty_files":0,"errors":1},
+        "indexes":{"chroma":"ok","lexical":"ok"},
+        "errors":[{"code":"extraction_failed","phase":"extract","path":"knowledge/bad.pdf"}],
+        "errors_truncated":false,"recommendation":"check_sources"}
+        """;
+
+    [TestMethod]
+    public async Task ALiveRunIsReadFromItsEndOnlyAndShowsTheSameProgress()
+    {
+        using TemporaryDirectory temporary = new();
+        using Process worker = StartLongLivedProcess();
+        try
+        {
+            SyncRunHandle handle = CreateLiveRun(temporary, worker);
+            StringBuilder log = new();
+            for (int index = 0; index < LargeLineCount; index++)
+            {
+                log.Append("warning: a long diagnostic line that pads the log well beyond the live window ")
+                    .Append(index).Append('\n');
+            }
+
+            log.Append(Progress(7, 9)).Append('\n').Append("done\n");
+            string path = Path.Combine(handle.RunDirectory, "stderr.log");
+            await File.WriteAllTextAsync(path, log.ToString());
+            await File.WriteAllTextAsync(Path.Combine(handle.RunDirectory, "stdout.log"), "report in progress");
+            Assert.IsGreaterThan(4_000_000, new FileInfo(path).Length);
+            SyncRunCoordinator coordinator = Coordinator(temporary);
+
+            SyncRunSnapshot live = await coordinator.ObserveAsync(handle, CancellationToken.None);
+
+            Assert.IsTrue(live.IsRunning);
+            Assert.IsLessThanOrEqualTo(AppConstants.SyncRunLiveTailBytes, Encoding.UTF8.GetByteCount(live.StandardError));
+            Assert.AreEqual(string.Empty, live.StandardOutput);
+            Assert.AreEqual(
+                SyncProgressParser.ReadLatest(log.ToString()),
+                SyncProgressParser.ReadLatest(live.StandardError));
+
+            // Later diagnostics push the record out of the window: the progress shown stays.
+            await File.AppendAllTextAsync(path, log.ToString().Replace("CORTEX_PROGRESS", "noise", StringComparison.Ordinal));
+            SyncRunSnapshot later = await coordinator.ObserveAsync(handle, CancellationToken.None);
+            Assert.AreEqual(7, SyncProgressParser.ReadLatest(later.StandardError)?.Current);
+
+            await SyncRunPersistence.WriteJsonAtomicAsync(
+                Path.Combine(handle.RunDirectory, "result.json"),
+                new SyncWorkerResult { ExitCode = 0, CompletedAt = DateTimeOffset.UtcNow },
+                CancellationToken.None);
+            SyncRunSnapshot finished = await coordinator.ObserveAsync(handle, CancellationToken.None);
+            Assert.AreEqual(await File.ReadAllTextAsync(path), finished.StandardError);
+            Assert.AreEqual("report in progress", finished.StandardOutput);
+        }
+        finally
+        {
+            worker.Kill(entireProcessTree: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ATailThatStartsInsideACharacterKeepsOnlyWholeLines()
+    {
+        using TemporaryDirectory temporary = new();
+        string path = Path.Combine(temporary.Path, "stderr.log");
+        // Each line is nine accented letters of two bytes and one line break.
+        string line = new('\u00e9', 9);
+        await File.WriteAllTextAsync(path, string.Concat(Enumerable.Repeat(line + "\n", 10)));
+
+        // 38 bytes from the end fall on a line start; 30 and 33 fall inside a line, 33 inside a letter.
+        foreach ((int window, int expected) in new[] { (38, 2), (30, 1), (33, 1) })
+        {
+            string tail = await SyncRunPersistence.ReadTailAsync(path, window, CancellationToken.None);
+
+            CollectionAssert.AreEqual(
+                Enumerable.Repeat(line, expected).ToArray(),
+                tail.Split('\n', StringSplitOptions.RemoveEmptyEntries),
+                $"window {window}");
+        }
+
+        Assert.AreEqual(
+            await File.ReadAllTextAsync(path),
+            await SyncRunPersistence.ReadTailAsync(path, 4_096, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task TheLastSuccessfulDocumentUpdateSurvivesLaterFailures()
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        string olderSuccess = await WriteRunAsync(paths, "000", SyncRunKind.LocalDocuments, 0, SucceededReport);
+        string success = await WriteRunAsync(paths, "001", SyncRunKind.LocalDocuments, 1, PartialReport);
+        string confluence = await WriteRunAsync(paths, "002", SyncRunKind.Confluence, 0, SucceededReport);
+        for (int index = 10; index < 25; index++)
+        {
+            await WriteRunAsync(paths, $"{index:000}", SyncRunKind.LocalDocuments, 1, string.Empty);
+        }
+
+        await SyncWorker.PruneCompletedRunsAsync(Path.Combine(paths.SyncRunsDirectory, "999"));
+
+        Assert.IsTrue(Directory.Exists(success), "Home reads the date of the last update from this run.");
+        Assert.IsFalse(Directory.Exists(olderSuccess));
+        Assert.IsFalse(Directory.Exists(confluence));
+        Assert.HasCount(AppConstants.SyncRunRetentionCount, Directory.GetDirectories(paths.SyncRunsDirectory));
+    }
+
+    [TestMethod]
+    [DataRow(0, 0, "succeeded")]
+    [DataRow(1, 1, "partial")]
+    [DataRow(1, 0, "partial")]
+    public async Task AScheduledUpdateAndItsIndexingAreOneOperation(int scheduledExit, int indexExit, string expected)
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        string report = indexExit == 0 ? SucceededReport : PartialReport;
+        await WriteRunAsync(paths, "index-run", SyncRunKind.LocalDocuments, indexExit, report);
+        await WriteScheduledAsync(paths, scheduledExit, "index-run");
+
+        OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
+
+        Assert.AreEqual(UiStrings.HistoryScheduled, entry.Kind);
+        Assert.AreEqual(expected == "succeeded" ? UiStrings.HistorySucceeded : UiStrings.HistoryPartial, entry.Status);
+        Assert.AreEqual(
+            indexExit == 0
+                ? UiStrings.FormatHistoryCounters(4, 1, 2, 0, 0)
+                : UiStrings.FormatHistoryCounters(3, 0, 0, 0, 1),
+            entry.Counters);
+        Assert.AreEqual(indexExit == 1, entry.Details.Contains("knowledge/bad.pdf", StringComparison.Ordinal));
+        Assert.AreEqual(NavigationPage.ConfluenceScheduling, entry.Destination);
+    }
+
+    [TestMethod]
+    public async Task AScheduledUpdateShowsAFailedOrSkippedIndexing()
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        await WriteRunAsync(paths, "broken", SyncRunKind.LocalDocuments, 1, string.Empty);
+        await WriteScheduledAsync(paths, 1, "broken");
+        OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
+        Assert.AreEqual(UiStrings.HistoryFailed, entry.Status);
+        Assert.AreEqual(UiStrings.HistoryInspect, entry.Action);
+
+        using TemporaryDirectory skipped = new();
+        AppPaths skippedPaths = new(skipped.Path);
+        await WriteRunAsync(skippedPaths, "locked", SyncRunKind.LocalDocuments, 2, string.Empty);
+        await WriteScheduledAsync(skippedPaths, 3, "locked");
+        entry = (await ReadHistoryAsync(skippedPaths)).Single();
+        Assert.AreEqual(UiStrings.HistorySkipped, entry.Status);
+        Assert.AreEqual(UiStrings.HistoryNoAction, entry.Action);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(3)]
+    public async Task AScheduledUpdateWhoseIndexingRunIsGoneOrUnreadableIsStillListed(int exitCode)
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        await WriteScheduledAsync(paths, exitCode, "gone");
+        OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
+        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Status);
+        Assert.AreEqual(UiStrings.HistoryNoCounters, entry.Counters);
+
+        string broken = await WriteRunAsync(paths, "gone", SyncRunKind.LocalDocuments, 0, SucceededReport);
+        await File.WriteAllTextAsync(Path.Combine(broken, "result.json"), "{");
+        entry = (await ReadHistoryAsync(paths)).Single();
+        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Status);
+        Assert.AreEqual(UiStrings.HistoryNoCounters, entry.Counters);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(3)]
+    public async Task AnOlderScheduledResultWithoutAnIndexingRunIsStillRead(int exitCode)
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        ScheduledRunHandle run = await WriteScheduledAsync(paths, exitCode, indexRunId: null);
+        // The exact shape older versions wrote: no index run property at all.
+        await File.WriteAllTextAsync(
+            Path.Combine(run.RunDirectory, "scheduled-run.json"),
+            $$"""{"RunId":"{{run.RunId}}","StartedAt":"2026-12-01T10:00:00+00:00"}""");
+        await WriteRunAsync(paths, "manual", SyncRunKind.LocalDocuments, 0, SucceededReport);
+
+        IReadOnlyList<OperationHistoryEntry> entries = await ReadHistoryAsync(paths);
+
+        Assert.HasCount(2, entries);
+        Assert.AreEqual(ExpectedWithoutReport(exitCode), entries.Single(entry => entry.Id == run.RunId).Status);
+    }
+
+    private static string ExpectedWithoutReport(int exitCode) => exitCode switch
+    {
+        0 => UiStrings.HistorySucceeded,
+        1 => UiStrings.HistoryFailed,
+        _ => UiStrings.HistorySkipped,
+    };
+
+    private static Task<IReadOnlyList<OperationHistoryEntry>> ReadHistoryAsync(AppPaths paths) =>
+        new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
+
+    private static async Task<ScheduledRunHandle> WriteScheduledAsync(AppPaths paths, int exitCode, string? indexRunId)
+    {
+        ScheduledRunPersistence persistence = new(paths.ScheduledRunsDirectory);
+        ScheduledRunHandle run = await persistence.CreateAsync();
+        if (indexRunId is not null)
+        {
+            await persistence.RecordIndexRunAsync(run, indexRunId);
+        }
+
+        await persistence.CompleteAsync(run, new ScheduledWorkerResult(exitCode, DateTimeOffset.UtcNow, null));
+        return run;
+    }
+
+    private static async Task<string> WriteRunAsync(
+        AppPaths paths,
+        string id,
+        SyncRunKind kind,
+        int exitCode,
+        string output)
+    {
+        string directory = Path.Combine(paths.SyncRunsDirectory, id);
+        Directory.CreateDirectory(directory);
+        await SyncRunPersistence.WriteJsonAtomicAsync(
+            Path.Combine(directory, "worker.json"),
+            new SyncWorkerState
+            {
+                RunId = id,
+                WorkerProcessId = 1,
+                WorkerStartedAt = DateTimeOffset.UtcNow,
+                RunKind = kind,
+            },
+            CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), output);
+        await SyncRunPersistence.WriteJsonAtomicAsync(
+            Path.Combine(directory, "result.json"),
+            new SyncWorkerResult { ExitCode = exitCode, CompletedAt = DateTimeOffset.UtcNow },
+            CancellationToken.None);
+        return directory;
+    }
+
+    private static string Progress(int current, int total) =>
+        SyncProgressParser.Prefix +
+        $$"""{"contract_version":1,"phase":"indexation","current":{{current}},"total":{{total}}}""";
+
+    private static SyncRunCoordinator Coordinator(TemporaryDirectory temporary) => new(
+        Path.Combine(temporary.Path, "sync-runs"),
+        Path.Combine(temporary.Path, "CortexCompanion.exe"));
+
+    private static SyncRunHandle CreateLiveRun(TemporaryDirectory temporary, Process worker)
+    {
+        string directory = Path.Combine(temporary.Path, "sync-runs", "live");
+        Directory.CreateDirectory(directory);
+        return new SyncRunHandle(
+            "live", directory, worker.Id, worker.StartTime.ToUniversalTime(), SyncRunKind.LocalDocuments);
+    }
+
+    private static Process StartLongLivedProcess()
+    {
+        ProcessStartInfo startInfo = new("ping.exe") { CreateNoWindow = true, UseShellExecute = false };
+        startInfo.ArgumentList.Add("-n");
+        startInfo.ArgumentList.Add("60");
+        startInfo.ArgumentList.Add("127.0.0.1");
+        return Process.Start(startInfo)!;
+    }
+}

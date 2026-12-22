@@ -16,6 +16,7 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
 {
     private readonly string _runsRoot;
     private readonly string _companionExecutablePath;
+    private (string RunId, string Line)? _latestProgress;
 
     /// <summary>Gets or sets the writer of worker.json and active-run.json (seam for failure tests).</summary>
     internal Func<string, SyncWorkerState, CancellationToken, Task> StateWriter { get; set; } =
@@ -194,14 +195,33 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
             throw new InvalidOperationException("The sync run directory escaped the application-owned root.");
         }
 
-        string standardError = await SyncRunPersistence.ReadTextAsync(
-            Path.Combine(runDirectory, SyncRunPersistence.StandardErrorFileName),
-            cancellationToken);
-        string standardOutput = await SyncRunPersistence.ReadTextAsync(
-            Path.Combine(runDirectory, SyncRunPersistence.StandardOutputFileName),
-            cancellationToken);
+        // Looked at before the files: a worker found dead here has already written everything it will.
+        bool alive = IsProcessAlive(handle.WorkerProcessId, handle.WorkerStartedAt);
         SyncWorkerResult? result = await SyncRunPersistence.ReadJsonAsync<SyncWorkerResult>(
             Path.Combine(runDirectory, SyncRunPersistence.ResultFileName),
+            cancellationToken);
+        string standardErrorPath = Path.Combine(runDirectory, SyncRunPersistence.StandardErrorFileName);
+        if (result is null && alive)
+        {
+            // A live run is polled several times a second: only the end of its diagnostics is read.
+            string tail = await SyncRunPersistence.ReadTailAsync(
+                standardErrorPath,
+                AppConstants.SyncRunLiveTailBytes,
+                cancellationToken);
+            return new SyncRunSnapshot(
+                handle,
+                KeepLatestProgress(handle.RunId, tail),
+                string.Empty,
+                true,
+                false,
+                false,
+                null,
+                null);
+        }
+
+        string standardError = await SyncRunPersistence.ReadTextAsync(standardErrorPath, cancellationToken);
+        string standardOutput = await SyncRunPersistence.ReadTextAsync(
+            Path.Combine(runDirectory, SyncRunPersistence.StandardOutputFileName),
             cancellationToken);
         if (result is not null)
         {
@@ -217,16 +237,30 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
                 result.Cancelled);
         }
 
-        bool running = IsProcessAlive(handle.WorkerProcessId, handle.WorkerStartedAt);
         return new SyncRunSnapshot(
             handle,
             standardError,
             standardOutput,
-            running,
             false,
-            !running,
+            false,
+            true,
             null,
             null);
+    }
+
+    /// <summary>Keeps the progress shown when later diagnostics pushed its last record out of the tail.</summary>
+    private string KeepLatestProgress(string runId, string tail)
+    {
+        string? line = tail.Split('\n').LastOrDefault(candidate => SyncProgressParser.TryParseLine(candidate) is not null);
+        if (line is not null)
+        {
+            _latestProgress = (runId, line);
+            return tail;
+        }
+
+        return _latestProgress is { } known && string.Equals(known.RunId, runId, StringComparison.Ordinal)
+            ? $"{known.Line}\n{tail}"
+            : tail;
     }
 
     /// <inheritdoc />

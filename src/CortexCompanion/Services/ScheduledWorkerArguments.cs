@@ -47,7 +47,6 @@ public sealed record ScheduledWorkerArguments(
             string sourceKind = arguments[10];
             CliPathValidationResult cliValidation = CliPathValidator.Validate(cliPath);
             if (!cliValidation.IsValid || cliValidation.AbsolutePath is null ||
-                !File.Exists(confluenceConfigPath) ||
                 !string.Equals(sourceKind, AppConstants.IngestionSourceKind, StringComparison.Ordinal))
             {
                 return false;

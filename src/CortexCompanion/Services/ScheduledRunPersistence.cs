@@ -43,6 +43,16 @@ public sealed class ScheduledRunPersistence
         return new ScheduledRunHandle(runId, runDirectory, startedAt);
     }
 
+    /// <summary>Durably links one scheduled run to the document indexing run it started.</summary>
+    public Task RecordIndexRunAsync(ScheduledRunHandle handle, string indexRunId)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
+        ArgumentException.ThrowIfNullOrWhiteSpace(indexRunId);
+        return WriteJsonAtomicAsync(
+            Path.Combine(ConfineDirectChild(handle.RunId), StateFileName),
+            new ScheduledRunState(handle.RunId, handle.StartedAt, indexRunId));
+    }
+
     /// <summary>Durably records the terminal worker result.</summary>
     public Task CompleteAsync(ScheduledRunHandle handle, ScheduledWorkerResult result)
     {

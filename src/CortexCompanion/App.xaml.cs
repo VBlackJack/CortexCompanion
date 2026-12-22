@@ -223,6 +223,10 @@ public partial class App : Application, IDisposable
                 ScheduledWorker worker = new(
                     handshake,
                     new ScheduledProcessRunner(),
+                    new SyncRunCoordinator(
+                        paths.SyncRunsDirectory,
+                        Environment.ProcessPath
+                            ?? throw new InvalidOperationException("The application executable path is unknown.")),
                     new ScheduledRunPersistence(paths.ScheduledRunsDirectory),
                     workerSettings.Settings.CliHandshakeTimeoutSeconds);
                 exitCode = await worker.ExecuteAsync(workerArguments);

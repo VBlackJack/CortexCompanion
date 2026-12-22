@@ -315,6 +315,163 @@ public sealed class SchedulingViewModelTests
         StringAssert.Contains(result, expectedText);
     }
 
+    [TestMethod]
+    [DataRow("fr", "absent", StatusSeverity.Info, "La mise à jour automatique est désactivée", "Activer la mise à jour automatique", false)]
+    [DataRow("en", "absent", StatusSeverity.Info, "Automatic update is off", "Turn on automatic update", false)]
+    [DataRow("fr", "disabled", StatusSeverity.Info, "La mise à jour automatique est désactivée", "Activer la mise à jour automatique", true)]
+    [DataRow("en", "disabled", StatusSeverity.Info, "Automatic update is off", "Turn on automatic update", true)]
+    [DataRow("fr", "on", StatusSeverity.Success, "La mise à jour automatique est activée", "Enregistrer la planification", true)]
+    [DataRow("en", "on", StatusSeverity.Success, "Automatic update is on", "Save the schedule", true)]
+    [DataRow("fr", "skipped", StatusSeverity.Success, "La mise à jour automatique est activée", "Enregistrer la planification", true)]
+    [DataRow("fr", "failed", StatusSeverity.Warning, "La mise à jour automatique est activée", "Enregistrer la planification", true)]
+    [DataRow("en", "failed", StatusSeverity.Warning, "Automatic update is on", "Save the schedule", true)]
+    [DataRow("fr", "outdated", StatusSeverity.Warning, "La mise à jour automatique est activée", "Enregistrer la planification", true)]
+    [DataRow("en", "outdated", StatusSeverity.Warning, "Automatic update is on", "Save the schedule", true)]
+    [DataRow("fr", "foreign", StatusSeverity.Warning, "Collision", "Activer la mise à jour automatique", false)]
+    public async Task TheBannerSaysWhetherTheUpdateIsOnAndWorks(
+        string language,
+        string state,
+        StatusSeverity severity,
+        string title,
+        string primaryAction,
+        bool canBeTurnedOff)
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        try
+        {
+            using TemporaryDirectory temporary = new();
+            SchedulingViewModel viewModel = CreateViewModel(temporary, new StubTaskScheduler(Snapshot(state)));
+
+            await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+
+            Assert.AreEqual(severity, viewModel.BannerSeverity);
+            StringAssert.StartsWith(viewModel.BannerTitle, title);
+            Assert.AreEqual(primaryAction, viewModel.PrimaryActionText);
+            Assert.AreEqual(canBeTurnedOff, viewModel.HasOwnedTask);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [TestMethod]
+    [DataRow("fr", "Prochaine mise à jour : ", "Dernière : ", "Documents mis à jour", "Enregistrez à nouveau")]
+    [DataRow("en", "Next update: ", "Last one: ", "Documents updated", "Save the schedule again")]
+    public async Task TheBannerDetailsTheNextAndTheLastUpdate(
+        string language,
+        string next,
+        string last,
+        string result,
+        string saveAgain)
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        try
+        {
+            using TemporaryDirectory temporary = new();
+            SchedulingViewModel on = CreateViewModel(temporary, new StubTaskScheduler(Snapshot("on")));
+            await on.InitializeAsync(isReadOnly: false, CancellationToken.None);
+            string[] lines = on.BannerDetail.Split(Environment.NewLine);
+            Assert.HasCount(2, lines);
+            Assert.AreEqual(next + on.NextRunText, lines[0]);
+            Assert.AreEqual($"{last}{on.LastRunText} - {result}", lines[1]);
+
+            SchedulingViewModel outdated = CreateViewModel(temporary, new StubTaskScheduler(Snapshot("outdated")));
+            await outdated.InitializeAsync(isReadOnly: false, CancellationToken.None);
+            StringAssert.StartsWith(outdated.BannerDetail, saveAgain);
+
+            SchedulingViewModel off = CreateViewModel(temporary, new StubTaskScheduler(ScheduledTaskSnapshot.Absent));
+            await off.InitializeAsync(isReadOnly: false, CancellationToken.None);
+            Assert.AreEqual(string.Empty, off.BannerDetail);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ARunningTaskIsNeverShownAsFailed(bool reportedRunning)
+    {
+        using TemporaryDirectory temporary = new();
+        SchedulingViewModel viewModel = CreateViewModel(
+            temporary,
+            new StubTaskScheduler(ActiveSnapshot(lastResult: 0x00041301) with { IsRunning = reportedRunning }));
+
+        await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+
+        Assert.AreEqual(StatusSeverity.Success, viewModel.BannerSeverity);
+        Assert.AreEqual(UiStrings.SchedulingRunning, viewModel.LastResultText);
+        if (reportedRunning)
+        {
+            StringAssert.Contains(viewModel.BannerDetail, viewModel.ExecutionText);
+        }
+    }
+
+    [TestMethod]
+    public async Task ReadOnlyAndMissingCortexKeepTheAnswerVisible()
+    {
+        using TemporaryDirectory temporary = new();
+        SchedulingViewModel readOnly = CreateViewModel(temporary, new StubTaskScheduler(Snapshot("on")));
+        await readOnly.InitializeAsync(isReadOnly: true, CancellationToken.None);
+        Assert.AreEqual(StatusSeverity.Success, readOnly.BannerSeverity);
+        Assert.IsFalse(readOnly.CreateOrUpdateCommand.CanExecute(null));
+        Assert.IsFalse(readOnly.DeleteCommand.CanExecute(null));
+
+        SchedulingViewModel noCortex = CreateViewModel(
+            temporary,
+            new StubTaskScheduler(Snapshot("on")) { UseNullContract = true });
+        await noCortex.InitializeAsync(isReadOnly: false, CancellationToken.None);
+        Assert.AreEqual(StatusSeverity.Success, noCortex.BannerSeverity);
+        Assert.IsFalse(noCortex.CreateOrUpdateCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void TheDefaultStartTimeIsAroundNoon()
+    {
+        using TemporaryDirectory temporary = new();
+        StubTaskScheduler scheduler = new(ScheduledTaskSnapshot.Absent);
+
+        SchedulingViewModel viewModel = CreateViewModel(temporary, scheduler);
+
+        Assert.AreEqual("12:30", viewModel.StartTimeText);
+        Assert.AreEqual(0, scheduler.CreateOrUpdateAttemptCount);
+    }
+
+    [TestMethod]
+    public void TheTaskContractNeedsNoConfluenceFile()
+    {
+        using TemporaryDirectory temporary = new();
+        StubProcessRunner runner = new(ProcessRunResult.Completed(0, AppConstants.MinSupportedCliVersion, string.Empty));
+        CompanionRuntimeFactory factory = new(
+            new AppPaths(temporary.Path),
+            new CliHandshakeService(new CliVersionPolicy(), runner),
+            runner,
+            new FileDialogService());
+
+        ScheduledTaskContract? contract = factory.BuildScheduledTaskContract(
+            CliPathValidator.Validate(temporary.CreateFakeCli()),
+            new ConfluenceConfigPathResolution(Path.Combine(temporary.Path, "never-written.toml"), default, "test"),
+            IngestionPathResolver.Resolve(null));
+
+        Assert.IsNotNull(contract);
+    }
+
+    private static ScheduledTaskSnapshot Snapshot(string state) => state switch
+    {
+        "absent" => ScheduledTaskSnapshot.Absent,
+        "disabled" => ActiveSnapshot(1, ScheduledTaskDisplayState.Disabled) with { IsEnabled = false },
+        "failed" => ActiveSnapshot(1),
+        "skipped" => ActiveSnapshot(3),
+        "outdated" => ActiveSnapshot(0, ScheduledTaskDisplayState.NeedsReconfiguration),
+        "foreign" => CollisionSnapshot(),
+        _ => ActiveSnapshot(0),
+    };
+
     private static SchedulingViewModel CreateViewModel(
         TemporaryDirectory temporary,
         StubTaskScheduler scheduler,

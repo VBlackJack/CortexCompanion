@@ -149,7 +149,8 @@ public sealed record ScheduledRunHandle(
 /// <summary>Persists the start of one scheduled worker invocation.</summary>
 public sealed record ScheduledRunState(
     string RunId,
-    DateTimeOffset StartedAt);
+    DateTimeOffset StartedAt,
+    string? IndexRunId = null);
 
 /// <summary>Persists the terminal result of one scheduled worker invocation.</summary>
 public sealed record ScheduledWorkerResult(

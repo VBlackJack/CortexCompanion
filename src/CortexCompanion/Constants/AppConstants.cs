@@ -272,7 +272,7 @@ public static class AppConstants
     public const string ScheduledTaskHourlyDuration = "PT23H";
 
     /// <summary>Gets the default local start-time text displayed by the scheduling screen.</summary>
-    public const string ScheduledTaskDefaultStartTime = "02:00";
+    public const string ScheduledTaskDefaultStartTime = "12:30";
 
     /// <summary>Gets the Task Scheduler executable-action type.</summary>
     public const int ScheduledTaskActionExec = 0;
@@ -342,6 +342,12 @@ public static class AppConstants
 
     /// <summary>Number of failed run reads in a row after which observation gives up.</summary>
     public const int SyncRunMaximumConsecutiveReadFailures = 20;
+
+    /// <summary>Gets how much of the diagnostics of a live run is read at each observation.</summary>
+    public const int SyncRunLiveTailBytes = 64 * 1024;
+
+    /// <summary>Gets how often the scheduled worker looks at the document indexing it started.</summary>
+    public static readonly TimeSpan ScheduledIndexPollingInterval = TimeSpan.FromSeconds(2);
 
     /// <summary>Gets the background log flush period.</summary>
     public static readonly TimeSpan LogFlushInterval = TimeSpan.FromSeconds(2);

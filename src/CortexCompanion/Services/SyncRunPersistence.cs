@@ -1,6 +1,7 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Text;
 using System.Text.Json;
 
 namespace CortexCompanion.Services;
@@ -98,6 +99,49 @@ internal static class SyncRunPersistence
             bufferSize: 4_096,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
         return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken);
+    }
+
+    /// <summary>Reads the whole file when it is small, otherwise only the complete lines of its end.</summary>
+    /// <remarks>
+    /// The cut can fall inside a line or inside a character, so everything up to the first line
+    /// break is dropped. The byte before the window is read too: when it is that line break,
+    /// the first line of the window is whole and is kept.
+    /// </remarks>
+    internal static async Task<string> ReadTailAsync(
+        string path,
+        int maximumBytes,
+        CancellationToken cancellationToken)
+    {
+        if (!File.Exists(path))
+        {
+            return string.Empty;
+        }
+
+        await using FileStream stream = new(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 4_096,
+            FileOptions.Asynchronous);
+        long length = stream.Length;
+        if (length <= maximumBytes)
+        {
+            using StreamReader reader = new(stream, detectEncodingFromByteOrderMarks: true);
+            return await reader.ReadToEndAsync(cancellationToken);
+        }
+
+        byte[] buffer = new byte[maximumBytes + 1];
+        stream.Seek(length - buffer.Length, SeekOrigin.Begin);
+        int read = await stream.ReadAtLeastAsync(
+            buffer,
+            buffer.Length,
+            throwOnEndOfStream: false,
+            cancellationToken);
+        int lineBreak = Array.IndexOf(buffer, (byte)'\n', 0, read);
+        return lineBreak < 0
+            ? string.Empty
+            : Encoding.UTF8.GetString(buffer, lineBreak + 1, read - lineBreak - 1);
     }
 
     internal static async Task<string> ReadTextAsync(string path, CancellationToken cancellationToken)

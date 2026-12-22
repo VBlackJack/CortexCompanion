@@ -17,6 +17,10 @@ namespace CortexCompanion.ViewModels;
 /// <summary>Coordinates the exact Companion task while keeping scheduler reads available in every mode.</summary>
 public sealed class SchedulingViewModel : ViewModelBase
 {
+    private const int TaskSucceeded = 0;
+    private const int TaskFailed = 1;
+    private const int TaskSkipped = 3;
+    private const int TaskIsRunning = 0x00041301;
     private const int TaskHasNotRun = 0x00041303;
     private const string TimeFormat = "HH:mm";
     private readonly ITaskSchedulerService _taskScheduler;
@@ -37,6 +41,11 @@ public sealed class SchedulingViewModel : ViewModelBase
     private string _lastRunText = UiStrings.ValueUnknown;
     private string _lastResultText = UiStrings.ValueUnknown;
     private string _executionText = UiStrings.ValueNone;
+    private StatusSeverity _bannerSeverity = StatusSeverity.Info;
+    private string _bannerTitle = UiStrings.SchedulingLoading;
+    private string _bannerDetail = string.Empty;
+    private string _primaryActionText = UiStrings.SchedulingCreateOrUpdate;
+    private bool _hasOwnedTask;
     private string _operationMessage = string.Empty;
     private bool _isOperationMessageError;
     private bool _isBusy;
@@ -157,6 +166,41 @@ public sealed class SchedulingViewModel : ViewModelBase
     {
         get => _executionText;
         private set => SetProperty(ref _executionText, value);
+    }
+
+    /// <summary>Gets how the answer to "is the automatic update on, and does it work?" must be read.</summary>
+    public StatusSeverity BannerSeverity
+    {
+        get => _bannerSeverity;
+        private set => SetProperty(ref _bannerSeverity, value);
+    }
+
+    /// <summary>Gets whether the automatic update is on, or why that cannot be told.</summary>
+    public string BannerTitle
+    {
+        get => _bannerTitle;
+        private set => SetProperty(ref _bannerTitle, value);
+    }
+
+    /// <summary>Gets when the next update runs and how the last one ended.</summary>
+    public string BannerDetail
+    {
+        get => _bannerDetail;
+        private set => SetProperty(ref _bannerDetail, value);
+    }
+
+    /// <summary>Gets the label of the button that turns the schedule on or saves it.</summary>
+    public string PrimaryActionText
+    {
+        get => _primaryActionText;
+        private set => SetProperty(ref _primaryActionText, value);
+    }
+
+    /// <summary>Gets whether there is a Companion task that could be turned off.</summary>
+    public bool HasOwnedTask
+    {
+        get => _hasOwnedTask;
+        private set => SetProperty(ref _hasOwnedTask, value);
     }
 
     /// <summary>Gets the latest actionable operation or validation message.</summary>
@@ -282,6 +326,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             LastRunText = UiStrings.ValueUnknown;
             LastResultText = UiStrings.ValueUnknown;
             ExecutionText = UiStrings.ValueNone;
+            ApplyBanner(_snapshot);
             SetOperationMessage(
                 exception is TaskSchedulerCollisionException
                     ? UiStrings.SchedulingStateCollision
@@ -410,7 +455,66 @@ public sealed class SchedulingViewModel : ViewModelBase
                 ? UiStrings.ValueUnknown
                 : UiStrings.FormatSchedulingDateTime(snapshot.LastRunTime.Value);
         LastResultText = FormatLastResult(snapshot.LastTaskResult);
+        ApplyBanner(snapshot);
     }
+
+    private void ApplyBanner(ScheduledTaskSnapshot snapshot)
+    {
+        bool ownsTask = snapshot.Exists && snapshot.IsOwned;
+        bool isOn = ownsTask && snapshot.IsEnabled && snapshot.DisplayState != ScheduledTaskDisplayState.Disabled;
+        HasOwnedTask = ownsTask;
+        PrimaryActionText = isOn ? UiStrings.SchedulingSaveChanges : UiStrings.SchedulingCreateOrUpdate;
+        switch (snapshot.DisplayState)
+        {
+            case ScheduledTaskDisplayState.Collision:
+                ShowBanner(StatusSeverity.Warning, UiStrings.SchedulingStateCollision, []);
+                return;
+            case ScheduledTaskDisplayState.ReadError:
+                ShowBanner(StatusSeverity.Warning, UiStrings.SchedulingStateReadError, []);
+                return;
+            case ScheduledTaskDisplayState.Absent:
+                ShowBanner(StatusSeverity.Info, UiStrings.SchedulingOffTitle, []);
+                return;
+        }
+
+        bool needsSaving = snapshot.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration;
+        bool lastFailed = !snapshot.IsRunning && IsFailure(snapshot.LastTaskResult);
+        List<string> detail = [];
+        if (needsSaving)
+        {
+            detail.Add(UiStrings.SchedulingNeedsSaving);
+        }
+
+        if (isOn && snapshot.NextRunTime is not null)
+        {
+            detail.Add(UiStrings.FormatSchedulingNext(NextRunText));
+        }
+
+        if (snapshot.IsRunning)
+        {
+            detail.Add(ExecutionText);
+        }
+        else if (snapshot.LastRunTime is not null &&
+                 snapshot.LastTaskResult is not (null or TaskHasNotRun))
+        {
+            detail.Add(UiStrings.FormatSchedulingLast(LastRunText, LastResultText));
+        }
+
+        StatusSeverity severity = needsSaving || (isOn && lastFailed)
+            ? StatusSeverity.Warning
+            : isOn ? StatusSeverity.Success : StatusSeverity.Info;
+        ShowBanner(severity, isOn ? UiStrings.SchedulingOnTitle : UiStrings.SchedulingOffTitle, detail);
+    }
+
+    private void ShowBanner(StatusSeverity severity, string title, IReadOnlyList<string> detail)
+    {
+        BannerSeverity = severity;
+        BannerTitle = title;
+        BannerDetail = string.Join(Environment.NewLine, detail);
+    }
+
+    private static bool IsFailure(int? result) =>
+        result is not (null or TaskSucceeded or TaskSkipped or TaskIsRunning or TaskHasNotRun);
 
     private async Task ApplyRunningStateAsync(ScheduledTaskSnapshot snapshot)
     {
@@ -433,9 +537,10 @@ public sealed class SchedulingViewModel : ViewModelBase
     {
         null => UiStrings.ValueUnknown,
         TaskHasNotRun => UiStrings.SchedulingNeverRun,
-        0 => UiStrings.SchedulingResultSuccess,
-        1 => UiStrings.SchedulingResultFailure,
-        3 => UiStrings.SchedulingResultNothingToDo,
+        TaskIsRunning => UiStrings.SchedulingRunning,
+        TaskSucceeded => UiStrings.SchedulingResultSuccess,
+        TaskFailed => UiStrings.SchedulingResultFailure,
+        TaskSkipped => UiStrings.SchedulingResultNothingToDo,
         _ => UiStrings.FormatSchedulingResultUnexpected(unchecked((uint)result.Value)),
     };
 

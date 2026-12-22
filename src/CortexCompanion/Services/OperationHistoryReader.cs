@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text.Json;
+using CortexCompanion.Constants;
 using CortexCompanion.Localization;
 using CortexCompanion.Logging;
 using CortexCompanion.Models;
@@ -15,120 +16,240 @@ public sealed class OperationHistoryReader(AppPaths paths)
     private const int ReadLimit = 100;
     private const long FileLimit = 1_048_576;
 
+    // Exit code of a scheduled update that did not run to its end for a normal reason.
+    private const int ExitSkipped = 3;
+
+    private enum HistoryOutcome
+    {
+        Succeeded,
+        Partial,
+        Locked,
+        Skipped,
+        Cancelled,
+        Unconfirmed,
+        Failed,
+    }
+
+    private sealed record ReportEvidence(HistoryOutcome? Outcome, string Counters, string Details, string? Recommendation)
+    {
+        public static ReportEvidence None => new(null, UiStrings.HistoryNoCounters, string.Empty, null);
+    }
+
+    private sealed record RunEvidence(
+        DateTimeOffset StartedAt,
+        string Kind,
+        HistoryOutcome Outcome,
+        ReportEvidence Report,
+        bool IndexUsable);
+
     /// <summary>Loads both worker stores so one corrupt record cannot hide the remaining records.</summary>
+    /// <remarks>
+    /// A scheduled update and the indexing run it started are one operation: the scheduled entry
+    /// takes the report of that run, which is then not listed on its own.
+    /// </remarks>
     public async Task<IReadOnlyList<OperationHistoryEntry>> ReadAsync(CancellationToken cancellationToken)
     {
-        List<OperationHistoryEntry> entries = [];
-        foreach ((string root, bool scheduled) in new[] { (paths.SyncRunsDirectory, false), (paths.ScheduledRunsDirectory, true) })
+        // An unreadable run keeps its entry but offers no evidence to a scheduled update.
+        Dictionary<string, (OperationHistoryEntry Entry, RunEvidence? Evidence)> runs = new(StringComparer.Ordinal);
+        foreach (string directory in EnumerateRuns(paths.SyncRunsDirectory))
         {
-            if (!Directory.Exists(root)) { continue; }
-            if (File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint)) { throw new IOException("History root is a link."); }
-            foreach (string directory in Directory.EnumerateDirectories(root)
-                .OrderByDescending(Path.GetFileName, StringComparer.Ordinal).Take(ReadLimit))
+            cancellationToken.ThrowIfCancellationRequested();
+            string id = Path.GetFileName(directory);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                try
-                {
-                    if (File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint))
-                    {
-                        throw new IOException("History directory is a link.");
-                    }
-                    entries.Add(await ReadEntryAsync(directory, scheduled, cancellationToken));
-                }
-                catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
-                    KeyNotFoundException or InvalidOperationException or FormatException)
-                {
-                    FileLogger.Error("A retained operation could not be read", exception);
-                    entries.Add(new(Path.GetFileName(directory), null, scheduled ? UiStrings.HistoryScheduled : UiStrings.HistoryManual,
-                        UiStrings.HistoryUnreadable, UiStrings.HistoryNoCounters, UiStrings.HistoryInspect, string.Empty,
-                        NavigationPage.LocalKnowledgeBase));
-                }
+                RunEvidence evidence = await ReadRunAsync(directory, cancellationToken);
+                runs[id] = (Describe(id, evidence), evidence);
+            }
+            catch (Exception exception) when (IsUnreadable(exception))
+            {
+                runs[id] = (Unreadable(id, UiStrings.HistoryManual, exception), null);
             }
         }
+
+        List<OperationHistoryEntry> entries = [];
+        HashSet<string> reported = new(StringComparer.Ordinal);
+        foreach (string directory in EnumerateRuns(paths.ScheduledRunsDirectory))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                entries.Add(await ReadScheduledAsync(directory, runs, reported, cancellationToken));
+            }
+            catch (Exception exception) when (IsUnreadable(exception))
+            {
+                entries.Add(Unreadable(Path.GetFileName(directory), UiStrings.HistoryScheduled, exception));
+            }
+        }
+
+        entries.AddRange(runs.Where(run => !reported.Contains(run.Key)).Select(run => run.Value.Entry));
         return entries.OrderByDescending(entry => entry.StartedAt).ToArray();
     }
 
-    private static async Task<OperationHistoryEntry> ReadEntryAsync(string directory, bool scheduled, CancellationToken token)
+    private static IEnumerable<string> EnumerateRuns(string root)
     {
-        string id = Path.GetFileName(directory);
-        DateTimeOffset started;
-        string kind;
-        string outputName;
-        NavigationPage destination;
-        bool completed;
-        bool success;
-        bool cancelled = false;
-        if (scheduled)
+        if (!Directory.Exists(root)) { return []; }
+        if (File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint)) { throw new IOException("History root is a link."); }
+        return Directory.EnumerateDirectories(root)
+            .OrderByDescending(Path.GetFileName, StringComparer.Ordinal).Take(ReadLimit);
+    }
+
+    private static bool IsUnreadable(Exception exception) => exception is IOException or InvalidDataException or
+        UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException;
+
+    private static OperationHistoryEntry Unreadable(string id, string kind, Exception exception)
+    {
+        FileLogger.Error("A retained operation could not be read", exception);
+        return new(id, null, kind, UiStrings.HistoryUnreadable, UiStrings.HistoryNoCounters, UiStrings.HistoryInspect,
+            string.Empty, NavigationPage.LocalKnowledgeBase);
+    }
+
+    private static void RejectLinkedRun(string directory)
+    {
+        if (File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint))
         {
-            ScheduledRunState state = await ReadAsync<ScheduledRunState>(directory, ScheduledRunPersistence.StateFileName, token)
-                ?? throw new InvalidDataException("Missing scheduled state.");
-            if (state.RunId != id) { throw new InvalidDataException("Mismatched scheduled identity."); }
-            started = state.StartedAt;
-            kind = UiStrings.HistoryScheduled;
-            outputName = ScheduledRunPersistence.SyncStandardOutputFileName;
-            destination = NavigationPage.ConfluenceScheduling;
-            ScheduledWorkerResult? result = await ReadAsync<ScheduledWorkerResult>(directory, ScheduledRunPersistence.ResultFileName, token);
-            if (state.StartedAt == default || result?.CompletedAt == default(DateTimeOffset))
-            {
-                throw new InvalidDataException("Missing scheduled timestamp.");
-            }
-            completed = result is not null;
-            success = result is { ExitCode: 0, FailureKind: null };
+            throw new IOException("History directory is a link.");
         }
-        else
+    }
+
+    private static async Task<RunEvidence> ReadRunAsync(string directory, CancellationToken token)
+    {
+        RejectLinkedRun(directory);
+        SyncWorkerState state = await ReadAsync<SyncWorkerState>(directory, SyncRunPersistence.WorkerStateFileName, token)
+            ?? throw new InvalidDataException("Missing worker state.");
+        if (state.RunId != Path.GetFileName(directory)) { throw new InvalidDataException("Mismatched worker identity."); }
+        if (!Enum.IsDefined(state.RunKind)) { throw new InvalidDataException("Invalid worker kind."); }
+        SyncWorkerResult? result = await ReadAsync<SyncWorkerResult>(directory, SyncRunPersistence.ResultFileName, token);
+        bool success = result is { ExitCode: 0, LaunchError: null, Cancelled: false };
+        HistoryOutcome outcome = result?.Cancelled == true ? HistoryOutcome.Cancelled :
+            result is null ? HistoryOutcome.Unconfirmed :
+            success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed;
+        string output = await ReadTextAsync(directory, SyncRunPersistence.StandardOutputFileName, token);
+        ReportEvidence report = result is { Cancelled: false }
+            ? ReadReport(output, success, state.RunId)
+            : ReportEvidence.None;
+        bool usable = result is { LaunchError: null, Cancelled: false } &&
+            (success || SyncReportOutcome.TryReadUsable(output, result.ExitCode, out _));
+        return new(
+            state.WorkerStartedAt,
+            state.RunKind == SyncRunKind.LocalDocuments ? UiStrings.HistoryLocal : UiStrings.HistoryConfluence,
+            report.Outcome ?? outcome,
+            report,
+            usable);
+    }
+
+    private static OperationHistoryEntry Describe(string id, RunEvidence run) => new(
+        id,
+        run.StartedAt,
+        run.Kind,
+        DescribeOutcome(run.Outcome),
+        run.Report.Counters,
+        DescribeAction(run.Outcome, run.Report.Recommendation),
+        run.Report.Details,
+        NavigationPage.LocalKnowledgeBase);
+
+    private static async Task<OperationHistoryEntry> ReadScheduledAsync(
+        string directory,
+        Dictionary<string, (OperationHistoryEntry Entry, RunEvidence? Evidence)> runs,
+        HashSet<string> reported,
+        CancellationToken token)
+    {
+        RejectLinkedRun(directory);
+        string id = Path.GetFileName(directory);
+        ScheduledRunState state = await ReadAsync<ScheduledRunState>(directory, ScheduledRunPersistence.StateFileName, token)
+            ?? throw new InvalidDataException("Missing scheduled state.");
+        if (state.RunId != id) { throw new InvalidDataException("Mismatched scheduled identity."); }
+        ScheduledWorkerResult? result = await ReadAsync<ScheduledWorkerResult>(directory, ScheduledRunPersistence.ResultFileName, token);
+        if (state.StartedAt == default || result?.CompletedAt == default(DateTimeOffset))
         {
-            SyncWorkerState state = await ReadAsync<SyncWorkerState>(directory, SyncRunPersistence.WorkerStateFileName, token)
-                ?? throw new InvalidDataException("Missing worker state.");
-            if (state.RunId != id) { throw new InvalidDataException("Mismatched worker identity."); }
-            if (!Enum.IsDefined(state.RunKind)) { throw new InvalidDataException("Invalid worker kind."); }
-            started = state.WorkerStartedAt;
-            kind = state.RunKind == SyncRunKind.LocalDocuments ? UiStrings.HistoryLocal : UiStrings.HistoryConfluence;
-            outputName = SyncRunPersistence.StandardOutputFileName;
-            destination = NavigationPage.LocalKnowledgeBase;
-            SyncWorkerResult? result = await ReadAsync<SyncWorkerResult>(directory, SyncRunPersistence.ResultFileName, token);
-            completed = result is not null;
-            success = result is { ExitCode: 0, LaunchError: null, Cancelled: false };
-            cancelled = result?.Cancelled == true;
+            throw new InvalidDataException("Missing scheduled timestamp.");
         }
 
-        string status = cancelled ? UiStrings.HistoryCancelled : !completed ? UiStrings.HistoryUnconfirmed :
-            success ? UiStrings.HistorySucceeded : UiStrings.HistoryFailed;
-        string counters = UiStrings.HistoryNoCounters;
-        string details = string.Empty;
-        string action = completed && success ? UiStrings.HistoryNoAction : UiStrings.HistoryInspect;
-        string output = await ReadTextAsync(directory, outputName, token);
-        if (completed && !cancelled && output.TrimStart().StartsWith('{'))
+        bool success = result is { ExitCode: 0, FailureKind: null };
+        HistoryOutcome outcome = result is null ? HistoryOutcome.Unconfirmed :
+            result.ExitCode == ExitSkipped ? HistoryOutcome.Skipped :
+            success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed;
+        ReportEvidence report = ReportEvidence.None;
+        if (state.IndexRunId is null)
         {
-            using JsonDocument document = JsonDocument.Parse(output);
-            JsonElement report = document.RootElement;
-            if (report.TryGetProperty("contract_version", out JsonElement version) && version.GetInt32() == 1 &&
-                report.TryGetProperty("operation", out JsonElement operation) && operation.GetString() == "sync")
+            // An older run, or one that never started indexing: its Confluence report is all there is.
+            if (result is not null)
             {
-                string? reportedStatus = report.GetProperty("status").GetString();
-                if (reportedStatus is not ("succeeded" or "partial" or "failed" or "locked"))
-                {
-                    throw new InvalidDataException("Unsupported sync status.");
-                }
-                status = reportedStatus == "partial" ? UiStrings.HistoryPartial :
-                    reportedStatus == "locked" ? UiStrings.HistoryLocked :
-                    reportedStatus == "succeeded" && success ? UiStrings.HistorySucceeded : UiStrings.HistoryFailed;
-                counters = DescribeCounters(report, id);
-                details = string.Join(Environment.NewLine, report.GetProperty("errors").EnumerateArray().Select(error =>
-                    string.Join(" · ", new[] { error.GetProperty("path").GetString(), error.GetProperty("code").GetString(),
-                        error.GetProperty("phase").GetString() }.Where(value => !string.IsNullOrWhiteSpace(value)))));
-                if (report.GetProperty("errors_truncated").GetBoolean()) { details += Environment.NewLine + UiStrings.HistoryErrorsTruncated; }
-                action = report.GetProperty("recommendation").GetString() switch
-                {
-                    "retry_sync" => UiStrings.HistoryRetry,
-                    "repair_lexical" => UiStrings.HistoryRepair,
-                    SyncReportOutcome.CheckSourcesRecommendation => UiStrings.HistoryCheckSources,
-                    SyncReportOutcome.FixConfigurationRecommendation => UiStrings.HistoryFixConfiguration,
-                    _ => status == UiStrings.HistorySucceeded ? UiStrings.HistoryNoAction : UiStrings.HistoryInspect,
-                };
+                report = ReadReport(
+                    await ReadTextAsync(directory, ScheduledRunPersistence.SyncStandardOutputFileName, token),
+                    success,
+                    id);
+                if (result.ExitCode != ExitSkipped) { outcome = report.Outcome ?? outcome; }
             }
         }
-        return new(id, started, kind, status, counters, action, details, destination);
+        else if (runs.TryGetValue(state.IndexRunId, out (OperationHistoryEntry Entry, RunEvidence? Evidence) run))
+        {
+            reported.Add(state.IndexRunId);
+            if (run.Evidence is not null)
+            {
+                report = run.Evidence.Report;
+                if (result is not null && result.ExitCode != ExitSkipped)
+                {
+                    outcome = success ? run.Evidence.Outcome :
+                        result.ExitCode != AppConstants.CliExitError ? HistoryOutcome.Failed :
+                        run.Evidence.IndexUsable ? HistoryOutcome.Partial :
+                        run.Evidence.Outcome == HistoryOutcome.Locked ? HistoryOutcome.Locked : HistoryOutcome.Failed;
+                }
+            }
+        }
+
+        return new(id, state.StartedAt, UiStrings.HistoryScheduled, DescribeOutcome(outcome), report.Counters,
+            DescribeAction(outcome, outcome == HistoryOutcome.Skipped ? null : report.Recommendation),
+            report.Details, NavigationPage.ConfluenceScheduling);
     }
+
+    private static ReportEvidence ReadReport(string output, bool success, string id)
+    {
+        if (!output.TrimStart().StartsWith('{')) { return ReportEvidence.None; }
+        using JsonDocument document = JsonDocument.Parse(output);
+        JsonElement report = document.RootElement;
+        if (!report.TryGetProperty("contract_version", out JsonElement version) || version.GetInt32() != 1 ||
+            !report.TryGetProperty("operation", out JsonElement operation) || operation.GetString() != "sync")
+        {
+            return ReportEvidence.None;
+        }
+
+        HistoryOutcome outcome = report.GetProperty("status").GetString() switch
+        {
+            "partial" => HistoryOutcome.Partial,
+            "locked" => HistoryOutcome.Locked,
+            "succeeded" => success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed,
+            "failed" => HistoryOutcome.Failed,
+            _ => throw new InvalidDataException("Unsupported sync status."),
+        };
+        string counters = DescribeCounters(report, id);
+        string details = string.Join(Environment.NewLine, report.GetProperty("errors").EnumerateArray().Select(error =>
+            string.Join(" \u00b7 ", new[] { error.GetProperty("path").GetString(), error.GetProperty("code").GetString(),
+                error.GetProperty("phase").GetString() }.Where(value => !string.IsNullOrWhiteSpace(value)))));
+        if (report.GetProperty("errors_truncated").GetBoolean()) { details += Environment.NewLine + UiStrings.HistoryErrorsTruncated; }
+        return new(outcome, counters, details, report.GetProperty("recommendation").GetString());
+    }
+
+    private static string DescribeOutcome(HistoryOutcome outcome) => outcome switch
+    {
+        HistoryOutcome.Succeeded => UiStrings.HistorySucceeded,
+        HistoryOutcome.Partial => UiStrings.HistoryPartial,
+        HistoryOutcome.Locked => UiStrings.HistoryLocked,
+        HistoryOutcome.Skipped => UiStrings.HistorySkipped,
+        HistoryOutcome.Cancelled => UiStrings.HistoryCancelled,
+        HistoryOutcome.Unconfirmed => UiStrings.HistoryUnconfirmed,
+        _ => UiStrings.HistoryFailed,
+    };
+
+    private static string DescribeAction(HistoryOutcome outcome, string? recommendation) => recommendation switch
+    {
+        "retry_sync" => UiStrings.HistoryRetry,
+        "repair_lexical" => UiStrings.HistoryRepair,
+        SyncReportOutcome.CheckSourcesRecommendation => UiStrings.HistoryCheckSources,
+        SyncReportOutcome.FixConfigurationRecommendation => UiStrings.HistoryFixConfiguration,
+        _ => outcome is HistoryOutcome.Succeeded or HistoryOutcome.Skipped
+            ? UiStrings.HistoryNoAction
+            : UiStrings.HistoryInspect,
+    };
 
     /// <summary>
     /// Formats the five counters, or says they are unavailable when the report lacks one.

@@ -284,9 +284,8 @@ public sealed class VisualSystemTests
     [TestMethod]
     public void NoMessageIsPaintedOnARawWarningBlock()
     {
-        // The scheduling page is rewritten by a separate change.
-        string[] paths = [.. ViewPaths().Where(path => Path.GetFileName(path) != "SchedulingView.xaml")];
-        string[] reached = ["MainWindow.xaml", "SyncView.xaml", "PagesView.xaml"];
+        string[] paths = [.. ViewPaths()];
+        string[] reached = ["MainWindow.xaml", "SyncView.xaml", "PagesView.xaml", "SchedulingView.xaml"];
         CollectionAssert.IsSubsetOf(reached, paths.Select(path => Path.GetFileName(path)).ToArray());
 
         List<string> offenders = [];

@@ -132,23 +132,36 @@ public static class SyncWorker
         }
     }
 
-    private static Task PruneCompletedRunsAsync(string currentRunDirectory)
+    /// <summary>Removes old completed runs, always keeping the last successful document update.</summary>
+    /// <remarks>Home reads the date of the last update from that run, however many failed since.</remarks>
+    internal static async Task PruneCompletedRunsAsync(string currentRunDirectory)
     {
         string current = Path.GetFullPath(currentRunDirectory);
         string root = Path.GetDirectoryName(current)
             ?? throw new InvalidOperationException("The sync run has no application-owned root.");
         if (!Directory.Exists(root))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         string[] completed = Directory.EnumerateDirectories(root)
             .Where(path => !string.Equals(Path.GetFullPath(path), current, StringComparison.OrdinalIgnoreCase))
             .Where(path => File.Exists(Path.Combine(path, SyncRunPersistence.ResultFileName)))
             .OrderByDescending(Path.GetFileName, StringComparer.Ordinal)
-            .Skip(Math.Max(0, AppConstants.SyncRunRetentionCount - 1))
             .ToArray();
+        string? lastSuccess = null;
         foreach (string path in completed)
+        {
+            if (await IsSuccessfulDocumentUpdateAsync(path))
+            {
+                lastSuccess = path;
+                break;
+            }
+        }
+
+        foreach (string path in completed
+                     .Skip(Math.Max(0, AppConstants.SyncRunRetentionCount - 1))
+                     .Where(path => !string.Equals(path, lastSuccess, StringComparison.Ordinal)))
         {
             string absolute = Path.GetFullPath(path);
             string rootWithSeparator = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
@@ -167,7 +180,35 @@ public static class SyncWorker
                 FileLogger.Error("A completed detached sync run could not be pruned", exception);
             }
         }
+    }
 
-        return Task.CompletedTask;
+    private static async Task<bool> IsSuccessfulDocumentUpdateAsync(string runDirectory)
+    {
+        try
+        {
+            SyncWorkerState? state = await SyncRunPersistence.ReadJsonAsync<SyncWorkerState>(
+                Path.Combine(runDirectory, SyncRunPersistence.WorkerStateFileName),
+                CancellationToken.None);
+            if (state?.RunKind != SyncRunKind.LocalDocuments)
+            {
+                return false;
+            }
+
+            SyncWorkerResult? result = await SyncRunPersistence.ReadJsonAsync<SyncWorkerResult>(
+                Path.Combine(runDirectory, SyncRunPersistence.ResultFileName),
+                CancellationToken.None);
+            return result is { LaunchError: null, Cancelled: false } && SyncReportOutcome.TryReadUsable(
+                await SyncRunPersistence.ReadTextAsync(
+                    Path.Combine(runDirectory, SyncRunPersistence.StandardOutputFileName),
+                    CancellationToken.None),
+                result.ExitCode,
+                out _);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                          System.Text.Json.JsonException)
+        {
+            FileLogger.Error("A completed detached sync run could not be read before pruning", exception);
+            return false;
+        }
     }
 }

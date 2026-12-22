@@ -193,7 +193,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
     /// </remarks>
     internal static bool SupportsSearch(CliHandshakeResult handshake) => !handshake.IsReadOnly;
 
-    private ScheduledTaskContract? BuildScheduledTaskContract(
+    /// <summary>Builds the task contract, available as soon as the Cortex path is usable.</summary>
+    internal ScheduledTaskContract? BuildScheduledTaskContract(
         CliPathValidationResult cliValidation,
         ConfluenceConfigPathResolution? configPath,
         IngestionPathResolution? ingestionPath)
@@ -202,8 +203,7 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             cliValidation.AbsolutePath is null ||
             configPath is null ||
             ingestionPath is null ||
-            Environment.ProcessPath is null ||
-            !File.Exists(configPath.AbsolutePath))
+            Environment.ProcessPath is null)
         {
             return null;
         }
