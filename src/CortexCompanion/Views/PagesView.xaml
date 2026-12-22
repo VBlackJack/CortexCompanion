@@ -90,24 +90,19 @@
                                 <TextBlock Text="{Binding SelectionDescription}" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="{StaticResource MarginStackItem}" />
-                                <Border Background="{DynamicResource WarningBrush}"
-                                        Padding="{StaticResource SpacingSm}"
-                                        Margin="{StaticResource MarginStackItem}"
-                                        Visibility="{Binding HasScopeWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding ScopeWarning}"
-                                                   Foreground="{DynamicResource BackgroundBrush}"
-                                                   FontWeight="SemiBold"
-                                                   TextWrapping="Wrap" />
+                                <controls:StatusBanner Severity="Warning"
+                                                       Title="{Binding ScopeWarning}"
+                                                       IsQuiet="True"
+                                                       Margin="{StaticResource MarginStackItem}"
+                                                       Visibility="{Binding HasScopeWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <controls:StatusBanner.Action>
                                         <Button Content="{x:Static localization:UiStrings.ManageEdit}"
                                                 AutomationProperties.Name="{Binding EditAccessibleName}"
                                                 Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
-                                                HorizontalAlignment="Left"
-                                                Margin="{StaticResource MarginSectionTop}"
                                                 Style="{StaticResource SecondaryButtonStyle}" />
-                                    </StackPanel>
-                                </Border>
+                                    </controls:StatusBanner.Action>
+                                </controls:StatusBanner>
                                 <TextBlock Text="{Binding CoverageSummary}"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="{StaticResource MarginStackItem}"

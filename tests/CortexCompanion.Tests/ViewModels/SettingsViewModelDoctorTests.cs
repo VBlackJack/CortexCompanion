@@ -160,7 +160,6 @@ public sealed class SettingsViewModelDoctorTests
 
         Assert.AreEqual(StatusSeverity.Info, whileChecking);
         Assert.AreEqual(StatusSeverity.Success, settings.StatusSeverity);
-        Assert.IsTrue(settings.IsStatusSuccess);
 
         // A directory where the file belongs makes the next save fail.
         File.Delete(settingsPath);
@@ -170,14 +169,56 @@ public sealed class SettingsViewModelDoctorTests
         Assert.IsTrue(settings.IsHealthAllGood);
         Assert.AreEqual(UiStrings.SettingsSaveFailed, settings.StatusMessage);
         Assert.AreEqual(StatusSeverity.Error, settings.StatusSeverity);
-        Assert.IsFalse(settings.IsStatusSuccess);
 
         using SecureString empty = new();
         Assert.IsFalse(await settings.StoreConfluenceCredentialAsync(empty));
 
         Assert.AreEqual(UiStrings.SettingsConfluenceCredentialEmpty, settings.StatusMessage);
         Assert.AreEqual(StatusSeverity.Warning, settings.StatusSeverity);
-        Assert.IsFalse(settings.IsStatusSuccess);
+    }
+
+    [TestMethod]
+    public async Task ReloadingKeepsTheLastMessageAndSaysTheResultOnce()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        SettingsStore store = new(Path.Combine(temporary.Path, "settings.json"));
+        AppSettings appSettings = new(cli);
+        await store.SaveAsync(appSettings);
+        SettingsViewModel settings = CreateViewModel(
+            temporary.Path,
+            cli,
+            store,
+            new StubDoctorClient { Healthy = true },
+            new StubClipboardService());
+        await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
+        await ExecuteAsync(settings.SavePreferencesCommand);
+        Assert.AreEqual(UiStrings.SettingsPreferencesSaved, settings.StatusMessage);
+        List<string> messages = [];
+        List<bool> reloading = [];
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.StatusMessage))
+            {
+                messages.Add(settings.StatusMessage);
+            }
+            else if (e.PropertyName == nameof(SettingsViewModel.IsRefreshing))
+            {
+                reloading.Add(settings.IsRefreshing);
+            }
+        };
+
+        await ExecuteAsync(settings.RefreshCommand);
+
+        string[] announced = [UiStrings.SettingsRefreshed];
+        bool[] reloadingThenDone = [true, false];
+        CollectionAssert.AreEqual(announced, messages);
+        CollectionAssert.AreEqual(reloadingThenDone, reloading);
+
+        messages.Clear();
+        await ExecuteAsync(settings.RefreshCommand);
+
+        Assert.IsEmpty(messages, "A reload that changes nothing says nothing.");
     }
 
     [TestMethod]

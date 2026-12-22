@@ -123,16 +123,16 @@ public sealed partial class MainViewModel
 
     private void InitializeOverview()
     {
-        _updateDocuments = new AsyncRelayCommand(UpdateDocumentsAsync, () => Settings.HasSavedKnowledgeBase &&
+        _updateDocuments = CreateReportedCommand(UpdateDocumentsAsync, () => Settings.HasSavedKnowledgeBase &&
             !Settings.IsBusy && !Sync.IsSyncRunning && !Pages.IsApplyingSources && !Pages.IsBusy && !_isUpdatingDocuments);
         _updateDocuments.ExecutionFailed += (_, _) => SourceProgress = UiStrings.FlowIndexUnconfirmed;
         ConfigureSourceExperience();
-        AsyncRelayCommand collect = new(CollectSourceAsync);
+        AsyncRelayCommand collect = CreateReportedCommand(CollectSourceAsync);
         collect.ExecutionFailed += (_, _) => SourceProgress = UiStrings.FlowCollectionUnconfirmed;
         CollectSourceCommand = collect;
         Settings.PropertyChanged += OnOverviewChanged;
         Sync.PropertyChanged += OnOverviewChanged;
-        ContinueSetupCommand = new AsyncRelayCommand(() =>
+        ContinueSetupCommand = CreateReportedCommand(() =>
         {
             // Not awaited: the update lasts minutes and reports its own failures.
             if (Settings.HasSavedKnowledgeBase && !RequiresAttention && NeedsIndexing && _updateDocuments.CanExecute(null))
@@ -142,7 +142,7 @@ public sealed partial class MainViewModel
                     ? NavigationPage.LocalKnowledgeBase : NavigationPage.Search);
             return Task.CompletedTask;
         });
-        RefreshOverviewCommand = new AsyncRelayCommand(() =>
+        RefreshOverviewCommand = CreateReportedCommand(() =>
         {
             RefreshDestination(NavigationPage.Home);
             return Task.CompletedTask;

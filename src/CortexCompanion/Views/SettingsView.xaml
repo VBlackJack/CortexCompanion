@@ -26,6 +26,16 @@
                 </controls:PageHeader.Actions>
             </controls:PageHeader>
 
+            <controls:ActionRow Margin="{StaticResource MarginStackItem}"
+                                Visibility="{Binding IsRefreshing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ProgressBar Width="{StaticResource SettingsLabelWidth}"
+                             IsIndeterminate="True"
+                             IsTabStop="False"
+                             AutomationProperties.LabeledBy="{Binding ElementName=RefreshingLabel}" />
+                <TextBlock x:Name="RefreshingLabel"
+                           Text="{x:Static localization:UiStrings.SettingsRefreshing}" />
+            </controls:ActionRow>
+
             <Button Content="{x:Static localization:UiStrings.SettingsCliTitle}"
                     AutomationProperties.Name="{x:Static localization:UiStrings.SettingsCliTitle}"
                     Visibility="{Binding NeedsCliSetup, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -34,29 +44,10 @@
                     HorizontalAlignment="Left"
                     Margin="{StaticResource MarginStackItem}" />
 
-            <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginCardBottom}">
-                <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SettingsCurrentStateTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginLabelBottom}" />
-                    <TextBlock Text="{Binding StatusMessage}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding StatusMessage}"
-                               AutomationProperties.LiveSetting="Polite"
-                               TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsStatusSuccess}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
-            </Border>
+            <controls:StatusBanner Severity="{Binding StatusSeverity}"
+                                   Title="{Binding StatusMessage}"
+                                   Margin="{StaticResource MarginCardBottom}"
+                                   Visibility="{Binding HasStatusMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
             <Border Style="{StaticResource PageCardStyle}"
                     Margin="{StaticResource MarginCardBottom}"

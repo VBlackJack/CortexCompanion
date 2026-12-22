@@ -12,27 +12,21 @@ public sealed class CommandFailureContractTests
     private const string FactoryFile = "ViewModelBase.cs";
     private const string CommandType = @"AsyncRelayCommand(?:<[^<>]+>)?";
 
-    /// <summary>View models whose commands are converted by a separate change.</summary>
-    private static readonly string[] FilesConvertedLater = ["MainViewModel.Overview.cs", "SyncViewModel.cs"];
-
     [TestMethod]
     public void EveryCommandHasAFailureMessage()
     {
-        Assert.AreEqual("MainViewModel.Overview.cs,SyncViewModel.cs", string.Join(',', FilesConvertedLater));
         string[] paths = Directory.GetFiles(
             Path.Combine(FindRepositoryRoot(), "src", "CortexCompanion", "ViewModels"),
             "*.cs",
             SearchOption.AllDirectories);
-        CollectionAssert.IsSubsetOf(
-            FilesConvertedLater.Append(FactoryFile).ToArray(),
-            paths.Select(path => Path.GetFileName(path)).ToArray());
+        CollectionAssert.Contains(paths.Select(path => Path.GetFileName(path)).ToArray(), FactoryFile);
 
         List<string> silent = [];
         int handledConstructions = 0;
         foreach (string path in paths)
         {
             string fileName = Path.GetFileName(path);
-            if (fileName == FactoryFile || FilesConvertedLater.Contains(fileName))
+            if (fileName == FactoryFile)
             {
                 continue;
             }

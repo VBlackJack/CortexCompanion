@@ -28,15 +28,11 @@
                 <Button Visibility="{Binding DataContext.ShowSearchAfterUpdate, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" Content="{x:Static localization:UiStrings.FlowSearch}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowSearch}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.Search}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginDetailRow}"/>
             </StackPanel>
 
-            <Border Background="{DynamicResource WarningBrush}"
-                    Padding="{StaticResource PaddingAlertBanner}"
-                    Margin="{StaticResource MarginCardBottom}"
-                    Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="{x:Static localization:UiStrings.SyncReadOnly}"
-                           Foreground="{DynamicResource BackgroundBrush}"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
-            </Border>
+            <controls:StatusBanner Severity="Warning"
+                                   Title="{x:Static localization:UiStrings.SyncReadOnly}"
+                                   IsQuiet="True"
+                                   Margin="{StaticResource MarginCardBottom}"
+                                   Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
             <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}"
                     Visibility="{Binding HasRecoveryAction, Converter={StaticResource BooleanToVisibilityConverter}}">

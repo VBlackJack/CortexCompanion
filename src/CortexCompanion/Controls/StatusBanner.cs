@@ -3,8 +3,10 @@
 
 using System.Collections;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using CortexCompanion.Accessibility;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
@@ -42,6 +44,27 @@ public sealed class StatusBanner : Control
         typeof(StatusBanner),
         new PropertyMetadata(null, ActionChanged));
 
+    /// <summary>Identifies whether the message is left for the reader to discover.</summary>
+    public static readonly DependencyProperty IsQuietProperty = DependencyProperty.Register(
+        nameof(IsQuiet),
+        typeof(bool),
+        typeof(StatusBanner),
+        new PropertyMetadata(false, IsQuietChanged));
+
+    private const string ActionSitePart = "ActionSite";
+
+    // The message keeps the other half: past this, the actions wrap under one another.
+    private const double MaximumActionShare = 0.5;
+
+    private bool _isAnnouncementPending;
+
+    /// <summary>Gets or sets whether the message is not announced when it appears or changes.</summary>
+    public bool IsQuiet
+    {
+        get => (bool)GetValue(IsQuietProperty);
+        set => SetValue(IsQuietProperty, value);
+    }
+
     /// <summary>Gets or sets how the message must be read.</summary>
     public StatusSeverity Severity
     {
@@ -74,18 +97,66 @@ public sealed class StatusBanner : Control
     protected override IEnumerator LogicalChildren => (Action is null ? [] : new[] { Action }).GetEnumerator();
 
     /// <inheritdoc />
+    protected override Size MeasureOverride(Size constraint)
+    {
+        if (GetTemplateChild(ActionSitePart) is FrameworkElement actionSite && double.IsFinite(constraint.Width))
+        {
+            actionSite.MaxWidth = constraint.Width * MaximumActionShare;
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
+    /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new StatusBannerAutomationPeer(this);
 
     private string ComposeAccessibleName()
     {
+        if (string.IsNullOrEmpty(Title) && string.IsNullOrEmpty(Detail))
+        {
+            return string.Empty;
+        }
+
         string message = string.IsNullOrEmpty(Detail) ? Title ?? string.Empty : $"{Title} {Detail}";
         return UiStrings.FormatStatusBannerName(Severity, message);
     }
 
     private static void MessageChanged(DependencyObject target, DependencyPropertyChangedEventArgs eventArgs)
     {
-        StatusBanner banner = (StatusBanner)target;
-        LiveRegionBehavior.SetAnnouncement(banner, banner.ComposeAccessibleName());
+        ((StatusBanner)target).QueueAnnouncement();
+    }
+
+    private static void IsQuietChanged(DependencyObject target, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if ((bool)eventArgs.NewValue)
+        {
+            AutomationProperties.SetLiveSetting(target, AutomationLiveSetting.Off);
+        }
+        else
+        {
+            target.ClearValue(AutomationProperties.LiveSettingProperty);
+        }
+    }
+
+    private void QueueAnnouncement()
+    {
+        if (_isAnnouncementPending)
+        {
+            return;
+        }
+
+        _isAnnouncementPending = true;
+        // Below data binding and rendering: one change of state has reached every property by then.
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Announce);
+    }
+
+    private void Announce()
+    {
+        _isAnnouncementPending = false;
+        if (!IsQuiet)
+        {
+            LiveRegionBehavior.SetAnnouncement(this, ComposeAccessibleName());
+        }
     }
 
     private static void ActionChanged(DependencyObject target, DependencyPropertyChangedEventArgs eventArgs)

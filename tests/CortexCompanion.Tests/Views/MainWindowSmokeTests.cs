@@ -3,10 +3,15 @@
 
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using CortexCompanion.Commands;
+using CortexCompanion.Controls;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
@@ -54,7 +59,9 @@ public sealed class MainWindowSmokeTests
                 new WindowsCredentialManagerStore(),
                 new SectionRootConfirmationService());
             MainViewModel viewModel = new(runtimeCoordinator, settings, new HistoryViewModel(new OperationHistoryReader(paths)));
-            window = new MainWindow(viewModel, new RunInterruptionConfirmationService())
+            RefusingInterruption interruption = new();
+            bool applicationEnding = false;
+            window = new MainWindow(viewModel, interruption, () => applicationEnding)
             {
                 ShowInTaskbar = false,
             };
@@ -77,6 +84,7 @@ public sealed class MainWindowSmokeTests
             HomeView home = Descendants(window).OfType<HomeView>().Single();
             Button next = Descendants(home).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.ContinueSetupCommand));
             Assert.IsTrue(next.IsEnabled);
+            OnDispatcherContext(window, () => VerifyFailureNotice(window, viewModel, next));
             next.Command.Execute(next.CommandParameter);
             Assert.IsTrue(viewModel.IsSettingsVisible);
             viewModel.NavigateCommand.Execute(NavigationPage.Search);
@@ -333,11 +341,137 @@ public sealed class MainWindowSmokeTests
                 control.InputBindings.OfType<KeyBinding>().Any(binding => ReferenceEquals(binding.Command, settings.SaveKnowledgeBaseCommand)));
             Assert.IsTrue(folder.InputBindings.OfType<KeyBinding>().Any(binding => binding.Key == Key.S && binding.Modifiers == ModifierKeys.Control && ReferenceEquals(binding.Command, settings.SaveKnowledgeBaseCommand)));
 
+            viewModel.NavigateCommand.Execute(NavigationPage.Settings);
+            OnDispatcherContext(window, () => VerifySettingsBanner(window, settingsView, settings, paths.SettingsPath));
+
+            viewModel.Pages.BeginSourceUpdate();
+            Assert.IsTrue(viewModel.IsUpdateInProgress);
+            window.Close();
+            Assert.IsTrue(window.IsVisible, "The user answered no: the window stays.");
+            Assert.AreEqual(1, interruption.Questions);
+            applicationEnding = true;
+            window.Close();
+            Assert.IsFalse(window.IsVisible);
+            Assert.AreEqual(1, interruption.Questions, "Nothing is asked while the application ends.");
         }
         finally
         {
             window?.Close();
             application.Shutdown();
+        }
+    }
+
+    private static void VerifyFailureNotice(MainWindow window, MainViewModel viewModel, Button pageButton)
+    {
+        StatusBanner banner = (StatusBanner)window.FindName("FailureBanner");
+        Assert.IsFalse(banner.IsVisible);
+        Pump(window);
+        Assert.IsTrue(pageButton.Focus());
+        Pump(window);
+        Assert.AreSame(pageButton, Keyboard.FocusedElement, "Precondition: the page has the focus.");
+        viewModel.OpenFolder = _ => throw new InvalidOperationException("Simulated failure.");
+
+        Fail(window, viewModel);
+
+        Assert.IsTrue(banner.IsVisible);
+        Assert.AreEqual(StatusSeverity.Error, banner.Severity);
+        Assert.AreEqual(UiStrings.UnexpectedFailureNotice, banner.Title);
+        Assert.AreEqual(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(banner));
+        Assert.AreSame(pageButton, Keyboard.FocusedElement, $"The notice never takes the focus: {Keyboard.FocusedElement} {(Keyboard.FocusedElement as Button)?.Content}.");
+        Button[] actions = [.. Descendants(banner).OfType<Button>()];
+        CollectionAssert.AreEqual(
+            new object[] { UiStrings.UnexpectedFailureOpenLogs, UiStrings.UnexpectedFailureDismiss },
+            actions.Select(button => button.Content).ToArray());
+        Assert.IsTrue(actions.All(button => button.IsVisible && button.IsEnabled));
+        ActionRow row = Descendants(banner).OfType<ActionRow>().Single();
+        Assert.IsLessThanOrEqualTo(banner.ActualWidth / 2, row.ActualWidth, "The actions must leave half to the message.");
+        Capture(window, "failure-notice");
+
+        Assert.IsTrue(actions[1].Focus());
+        ((IInvokeProvider)new ButtonAutomationPeer(actions[1])).Invoke();
+        Pump(window);
+
+        Assert.IsFalse(banner.IsVisible);
+        Assert.AreSame(pageButton, Keyboard.FocusedElement, "Closing gives the focus back to the page.");
+
+        Fail(window, viewModel);
+        Assert.IsTrue(banner.IsVisible);
+        viewModel.NavigateCommand.Execute(NavigationPage.Search);
+        Pump(window);
+        Assert.IsFalse(banner.IsVisible);
+        viewModel.NavigateCommand.Execute(NavigationPage.Home);
+        Pump(window);
+    }
+
+    private static void Fail(Window window, MainViewModel viewModel)
+    {
+        viewModel.OpenLogFolderCommand.Execute(null);
+        window.UpdateLayout();
+        Pump(window);
+    }
+
+    private static void VerifySettingsBanner(Window window, SettingsView view, SettingsViewModel settings, string settingsPath)
+    {
+        window.UpdateLayout();
+        StatusBanner banner = Descendants(view).OfType<StatusBanner>().Single();
+        Assert.IsTrue(settings.HasStatusMessage);
+        Assert.AreEqual(StatusSeverity.Info, banner.Severity);
+        Assert.AreEqual(settings.StatusMessage, banner.Title);
+
+        // A directory where the file belongs makes the save fail.
+        Directory.CreateDirectory(settingsPath);
+        Await(window, ((AsyncRelayCommand)settings.SavePreferencesCommand).ExecuteAsync(null));
+
+        Assert.IsTrue(banner.IsVisible);
+        Assert.AreEqual(StatusSeverity.Error, banner.Severity);
+        Assert.AreEqual(UiStrings.SettingsSaveFailed, banner.Title);
+        Capture(window, "settings-failed-save");
+    }
+
+    /// <summary>Makes awaited work resume on the window's thread, as it does in the running application.</summary>
+    private static void OnDispatcherContext(Window window, Action verify)
+    {
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+        try
+        {
+            verify();
+            Pump(window);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    }
+
+    private static void Pump(Window window) =>
+        window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    /// <summary>Keeps the dispatcher running until the work ends, within the runner's own time limit.</summary>
+    private static void Await(Window window, Task work)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (!work.IsCompleted && DateTimeOffset.UtcNow < deadline)
+        {
+            Pump(window);
+        }
+
+        Assert.IsTrue(work.IsCompleted, "The command did not end in time.");
+        work.GetAwaiter().GetResult();
+        window.UpdateLayout();
+        Pump(window);
+    }
+
+    private sealed class RefusingInterruption : IRunInterruptionConfirmationService
+    {
+        public int Questions { get; private set; }
+
+        public bool ConfirmStop(SyncRunKind runKind) => false;
+
+        public bool ConfirmCloseWhileRunning()
+        {
+            Questions++;
+            return false;
         }
     }
 

@@ -8,6 +8,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
 using System.Xml.Linq;
 using CortexCompanion.Controls;
 using CortexCompanion.Localization;
@@ -218,6 +219,7 @@ public sealed class VisualSystemTests
                 StatusBanner banner = new() { Severity = StatusSeverity.Warning, Title = "Title", Detail = "Detail" };
 
                 AutomationPeer? peer = UIElementAutomationPeer.CreatePeerForElement(banner);
+                Pump(banner);
 
                 Assert.IsNotNull(peer);
                 Assert.AreEqual(word + "Title Detail", peer.GetName());
@@ -235,6 +237,75 @@ public sealed class VisualSystemTests
         {
             CultureInfo.CurrentUICulture = previous;
         }
+    }
+
+    [STATestMethod]
+    public void OneChangeOfStateIsAnnouncedOnceWithItsFinalName()
+    {
+        StatusBanner banner = new();
+        List<string> announced = [];
+        CortexCompanion.Accessibility.LiveRegionBehavior.EventRaiser = element =>
+        {
+            if (ReferenceEquals(element, banner))
+            {
+                announced.Add(CortexCompanion.Accessibility.LiveRegionBehavior.GetAnnouncement(element));
+            }
+        };
+        try
+        {
+            banner.Severity = StatusSeverity.Error;
+            banner.Title = "Title";
+            banner.Detail = "Detail";
+            Pump(banner);
+
+            string[] expected = [UiStrings.FormatStatusBannerName(StatusSeverity.Error, "Title Detail")];
+            CollectionAssert.AreEqual(expected, announced);
+
+            announced.Clear();
+            banner.Title = "Other";
+            banner.Title = "Title";
+            Pump(banner);
+
+            Assert.IsEmpty(announced, "A name that did not change is not announced.");
+
+            banner.IsQuiet = true;
+            banner.Title = "Quiet";
+            Pump(banner);
+
+            Assert.IsEmpty(announced, "A quiet banner is not announced.");
+            Assert.AreEqual(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(banner));
+        }
+        finally
+        {
+            CortexCompanion.Accessibility.LiveRegionBehavior.ResetEventRaiser();
+        }
+    }
+
+    [TestMethod]
+    public void NoMessageIsPaintedOnARawWarningBlock()
+    {
+        // The scheduling page is rewritten by a separate change.
+        string[] paths = [.. ViewPaths().Where(path => Path.GetFileName(path) != "SchedulingView.xaml")];
+        string[] reached = ["MainWindow.xaml", "SyncView.xaml", "PagesView.xaml"];
+        CollectionAssert.IsSubsetOf(reached, paths.Select(path => Path.GetFileName(path)).ToArray());
+
+        List<string> offenders = [];
+        int borders = 0;
+        foreach (string path in paths)
+        {
+            foreach (XElement border in XDocument.Load(path).Descendants(Presentation + "Border"))
+            {
+                borders++;
+                if (border.DescendantsAndSelf().Attributes("Background")
+                    .Any(attribute => attribute.Value.Contains("WarningBrush", StringComparison.Ordinal)))
+                {
+                    offenders.Add(Path.GetFileName(path));
+                }
+            }
+        }
+
+        Assert.IsGreaterThan(0, borders, "The scan no longer reaches any block.");
+        Assert.IsEmpty(offenders, "Use a StatusBanner: " + string.Join(", ", offenders));
     }
 
     [STATestMethod]
@@ -260,6 +331,9 @@ public sealed class VisualSystemTests
             ThemeService.ResetHighContrastReader();
         }
     }
+
+    private static void Pump(DispatcherObject owner) =>
+        owner.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
     private static void Show(FrameworkElement element)
     {

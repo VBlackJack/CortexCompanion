@@ -45,6 +45,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _cliValidationMessage = UiStrings.SettingsCliNotConfigured;
     private string _statusMessage = UiStrings.SettingsLoading;
     private StatusSeverity _statusSeverity = StatusSeverity.Info;
+    private bool _isRefreshing;
     private string _configStateText = UiStrings.SettingsConfigUnavailable;
     private string _confluenceCredentialTarget = string.Empty;
     private string _confluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
@@ -195,20 +196,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         PreferencesStatusText == UiStrings.SettingsPreferencesSaved ||
         PreferencesStatusText == UiStrings.SettingsPreferencesSavedRestart;
 
-    /// <summary>Gets whether the main Settings banner status reflects a confirmed healthy/saved outcome.</summary>
-    public bool IsStatusSuccess => StatusSeverity == StatusSeverity.Success;
-
     /// <summary>Gets how the current status message must be read.</summary>
     public StatusSeverity StatusSeverity
     {
         get => _statusSeverity;
-        private set
-        {
-            if (SetProperty(ref _statusSeverity, value))
-            {
-                OnPropertyChanged(nameof(IsStatusSuccess));
-            }
-        }
+        private set => SetProperty(ref _statusSeverity, value);
     }
 
     /// <summary>Saves visual theme and interface language directly to application settings.</summary>
@@ -235,7 +227,23 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string StatusMessage
     {
         get => _statusMessage;
-        private set => SetProperty(ref _statusMessage, value);
+        private set
+        {
+            if (SetProperty(ref _statusMessage, value))
+            {
+                OnPropertyChanged(nameof(HasStatusMessage));
+            }
+        }
+    }
+
+    /// <summary>Gets whether there is a status message to show.</summary>
+    public bool HasStatusMessage => !string.IsNullOrEmpty(StatusMessage);
+
+    /// <summary>Gets whether the configuration is being reloaded; the last message stays meanwhile.</summary>
+    public bool IsRefreshing
+    {
+        get => _isRefreshing;
+        private set => SetProperty(ref _isRefreshing, value);
     }
 
     /// <summary>Gets the projected Cortex configuration state.</summary>
@@ -600,7 +608,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private async Task RefreshAsync()
     {
         IsBusy = true;
-        SetStatus(UiStrings.SettingsRefreshing, StatusSeverity.Info);
+        IsRefreshing = true;
         try
         {
             bool refreshed = await RefreshConfigCoreAsync(CancellationToken.None);
@@ -611,6 +619,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
         finally
         {
+            IsRefreshing = false;
             IsBusy = false;
         }
     }

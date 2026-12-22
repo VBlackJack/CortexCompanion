@@ -173,7 +173,7 @@
   <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>Space {0} will switch to subtree mode with an empty initial list: ZERO pages will be collected. Type its key exactly to confirm.</value></data>
   <data name="ConfirmModeInputLabel" xml:space="preserve"><value>Space key to type</value></data>
   <data name="ConfirmButton" xml:space="preserve"><value>Confirm</value></data>
-  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Something went wrong, and nothing was changed on screen. Try again. If it happens again, the details are in the log folder.</value></data>
+  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Something went wrong and the action did not finish. Try again. If it happens again, the details are in the log folder.</value></data>
   <data name="UnexpectedFailureDismiss" xml:space="preserve"><value>Close this message</value></data>
   <data name="UnexpectedFailureOpenLogs" xml:space="preserve"><value>Open the log folder</value></data>
   <data name="CrashTitle" xml:space="preserve"><value>Cortex Companion must close</value></data>

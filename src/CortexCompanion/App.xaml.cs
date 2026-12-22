@@ -19,6 +19,7 @@ public partial class App : Application, IDisposable
     private readonly CancellationTokenSource _applicationCancellation = new();
     private UnhandledExceptionReporter? _exceptionReporter;
     private bool _isWindowMode;
+    private bool _isEnding;
 
     /// <inheritdoc />
     protected override async void OnStartup(StartupEventArgs e)
@@ -85,7 +86,7 @@ public partial class App : Application, IDisposable
                     new OperationHistoryReader(paths),
                     new UsageStatsClient(processRunner),
                     new UsageStatsConfirmationService()));
-            MainWindow window = new(viewModel, new RunInterruptionConfirmationService());
+            MainWindow window = new(viewModel, new RunInterruptionConfirmationService(), () => _isEnding);
             MainWindow = window;
             window.Show();
             FileLogger.Info("Cortex Companion shell displayed");
@@ -118,6 +119,16 @@ public partial class App : Application, IDisposable
     }
 
     /// <inheritdoc />
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        if (!e.Cancel)
+        {
+            _isEnding = true;
+        }
+    }
+
+    /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
         ThemeService.StopFollowingWindowsTheme();
@@ -137,6 +148,19 @@ public partial class App : Application, IDisposable
 
     private static void ShowFatalMessage(string title, string message) =>
         MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+
+    /// <summary>Reports a crash: from here on the window closes without asking anything.</summary>
+    private void ShowCrashMessage(string title, string message)
+    {
+        _isEnding = true;
+        ShowFatalMessage(title, message);
+    }
+
+    private void EndAfterCrash(int exitCode)
+    {
+        _isEnding = true;
+        Shutdown(exitCode);
+    }
 
     private async Task<bool> TryRunWorkerModeAsync(string[] arguments, AppPaths paths)
     {
@@ -221,8 +245,8 @@ public partial class App : Application, IDisposable
         _exceptionReporter = new UnhandledExceptionReporter(
             FileLogger.Error,
             FileLogger.Flush,
-            ShowFatalMessage,
-            Shutdown,
+            ShowCrashMessage,
+            EndAfterCrash,
             () => _isWindowMode,
             paths.LogsDirectory);
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;

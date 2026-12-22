@@ -173,7 +173,7 @@
   <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>L'espace {0} passera en mode sous-arbre avec une liste initiale vide : ZERO page sera collectée. Tapez exactement sa clé pour confirmer.</value></data>
   <data name="ConfirmModeInputLabel" xml:space="preserve"><value>Clé d'espace à saisir</value></data>
   <data name="ConfirmButton" xml:space="preserve"><value>Confirmer</value></data>
-  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Une erreur inattendue s'est produite et l'écran n'a pas changé. Réessayez. Si cela se reproduit, les détails sont dans le dossier des journaux.</value></data>
+  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Une erreur inattendue s'est produite et l'action n'a pas abouti. Réessayez. Si cela se reproduit, les détails sont dans le dossier des journaux.</value></data>
   <data name="UnexpectedFailureDismiss" xml:space="preserve"><value>Fermer ce message</value></data>
   <data name="UnexpectedFailureOpenLogs" xml:space="preserve"><value>Ouvrir le dossier des journaux</value></data>
   <data name="CrashTitle" xml:space="preserve"><value>Cortex Companion doit se fermer</value></data>

@@ -34,6 +34,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private Task? _monitorTask;
     private string? _monitoredRunId;
     private string? _stopRequestedRunId;
+    private string? _finishedRunId;
     private bool _disposed;
     private string _stateMessage = UiStrings.SyncLoading;
     private string _healthStatus = UiStrings.SyncNeverRun;
@@ -100,17 +101,17 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             : UiStrings.FormatIngestionStorage(
                 ingestionPath.DataRoot,
                 ingestionPath.RetentionGenerations);
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy);
-        _syncCommand = new AsyncRelayCommand(
+        _refreshCommand = CreateReportedCommand(RefreshAsync, () => !IsBusy);
+        _syncCommand = CreateReportedCommand(
             SyncLocalDocumentsAsync,
             () => CanRunLocalDocuments && !IsSyncRunning);
-        _confluenceSyncCommand = new AsyncRelayCommand(
+        _confluenceSyncCommand = CreateReportedCommand(
             SyncConfluenceAsync,
             () => CanRunConfluenceActions && !IsSyncRunning);
-        _openCurrentGenerationCommand = new AsyncRelayCommand(
+        _openCurrentGenerationCommand = CreateReportedCommand(
             OpenCurrentGenerationAsync,
             () => _ingestionPath is not null && !IsBusy);
-        _cancelCommand = new AsyncRelayCommand(CancelRunAsync, () => CanCancelRun);
+        _cancelCommand = CreateReportedCommand(CancelRunAsync, () => CanCancelRun);
     }
 
     /// <summary>Gets active supported Confluence environment overrides.</summary>
@@ -376,9 +377,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             if (_runCoordinator is not null)
             {
                 SyncRunSnapshot? latest = await _runCoordinator.GetLatestAsync(_applicationCancellation);
-                if (latest is not null)
+                if (latest is not null && ApplyRun(latest))
                 {
-                    ApplyRun(latest);
                     if (latest.IsRunning)
                     {
                         _liveRunHandle = latest.Handle;
@@ -661,8 +661,21 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private static bool IsStateReadFailure(Exception exception) => exception is IOException or
         UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException;
 
-    private void ApplyRun(SyncRunSnapshot snapshot)
+    /// <summary>Projects one observation, unless it is older than the result already shown.</summary>
+    private bool ApplyRun(SyncRunSnapshot snapshot)
     {
+        // Two readers share this screen: a slow one may still report a run that has ended.
+        if (snapshot.IsRunning &&
+            string.Equals(_finishedRunId, snapshot.Handle.RunId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (snapshot.IsCompleted && !snapshot.IsRunning)
+        {
+            _finishedRunId = snapshot.Handle.RunId;
+        }
+
         bool finished = snapshot.IsCompleted && !snapshot.IsRunning && !snapshot.IsUnknown &&
             !snapshot.IsCancelled && snapshot.LaunchError is null;
         int skippedSources = 0;
@@ -696,6 +709,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
                             snapshot.Handle.RunKind,
                             snapshot.ExitCode,
                             snapshot.LaunchError);
+        return true;
     }
 
     private void ApplyProgress(SyncRunSnapshot snapshot)
