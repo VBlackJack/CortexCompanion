@@ -32,7 +32,7 @@
                                    Title="{x:Static localization:UiStrings.SyncReadOnly}"
                                    IsQuiet="True"
                                    Margin="{StaticResource MarginCardBottom}"
-                                   Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                   Visibility="{Binding ShowsReadOnlyNotice, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
             <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}"
                     Visibility="{Binding HasRecoveryAction, Converter={StaticResource BooleanToVisibilityConverter}}">

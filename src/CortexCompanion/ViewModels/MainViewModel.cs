@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private PagesViewModel _pages;
     private SyncViewModel _sync;
     private SchedulingViewModel _scheduling;
+    private CompanionRuntimeStatus? _status;
     private NavigationPage _currentPage = NavigationPage.Home;
     private string _handshakeStatusText = UiStrings.HandshakePending;
     private bool _isReadOnly = true;
@@ -35,6 +36,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _pages = pending.Pages;
         _sync = pending.Sync;
         _scheduling = pending.Scheduling;
+        Search = pending.Search;
         _runtimeCoordinator.RuntimeChanged += OnRuntimeChanged;
         NavigateCommand = new RelayCommand<NavigationPage>(Navigate);
         History = history ?? new HistoryViewModel(new OperationHistoryReader(new AppPaths()));
@@ -42,6 +44,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Settings.TeamProfileAppliedAsync += OnTeamProfileAppliedAsync;
         InitializeOverview();
         InitializeFailureNotice();
+        ObserveStatus(pending.Status);
     }
 
     private async Task OnTeamProfileAppliedAsync(bool confluenceChanged)
@@ -77,7 +80,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public SettingsViewModel Settings { get; }
 
     /// <summary>Gets the read-only indexed search screen.</summary>
-    public SearchViewModel Search { get; private set; } = new(null);
+    public SearchViewModel Search { get; private set; }
 
     /// <summary>Gets whether search is the visible destination.</summary>
     public bool IsSearchVisible => CurrentPage == NavigationPage.Search;
@@ -219,6 +222,20 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Opens a page on one of its sections.</summary>
+    public void OpenPageSection(NavigationPage page, PageSection section)
+    {
+        // Stored first: the page view may be created by the navigation itself.
+        SectionRequest? request = page switch
+        {
+            NavigationPage.Settings => Settings.SectionRequest,
+            NavigationPage.ConfluencePages => Pages.SectionRequest,
+            _ => null,
+        };
+        request?.Request(section);
+        NavigateCommand.Execute(page);
+    }
+
     private void RefreshDestination(NavigationPage page)
     {
         if (page is NavigationPage.Home or NavigationPage.LocalKnowledgeBase or NavigationPage.Search && Sync.RefreshCommand.CanExecute(null))
@@ -231,7 +248,14 @@ public sealed partial class MainViewModel : ViewModelBase
             Scheduling.RefreshCommand.Execute(null);
         }
 
-        if (page is NavigationPage.Home or NavigationPage.Settings && Settings.RefreshCommand.CanExecute(null))
+        // Each of these reads runs processes: a page visit repeats one only when it is old.
+        if (page == NavigationPage.Home)
+        {
+            _ = _status?.ReadIfStaleAsync();
+        }
+
+        if (page == NavigationPage.Settings && Settings.IsCliReady && !Settings.IsRefreshing && Settings.IsReadStale &&
+            Settings.RefreshCommand.CanExecute(null))
         {
             Settings.RefreshCommand.Execute(null);
         }
@@ -258,6 +282,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         Sync = runtime.Sync;
+        ObserveStatus(runtime.Status);
         ConfigureSourceExperience();
         Scheduling = runtime.Scheduling;
         ObserveFailures(Pages, Sync, Scheduling, Search);

@@ -55,6 +55,9 @@ public enum DocumentsState
     /// <summary>The documents are waiting for an update.</summary>
     UpdateNeeded,
 
+    /// <summary>Cortex cannot confirm that the documents are up to date.</summary>
+    Unconfirmed,
+
     /// <summary>The documents are ready for search.</summary>
     Ready,
 }

@@ -2,11 +2,12 @@
 // Licensed under the Apache License, Version 2.0.
 
 using CortexCompanion.Interfaces;
+using CortexCompanion.Logging;
 using CortexCompanion.Models;
 
 namespace CortexCompanion.Services;
 
-/// <summary>Publishes only fully initialized feature graphs to prevent mixed-path state.</summary>
+/// <summary>Publishes one coherent feature graph at once, then lets it read its own state.</summary>
 public sealed class CompanionRuntimeCoordinator : ICompanionRuntimeCoordinator
 {
     private readonly ICompanionRuntimeFactory _factory;
@@ -32,6 +33,24 @@ public sealed class CompanionRuntimeCoordinator : ICompanionRuntimeCoordinator
         CompanionRuntime runtime = await _factory.CreateAsync(settings, cancellationToken);
         Current = runtime;
         RuntimeChanged?.Invoke(this, new CompanionRuntimeChangedEventArgs(runtime));
+        _ = ObserveLoadingAsync(runtime.LoadAsync(cancellationToken));
         return runtime;
+    }
+
+    // Not awaited by ApplyAsync: a failure is recorded here, a cancellation ends the application.
+    private static async Task ObserveLoadingAsync(Task loading)
+    {
+        try
+        {
+            await loading;
+        }
+        catch (OperationCanceledException)
+        {
+            FileLogger.Info("Reading the screens was cancelled");
+        }
+        catch (Exception exception)
+        {
+            FileLogger.Error("The screens could not be read", exception);
+        }
     }
 }

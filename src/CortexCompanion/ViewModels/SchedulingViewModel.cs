@@ -50,6 +50,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     private bool _isOperationMessageError;
     private bool _isBusy;
     private bool _isReadOnly = true;
+    private bool _isChecked;
     private bool _targetAllowsMutation;
 
     /// <summary>Initializes the scheduling projection with an exact task boundary and optional mutation contract.</summary>
@@ -114,7 +115,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     public bool IsConfigured => _contract is not null;
 
     /// <summary>Gets whether required mutation paths are unavailable.</summary>
-    public bool IsNotConfigured => !IsConfigured;
+    public bool IsNotConfigured => _isChecked && !IsConfigured;
 
     /// <summary>Gets the missing-configuration banner text, empty when the paths are available.</summary>
     public string NotConfiguredMessage => IsNotConfigured ? UiStrings.SchedulingNotConfigured : string.Empty;
@@ -269,11 +270,18 @@ public sealed class SchedulingViewModel : ViewModelBase
     /// <summary>Gets the guarded deletion command.</summary>
     public ICommand DeleteCommand => _deleteCommand;
 
+    /// <summary>Gets whether the read-only banner is true: the handshake ended and refused changes.</summary>
+    public bool ShowsReadOnlyNotice => _isChecked && IsReadOnly;
+
     /// <summary>Applies the handshake mode and reads the exact target task in every mode.</summary>
     public async Task InitializeAsync(bool isReadOnly, CancellationToken cancellationToken)
     {
         _applicationCancellation = cancellationToken;
         IsReadOnly = isReadOnly;
+        _isChecked = true;
+        OnPropertyChanged(nameof(ShowsReadOnlyNotice));
+        OnPropertyChanged(nameof(IsNotConfigured));
+        OnPropertyChanged(nameof(NotConfiguredMessage));
         await RefreshAsync();
     }
 

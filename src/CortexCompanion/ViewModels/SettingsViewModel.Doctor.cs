@@ -21,7 +21,7 @@ public sealed partial class SettingsViewModel
     private AsyncRelayCommand _checkHealthCommand = null!;
     private AsyncRelayCommand _connectAiToolsCommand = null!;
     private DoctorReport? _latestDoctorReport;
-    private string _healthStatusText = UiStrings.SettingsHealthUnavailable;
+    private string _healthStatusText = UiStrings.StatusChecking;
     private bool _isHealthUnavailableShown = true;
     private string _healthRemediationText = string.Empty;
     private string _healthDetailsText = string.Empty;
@@ -104,7 +104,7 @@ public sealed partial class SettingsViewModel
     {
         if (!IsCliReady || _doctorClient is null)
         {
-            HealthStatusText = UiStrings.SettingsHealthUnavailable;
+            HealthStatusText = _hasCheckedCli ? UiStrings.SettingsHealthUnavailable : UiStrings.StatusChecking;
             _isHealthUnavailableShown = true;
         }
         else if (_isHealthUnavailableShown)

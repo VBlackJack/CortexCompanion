@@ -40,6 +40,8 @@ public sealed partial class PagesViewModel
         space.Pages.Any(page => page.DisplayTitle.Contains(SourceSearch, StringComparison.OrdinalIgnoreCase)));
     /// <summary>Distinguishes an unsuccessful search from an initially empty source list.</summary>
     public bool NoMatchingSources => !string.IsNullOrWhiteSpace(SourceSearch) && !VisibleSpaces.Any();
+    /// <summary>Gets whether a saved source selection was never downloaded.</summary>
+    public bool HasUncollectedSources => SourceAdded || _sourceStatus is { SelectionCurrent: false };
     /// <summary>Gets whether the configured source list is empty.</summary>
     public bool HasNoSources => Spaces.Count == 0;
     /// <summary>Gets whether at least one Confluence space is configured.</summary>
@@ -77,7 +79,7 @@ public sealed partial class PagesViewModel
 
     private void InitializeSourceExperience()
     {
-        _applyPendingSourcesCommand = new AsyncRelayCommand(async () => { if (ApplySourcesAsync is not null) { await ApplySourcesAsync(); } }, () => !IsBusy && !IsApplyingSources && !IsReadOnly && ApplySourcesAsync is not null);
+        _applyPendingSourcesCommand = new AsyncRelayCommand(async () => { if (ApplySourcesAsync is not null) { await ApplySourcesAsync(); } }, () => !IsBusy && !IsLoading && !IsApplyingSources && !IsReadOnly && ApplySourcesAsync is not null);
         _undoRemovalCommand = new AsyncRelayCommand(() => RunMutationAsync(() => _mutations!.UndoRemovalAsync(IsReadOnly, CancellationToken.None)), () => CanUndoRemoval);
         _retrySourceCommand = new AsyncRelayCommand(async () => { if (_retryAction is not null) { await _retryAction(); } }, () => !IsBusy && !IsApplyingSources && _retryAction is not null);
         _showAddSourceCommand = CreateReportedCommand(() => { _reconnectingExisting = false; NotifyReconnect(); ShowAddSource = true; return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);

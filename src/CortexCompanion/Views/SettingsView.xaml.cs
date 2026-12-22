@@ -21,7 +21,10 @@ public partial class SettingsView : UserControl
     private void ConfigureCortexClick(object sender, RoutedEventArgs e)
     {
         TechnicalSettings.IsExpanded = true;
-        _ = Dispatcher.BeginInvoke(new Action(() => { CliPathInput.BringIntoView(); CliPathInput.Focus(); }));
+        // The section may have just opened: the field takes the focus only once it is laid out.
+        _ = Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Loaded,
+            new Action(() => { CliPathInput.BringIntoView(); CliPathInput.Focus(); }));
     }
 
     private async void StoreConfluenceCredentialClick(object sender, RoutedEventArgs eventArgs) =>

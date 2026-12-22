@@ -27,7 +27,7 @@
                                    Title="{x:Static localization:UiStrings.SchedulingReadOnly}"
                                    IsQuiet="True"
                                    Margin="{StaticResource MarginCardBottom}"
-                                   Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                   Visibility="{Binding ShowsReadOnlyNotice, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
             <controls:StatusBanner Severity="Warning"
                                    Title="{Binding EnvironmentBlockMessage}"

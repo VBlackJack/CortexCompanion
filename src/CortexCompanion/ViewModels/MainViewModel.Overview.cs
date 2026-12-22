@@ -6,6 +6,7 @@ using System.Windows.Input;
 using CortexCompanion.Commands;
 using CortexCompanion.Localization;
 using CortexCompanion.Models;
+using CortexCompanion.Services;
 
 namespace CortexCompanion.ViewModels;
 
@@ -21,12 +22,20 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets the observed state of the documents, recovery taking priority over indexing.</summary>
     public DocumentsState DocumentsState => DocumentsStateRules.Evaluate(
+        IsChecking,
         Settings.IsCliReady,
-        IsInitializing,
-        Settings.HasSavedKnowledgeBase,
-        _updateFlow.IsRunning || Sync.IsSyncRunning,
-        RequiresAttention,
-        NeedsIndexing);
+        _updateFlow.IsRunning || Sync.IsSyncRunning || Report is { UpdateInProgress: true },
+        Report?.State,
+        Settings.HasNoSavedFolder,
+        RequiresAttention || Report is null && Settings.IsFolderUnreadable,
+        Report is null ? NeedsIndexing : HasSourcesToCollect);
+
+    private CortexStatusSnapshot? Report => _status?.Snapshot;
+
+    // Not known yet is not the same as missing.
+    private bool IsChecking => !Settings.IsCliReady
+        ? IsInitializing
+        : _status is { HasRead: false } || Report is null && Settings.IsFolderPending;
 
     /// <summary>Reports <see cref="DocumentsState"/> in words.</summary>
     public string DocumentsStatus => DocumentsStateRules.Describe(DocumentsState);
@@ -39,7 +48,8 @@ public sealed partial class MainViewModel
         DocumentsState is DocumentsState.CortexUnavailable or DocumentsState.NeedsAttention;
 
     /// <summary>Shows the configured local source or an explicit empty state.</summary>
-    public string LocalSourcePath => Settings.HasSavedKnowledgeBase ? Settings.SavedKnowledgeBasePath : UiStrings.ExperienceLocalEmpty;
+    public string LocalSourcePath => Settings.HasSavedKnowledgeBase ? Settings.SavedKnowledgeBasePath :
+        IsChecking ? UiStrings.StatusChecking : UiStrings.ExperienceLocalEmpty;
 
     /// <summary>Allows the user to reopen or collapse the guide without losing progress.</summary>
     public bool IsGuideExpanded { get => _isGuideExpanded; set => SetProperty(ref _isGuideExpanded, value); }
@@ -72,10 +82,15 @@ public sealed partial class MainViewModel
     public ICommand RefreshOverviewCommand { get; private set; } = null!;
 
     /// <summary>Gets the recommended action based only on observed state.</summary>
-    public string RecommendedAction => !Settings.IsCliReady || !Settings.HasSavedKnowledgeBase ? UiStrings.GuideConfigure :
-        _updateFlow.IsRunning || Sync.IsSyncRunning ? UiStrings.GuideObserve :
-        RequiresAttention ? UiStrings.ExperienceRecover :
-        NeedsIndexing ? UiStrings.ExperienceUpdate : UiStrings.GuideSearch;
+    public string RecommendedAction => DocumentsState switch
+    {
+        DocumentsState.Checking => UiStrings.StatusChecking,
+        DocumentsState.CortexUnavailable or DocumentsState.NoFolder => UiStrings.GuideConfigure,
+        DocumentsState.Updating => UiStrings.GuideObserve,
+        DocumentsState.NeedsAttention => UiStrings.ExperienceRecover,
+        DocumentsState.UpdateNeeded or DocumentsState.Unconfirmed => UiStrings.ExperienceUpdate,
+        _ => UiStrings.GuideSearch,
+    };
 
     private bool RequiresAttention => Sync.HasRecoveryAction || Pages.HasSourceError ||
         Pages.ReadinessState == SourceReadinessState.Attention ||
@@ -84,9 +99,11 @@ public sealed partial class MainViewModel
 
     private bool NeedsConfluenceEvidence => Pages.HasConfluenceConfiguration || Sync.CanRunConfluenceActions;
     private bool LocalIndexReady => _updateFlow.IsLocalIndexReady;
-    private bool NeedsIndexing => !LocalIndexReady ||
-        NeedsConfluenceEvidence &&
-        (Sync.Freshness.State != IndexFreshnessState.Current || Pages.ReadinessState != SourceReadinessState.Available);
+    private bool HasSourcesToCollect => Pages.HasConfluenceConfiguration && Pages.HasUncollectedSources;
+    private bool NeedsIndexing => Report is { } report
+        ? report.State is not (CortexIndexState.Current or CortexIndexState.Unknown) || HasSourcesToCollect
+        : !LocalIndexReady || NeedsConfluenceEvidence &&
+            (Sync.Freshness.State != IndexFreshnessState.Current || Pages.ReadinessState != SourceReadinessState.Available);
 
     /// <summary>Gets the observed completion of the persisted configuration step.</summary>
     public string SetupConfigurationState => Settings.HasSavedKnowledgeBase ? UiStrings.GuideDone : UiStrings.GuidePending;
@@ -131,7 +148,8 @@ public sealed partial class MainViewModel
 
     private void InitializeOverview()
     {
-        _updateFlow = new DocumentsUpdateFlow(() => Sync, () => Pages, () => Settings.SavedIndexContext, ShowUpdateProgress);
+        _updateFlow = new DocumentsUpdateFlow(
+            () => Sync, () => Pages, () => Settings.SavedIndexContext, ShowUpdateProgress, () => _status);
         _updateFlow.Changed += OnUpdateFlowChanged;
         _updateDocuments = CreateReportedCommand(() => _updateFlow.RunAsync(requireDownload: false),
             () => Settings.HasSavedKnowledgeBase && !Settings.IsBusy && !Sync.IsSyncRunning &&
@@ -145,17 +163,27 @@ public sealed partial class MainViewModel
         Sync.PropertyChanged += OnOverviewChanged;
         ContinueSetupCommand = CreateReportedCommand(() =>
         {
+            DocumentsState state = DocumentsState;
             // Not awaited: the update lasts minutes and reports its own failures.
-            if (Settings.HasSavedKnowledgeBase && !RequiresAttention && NeedsIndexing && _updateDocuments.CanExecute(null))
+            if (state is DocumentsState.UpdateNeeded or DocumentsState.Unconfirmed && _updateDocuments.CanExecute(null))
             { _updateDocuments.Execute(null); return Task.CompletedTask; }
-            Navigate(!Settings.IsCliReady || !Settings.HasSavedKnowledgeBase ? NavigationPage.Settings :
-                Sync.IsSyncRunning || _updateFlow.IsRunning || RequiresAttention || NeedsIndexing
-                    ? NavigationPage.LocalKnowledgeBase : NavigationPage.Search);
+            Navigate(state switch
+            {
+                DocumentsState.CortexUnavailable or DocumentsState.NoFolder => NavigationPage.Settings,
+                DocumentsState.Checking when !Settings.IsCliReady => NavigationPage.Settings,
+                DocumentsState.NeedsAttention when Report?.State is CortexIndexState.ConfigurationInvalid
+                    or CortexIndexState.FolderMissing => NavigationPage.Settings,
+                DocumentsState.Ready => NavigationPage.Search,
+                _ => NavigationPage.LocalKnowledgeBase,
+            });
             return Task.CompletedTask;
         });
         RefreshOverviewCommand = CreateReportedCommand(() =>
         {
+            // The one explicit request to look again, however recent the latest reads are.
+            _ = _status?.ReadAsync();
             RefreshDestination(NavigationPage.Home);
+            if (Settings.RefreshCommand.CanExecute(null)) { Settings.RefreshCommand.Execute(null); }
             return Task.CompletedTask;
         });
     }
@@ -178,7 +206,7 @@ public sealed partial class MainViewModel
         {
             if (ReferenceEquals(owner, Pages)) { await _updateFlow.RunAsync(requireDownload: true); }
         };
-        owner.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
+        owner.SetIndexEvidence(_updateFlow.Evidence);
         owner.PropertyChanged += OnSourceOverviewChanged;
     }
 
@@ -207,7 +235,26 @@ public sealed partial class MainViewModel
 
     private void OnOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) && !LocalIndexReady && _updateFlow.Stage == UpdateStage.Done)
+        if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) &&
+            (Report is null ? !LocalIndexReady : NeedsIndexing) && _updateFlow.Stage == UpdateStage.Done)
+        { _updateFlow.Reset(); }
+        // An update started from another page ends here; the flow reads for its own.
+        if (e.PropertyName == nameof(SyncViewModel.IsSyncRunning) && ReferenceEquals(sender, Sync) &&
+            !Sync.IsSyncRunning && !_updateFlow.IsRunning)
+        { _ = _status?.ReadAfterChangeAsync(); }
+        RefreshOverview();
+    }
+
+    private void ObserveStatus(CompanionRuntimeStatus? status)
+    {
+        if (_status is not null) { _status.Changed -= OnStatusRead; }
+        _status = status;
+        if (_status is not null) { _status.Changed += OnStatusRead; }
+    }
+
+    private void OnStatusRead(object? sender, EventArgs eventArgs)
+    {
+        if (Report is not null && NeedsIndexing && !_updateFlow.IsRunning && _updateFlow.Stage == UpdateStage.Done)
         { _updateFlow.Reset(); }
         RefreshOverview();
     }
@@ -226,7 +273,7 @@ public sealed partial class MainViewModel
 
     private void RefreshOverview()
     {
-        Pages.SetIndexEvidence(Sync.Freshness with { LatestLocalRunSucceeded = LocalIndexReady });
+        Pages.SetIndexEvidence(_updateFlow.Evidence);
         Pages.SetRuntimeBusy(Sync.IsSyncRunning);
         RaiseDocumentsState();
         OnPropertyChanged(nameof(LocalSourcePath));

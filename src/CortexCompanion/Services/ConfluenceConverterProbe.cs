@@ -16,6 +16,8 @@ public sealed class ConfluenceConverterProbe
     private const int SupportedSchemaVersion = 1;
     private const int MaximumProbeCharacters = 4_096;
     private readonly IProcessRunner _processRunner;
+    private readonly CompanionRuntimeGate _probes = new();
+    private readonly HashSet<(string Path, long Length, DateTime WrittenAt)> _accepted = [];
 
     /// <summary>Initializes the bounded process probe.</summary>
     public ConfluenceConverterProbe(IProcessRunner processRunner)
@@ -27,6 +29,25 @@ public sealed class ConfluenceConverterProbe
     public async Task<string> ValidateAsync(string value, CancellationToken cancellationToken)
     {
         string fullPath = NormalizeExecutablePath(value);
+        await _probes.RunAsync(async () =>
+        {
+            FileInfo file = new(fullPath);
+            (string, long, DateTime) identity = (fullPath.ToUpperInvariant(), file.Length, file.LastWriteTimeUtc);
+            if (!_accepted.Contains(identity))
+            {
+                // Only a success is kept: a probe that failed may succeed the next time.
+                await ProbeAsync(fullPath, cancellationToken);
+                _accepted.Add(identity);
+            }
+
+            return true;
+        });
+
+        return fullPath;
+    }
+
+    private async Task ProbeAsync(string fullPath, CancellationToken cancellationToken)
+    {
         ProcessRunResult result = await _processRunner.RunAsync(
             new ProcessRequest(
                 fullPath,
@@ -40,8 +61,6 @@ public sealed class ConfluenceConverterProbe
         {
             throw new ConfluenceSetupValidationException(UiStrings.ConfluenceSetupIncompatibleConverter);
         }
-
-        return fullPath;
     }
 
     private static string NormalizeExecutablePath(string value)

@@ -47,9 +47,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _statusMessage = UiStrings.SettingsLoading;
     private StatusSeverity _statusSeverity = StatusSeverity.Info;
     private bool _isRefreshing;
-    private string _configStateText = UiStrings.SettingsConfigUnavailable;
+    private string _configStateText = UiStrings.StatusChecking;
     private string _confluenceCredentialTarget = string.Empty;
-    private string _confluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
+    private string _confluenceCredentialStateText = UiStrings.StatusChecking;
     private bool _isBusy;
     private bool _isCliReady;
 
@@ -110,6 +110,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
         InitializeTeamProfileSection(teamProfileClient, profileConfirmations);
         InitializeDoctorSection(doctorClient, clipboardService);
+        _runtimeCoordinator.RuntimeChanged += ObserveRuntime;
     }
 
     /// <summary>Gets or sets the Cortex executable selected by the user.</summary>
@@ -394,6 +395,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(CliPath))
         {
             await _runtimeCoordinator.ApplyAsync(_activeSettings, cancellationToken);
+            MarkCliChecked();
             (string message, StatusSeverity severity) = settingsResult.State switch
             {
                 SettingsLoadState.Corrupt => (UiStrings.SettingsFileCorrupt, StatusSeverity.Warning),
@@ -435,13 +437,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
             SetStatus(UiStrings.SettingsCliReady, StatusSeverity.Success);
         }
 
-        await RefreshConfigCoreAsync(cancellationToken);
+        // The settings are read beside the status and the screens that the runtime already reads.
+        CompanionRuntime current = _runtimeCoordinator.Current;
+        await Task.WhenAll(RefreshConfigCoreAsync(cancellationToken), current.Loading);
     }
 
     /// <summary>Keeps the visible settings screen actionable after an unexpected startup failure.</summary>
     public void ReportInitializationFailure()
     {
         IsCliReady = false;
+        MarkCliChecked();
         SetStatus(UiStrings.StartupInitializationError, StatusSeverity.Error);
         ClearConfigProjection();
     }
@@ -512,6 +517,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         IsBusy = true;
         SetStatus(UiStrings.SettingsCheckingCli, StatusSeverity.Info);
+        string? previousPath = _activeSettings.CliPath;
         try
         {
             CompanionRuntime runtime = await _runtimeCoordinator.ApplyAsync(
@@ -523,6 +529,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
             {
                 SetStatus(CliHandshakePresenter.FormatSettingsFailure(runtime.Handshake), StatusSeverity.Error);
                 ClearConfigProjection();
+            }
+            else if (previousPath is not null &&
+                     !string.Equals(previousPath, runtime.CliPath, StringComparison.OrdinalIgnoreCase))
+            {
+                ResetToChecking();
             }
 
             return runtime;
@@ -560,6 +571,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+            MarkCliChecked();
         }
     }
 
@@ -606,31 +618,29 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private async Task RefreshAsync()
     {
-        IsBusy = true;
-        IsRefreshing = true;
-        try
-        {
-            bool refreshed = await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusSeverity severity = !refreshed
-                ? StatusSeverity.Error
-                : _configSnapshot is { IsValid: false } ? StatusSeverity.Warning : StatusSeverity.Success;
-            SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity);
-        }
-        finally
-        {
-            IsRefreshing = false;
-            IsBusy = false;
-        }
+        bool refreshed = await RefreshConfigCoreAsync(CancellationToken.None);
+        StatusSeverity severity = !refreshed
+            ? _configSnapshot is null ? StatusSeverity.Error : StatusSeverity.Warning
+            : _configSnapshot is { IsValid: false } ? StatusSeverity.Warning : StatusSeverity.Success;
+        SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity);
     }
 
-    private async Task<bool> RefreshConfigCoreAsync(CancellationToken cancellationToken)
+    private Task<bool> RefreshConfigCoreAsync(CancellationToken cancellationToken) =>
+        ReadAloneAsync(() => ReadConfigAsync(cancellationToken), cancellationToken);
+
+    private async Task<bool> ReadConfigAsync(CancellationToken cancellationToken)
     {
         if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null)
         {
             ClearConfigProjection();
+            _hasFailedToRead = true;
+            RaiseCommandStates();
             return false;
         }
 
+        // A runtime replaced while these reads run gets nothing from them.
+        CompanionRuntime owner = _runtimeCoordinator.Current;
+        bool IsReplaced() => !ReferenceEquals(owner, _runtimeCoordinator.Current);
         bool configRefreshed;
         try
         {
@@ -638,11 +648,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (IsReplaced()) { return false; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_get", "succeeded", snapshot.Error);
             }
 
+            _hasFailedToRead = false;
             _configSnapshot = snapshot;
             OnPropertyChanged(nameof(SavedIndexContext));
             bool hasDraft = KnowledgeBasePath != _knowledgeBaseBaseline;
@@ -659,23 +671,39 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex configuration contract could not be read", exception);
-            ClearConfigProjection();
+            if (IsReplaced()) { return false; }
+            _hasFailedToRead = true;
+            // The last values that were read stay: a failed read says nothing about them.
             ConfigStateText = exception.TimedOut
                 ? UiStrings.SettingsConfigTimedOut
                 : exception.OutcomeUnknown
                     ? UiStrings.SettingsConfigOutcomeUnknown
-                    : UiStrings.SettingsConfigReadFailed;
+                    : _configSnapshot is null
+                        ? UiStrings.SettingsConfigReadFailed
+                        : UiStrings.StatusSettingsNotRefreshed;
+            if (_configSnapshot is not null)
+            {
+                SetStatus(ConfigStateText, StatusSeverity.Warning);
+            }
+
             configRefreshed = false;
         }
 
-        await RefreshSectionRootsCoreAsync(cliPath, cancellationToken);
-        await RefreshConfluenceCredentialTargetAsync(cliPath, cancellationToken);
-        await RefreshServerAndDaemonCoreAsync(cliPath, cancellationToken);
+        RaiseCommandStates();
+        await RefreshSectionRootsCoreAsync(cliPath, IsReplaced, cancellationToken);
+        if (IsReplaced()) { return false; }
+        await RefreshConfluenceCredentialTargetAsync(cliPath, IsReplaced, cancellationToken);
+        if (IsReplaced()) { return false; }
+        await RefreshServerAndDaemonCoreAsync(cliPath, IsReplaced, cancellationToken);
+        if (IsReplaced()) { return false; }
+        _readAt = TimeProvider.System.GetTimestamp();
+        RaiseCommandStates();
         return configRefreshed;
     }
 
     private async Task RefreshConfluenceCredentialTargetAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
         try
@@ -683,6 +711,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             string? credentialTarget = await _credentialTargetProvider.GetTargetAsync(
                 cliPath,
                 cancellationToken);
+            if (isReplaced()) { return; }
             ConfluenceCredentialTarget = credentialTarget ?? string.Empty;
             ConfluenceCredentialStateText = credentialTarget is null
                 ? UiStrings.SettingsConfluenceCredentialConfigMissing
@@ -722,17 +751,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
-        if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null || _configSnapshot is null)
-        {
-            SetStatus(UiStrings.SettingsConfigRefreshRequired, StatusSeverity.Warning);
-            return;
-        }
-
-        IsBusy = true;
-        SetStatus(UiStrings.SettingsSavingKnowledgeBase, StatusSeverity.Info);
         string submittedPath = KnowledgeBasePath;
+        IsBusy = true;
         try
         {
+            await WaitForReadAsync();
+            if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null || _configSnapshot is null)
+            {
+                SetStatus(UiStrings.SettingsConfigRefreshRequired, StatusSeverity.Warning);
+                return;
+            }
+
+            SetStatus(UiStrings.SettingsSavingKnowledgeBase, StatusSeverity.Info);
             CortexConfigMutationResult result = await _configClient.SetKnowledgeBasePathAsync(
                 cliPath,
                 Path.GetFullPath(submittedPath),
@@ -757,6 +787,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 _ => UiStrings.SettingsKnowledgeBaseSaveFailed,
             };
             SetStatus(outcome, SeverityOf(result.Status, result.ReindexRequired));
+            ReadStatusAfterChange();
             await RefreshConfigCoreAsync(CancellationToken.None);
         }
         catch (CortexCliContractException exception)
@@ -803,6 +834,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ConfigStateText = UiStrings.SettingsConfigUnavailable;
         ConfluenceCredentialTarget = string.Empty;
         ConfluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
+        _hasFailedToRead = false;
+        _readAt = null;
         ApplySectionRoots(null, null);
         ClearServerModeProjection();
         ClearDoctorProjection();
@@ -828,17 +861,19 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     /// <summary>Reports validated persisted configuration, never an unsaved path draft.</summary>
-    public bool HasSavedKnowledgeBase => IsCliReady && _configSnapshot is { IsValid: true } &&
-        !string.IsNullOrWhiteSpace(_configSnapshot.KnowledgeBasePath);
+    public bool HasSavedKnowledgeBase => IsCliReady && (_configSnapshot is null
+        ? !string.IsNullOrWhiteSpace(StatusFolder)
+        : _configSnapshot.IsValid && !string.IsNullOrWhiteSpace(_configSnapshot.KnowledgeBasePath));
 
     /// <summary>Gets the saved folder independently of unsaved edits.</summary>
-    public string SavedKnowledgeBasePath => _configSnapshot?.KnowledgeBasePath ?? string.Empty;
+    public string SavedKnowledgeBasePath =>
+        (_configSnapshot is null ? StatusFolder : _configSnapshot.KnowledgeBasePath) ?? string.Empty;
 
     /// <summary>Gets the saved indexing scope independently of edits in progress.</summary>
     public LocalIndexContext? SavedIndexContext => LocalIndexContext.Create(_activeSettings.CliPath, _configSnapshot);
 
-    /// <summary>Exposes technical recovery when Cortex is unavailable.</summary>
-    public bool NeedsCliSetup => !IsCliReady;
+    /// <summary>Exposes technical recovery once Cortex was checked and is unavailable.</summary>
+    public bool NeedsCliSetup => _hasCheckedCli && !IsCliReady;
 
     private static string FormatPathValidation(CliPathValidationResult validation) => validation.Status switch
     {

@@ -409,7 +409,7 @@ public sealed class SettingsViewModelTests
     }
 
     [TestMethod]
-    public async Task OverviewGuidesFromPersistedConfigurationAndFallsBackAfterAReadFailure()
+    public async Task OverviewGuidesFromPersistedConfigurationAndKeepsItAfterAReadFailure()
     {
         using TemporaryDirectory temporary = new();
         TestContext context = await CreateInitializedContextAsync(temporary, temporary.CreateFakeCli());
@@ -418,13 +418,16 @@ public sealed class SettingsViewModelTests
         Assert.AreEqual(UiStrings.ExperienceUpdate, main.RecommendedAction);
         await ExecuteAsync(main.ContinueSetupCommand);
         Assert.AreEqual(NavigationPage.LocalKnowledgeBase, main.CurrentPage);
+        string recommended = main.RecommendedAction;
         context.ConfigClient.GetException = new CortexCliContractException("Read failed.");
         context.ViewModel.KnowledgeBasePath = Path.Combine(temporary.Path, "unsaved");
         await ExecuteAsync(context.ViewModel.RefreshCommand);
-        Assert.AreEqual(UiStrings.GuidePending, main.SetupConfigurationState);
-        Assert.AreEqual(UiStrings.GuideConfigure, main.RecommendedAction);
+        // A failed read says nothing about the configuration: the user does not become a new one.
+        Assert.AreEqual(UiStrings.GuideDone, main.SetupConfigurationState);
+        Assert.AreEqual(recommended, main.RecommendedAction);
+        Assert.AreNotEqual(UiStrings.GuideConfigure, main.RecommendedAction);
         await ExecuteAsync(main.ContinueSetupCommand);
-        Assert.AreEqual(NavigationPage.Settings, main.CurrentPage);
+        Assert.AreEqual(NavigationPage.LocalKnowledgeBase, main.CurrentPage);
     }
 
     [TestMethod]
@@ -500,8 +503,8 @@ public sealed class SettingsViewModelTests
 
         await ExecuteAsync(context.ViewModel.RefreshCommand);
 
-        Assert.AreEqual(UiStrings.SettingsConfigReadFailed, context.ViewModel.ConfigStateText);
-        Assert.AreEqual(UiStrings.SettingsConfigReadFailed, context.ViewModel.StatusMessage);
+        Assert.AreEqual(UiStrings.StatusSettingsNotRefreshed, context.ViewModel.ConfigStateText);
+        Assert.AreEqual(UiStrings.StatusSettingsNotRefreshed, context.ViewModel.StatusMessage);
         Assert.AreNotEqual(UiStrings.SettingsRefreshed, context.ViewModel.StatusMessage);
     }
 

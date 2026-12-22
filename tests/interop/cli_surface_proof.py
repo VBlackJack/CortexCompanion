@@ -51,6 +51,7 @@ class Expectation:
 
 _EXPECTED: dict[str, Expectation] = {
     "version": Expectation(None, {}),
+    "status.json": Expectation("status", {"json": True}),
     "search.filtered": Expectation(
         "search",
         {

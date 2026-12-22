@@ -20,7 +20,7 @@ public sealed partial class SettingsViewModel
     private readonly AsyncRelayCommand<SectionRootItem> _useDefaultSectionLocationCommand;
     private SectionRootsSnapshot? _sectionRootsSnapshot;
     private IReadOnlyList<SectionRootItem> _sectionRoots = [];
-    private string _sectionRootsStateText = UiStrings.SettingsSectionsUnavailable;
+    private string _sectionRootsStateText = UiStrings.StatusChecking;
 
     /// <summary>Gets every indexed section with its resolved folder.</summary>
     public IReadOnlyList<SectionRootItem> SectionRoots
@@ -52,7 +52,10 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets the command that returns one mounted section to its folder in the document folder.</summary>
     public ICommand UseDefaultSectionLocationCommand => _useDefaultSectionLocationCommand;
 
-    private async Task RefreshSectionRootsCoreAsync(string cliPath, CancellationToken cancellationToken)
+    private async Task RefreshSectionRootsCoreAsync(
+        string cliPath,
+        Func<bool> isReplaced,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -60,6 +63,7 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_roots", "succeeded", snapshot.Error);
@@ -70,6 +74,7 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex section roots contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplySectionRoots(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsSectionsReadFailed);
@@ -98,6 +103,7 @@ public sealed partial class SettingsViewModel
 
     private async Task MountSectionElsewhereAsync(SectionRootItem item)
     {
+        await WaitForReadAsync();
         if (!TryGetSectionRootPrecondition(out string cliPath, out string contentHash))
         {
             return;
@@ -135,6 +141,7 @@ public sealed partial class SettingsViewModel
 
     private async Task UseDefaultSectionLocationAsync(SectionRootItem item)
     {
+        await WaitForReadAsync();
         if (!TryGetSectionRootPrecondition(out string cliPath, out string contentHash))
         {
             return;
@@ -209,6 +216,7 @@ public sealed partial class SettingsViewModel
 
             // Every outcome reloads the hashes: a conflict must be retried against the current
             // file, and a success changes the hash the document folder and the next mount use.
+            ReadStatusAfterChange();
             await RefreshConfigCoreAsync(CancellationToken.None);
             SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
         }

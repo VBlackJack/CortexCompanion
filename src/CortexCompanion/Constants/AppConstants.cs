@@ -349,6 +349,12 @@ public static class AppConstants
     /// <summary>Gets how often the scheduled worker looks at the document indexing it started.</summary>
     public static readonly TimeSpan ScheduledIndexPollingInterval = TimeSpan.FromSeconds(2);
 
+    /// <summary>Gets how old the latest status or settings read may be before a page visit reads again.</summary>
+    public static readonly TimeSpan ReadMaximumAge = TimeSpan.FromSeconds(30);
+
+    /// <summary>Gets the bounded wait of `cortex status`; Cortex limits its own folder walk to 10 s.</summary>
+    public static readonly TimeSpan CortexStatusTimeout = TimeSpan.FromSeconds(20);
+
     /// <summary>Gets the background log flush period.</summary>
     public static readonly TimeSpan LogFlushInterval = TimeSpan.FromSeconds(2);
 

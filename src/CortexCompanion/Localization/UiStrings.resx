@@ -192,7 +192,7 @@
     <value>Schedule</value>
   </data>
   <data name="HandshakePending" xml:space="preserve">
-    <value>Cortex: check in progress - read-only</value>
+    <value>Cortex: check in progress</value>
   </data>
   <data name="HandshakeNotConfigured" xml:space="preserve">
     <value>Cortex: not configured - read-only</value>
@@ -651,6 +651,9 @@
   <data name="SourcesDraftRestored" xml:space="preserve"><value>Your unsaved selection was restored. Correct the additional link or retry saving.</value></data>
   <data name="ExperienceUpdate" xml:space="preserve"><value>Update my documents</value></data>
   <data name="ExperienceReady" xml:space="preserve"><value>Your documents are ready to search.</value></data>
+  <data name="StatusChecking" xml:space="preserve"><value>Checking...</value></data>
+  <data name="StatusUnconfirmed" xml:space="preserve"><value>Cortex cannot confirm that your documents are up to date.</value></data>
+  <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Your settings could not be refreshed. The last values are shown.</value></data>
   <data name="ExperiencePending" xml:space="preserve"><value>Your documents need an update.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>A connection or source needs your attention.</value></data>
   <data name="ExperienceSetup" xml:space="preserve"><value>Choose your documents to get started.</value></data>

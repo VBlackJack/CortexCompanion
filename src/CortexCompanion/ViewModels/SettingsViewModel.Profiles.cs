@@ -21,7 +21,7 @@ public sealed partial class SettingsViewModel
     private AsyncRelayCommand _importProfileCommand = null!;
     private AsyncRelayCommand _exportProfileCommand = null!;
     private bool _replaceExistingConfluenceSpaces;
-    private string _profileStatusText = UiStrings.SettingsProfilesUnavailable;
+    private string _profileStatusText = UiStrings.StatusChecking;
     private bool _isProfileUnavailableShown = true;
 
     /// <summary>Raised after a team profile changes local settings; carries whether Confluence config changed.</summary>
@@ -76,7 +76,7 @@ public sealed partial class SettingsViewModel
     {
         if (!IsCliReady || _teamProfileClient is null)
         {
-            ProfileStatusText = UiStrings.SettingsProfilesUnavailable;
+            ProfileStatusText = _hasCheckedCli ? UiStrings.SettingsProfilesUnavailable : UiStrings.StatusChecking;
             _isProfileUnavailableShown = true;
         }
         else if (_isProfileUnavailableShown)
@@ -186,6 +186,7 @@ public sealed partial class SettingsViewModel
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
 
+            ReadStatusAfterChange();
             await RefreshConfigCoreAsync(CancellationToken.None);
             if (TeamProfileAppliedAsync is not null)
             {

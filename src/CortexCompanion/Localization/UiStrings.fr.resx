@@ -192,7 +192,7 @@
     <value>Planification</value>
   </data>
   <data name="HandshakePending" xml:space="preserve">
-    <value>Cortex : vérification en cours - lecture seule</value>
+    <value>Cortex : vérification en cours</value>
   </data>
   <data name="HandshakeNotConfigured" xml:space="preserve">
     <value>Cortex : non configuré - lecture seule</value>
@@ -651,6 +651,9 @@
   <data name="SourcesDraftRestored" xml:space="preserve"><value>Votre sélection non enregistrée a été restaurée. Corrigez le lien ajouté ou réessayez d'enregistrer.</value></data>
   <data name="ExperienceUpdate" xml:space="preserve"><value>Mettre à jour mes documents</value></data>
   <data name="ExperienceReady" xml:space="preserve"><value>Vos documents sont prêts pour la recherche.</value></data>
+  <data name="StatusChecking" xml:space="preserve"><value>Vérification en cours...</value></data>
+  <data name="StatusUnconfirmed" xml:space="preserve"><value>Cortex ne peut pas confirmer que vos documents sont à jour.</value></data>
+  <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Vos réglages n'ont pas pu être actualisés. Les dernières valeurs restent affichées.</value></data>
   <data name="ExperiencePending" xml:space="preserve"><value>Vos documents doivent être mis à jour.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>Une connexion ou une source demande votre attention.</value></data>
   <data name="ExperienceSetup" xml:space="preserve"><value>Choisissez vos documents pour commencer.</value></data>

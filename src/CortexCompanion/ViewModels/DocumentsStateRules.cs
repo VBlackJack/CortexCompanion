@@ -10,18 +10,30 @@ namespace CortexCompanion.ViewModels;
 public static class DocumentsStateRules
 {
     /// <summary>Returns the state of the documents, the first matching condition taking priority.</summary>
+    /// <param name="isChecking">Nothing is known yet and the first read is running.</param>
+    /// <param name="isCortexReady">Cortex is present and accepted.</param>
+    /// <param name="isUpdating">An update runs here or elsewhere.</param>
+    /// <param name="reading">The state Cortex reports, or null when it gives none.</param>
+    /// <param name="hasNoFolder">The saved settings have no folder; only used without a reading.</param>
+    /// <param name="requiresAttention">A problem seen by Companion needs the user.</param>
+    /// <param name="needsUpdate">Companion knows of work that waits for an update.</param>
     public static DocumentsState Evaluate(
+        bool isChecking,
         bool isCortexReady,
-        bool isInitializing,
-        bool hasFolder,
         bool isUpdating,
+        CortexIndexState? reading,
+        bool hasNoFolder,
         bool requiresAttention,
         bool needsUpdate) =>
-        !isCortexReady ? (isInitializing ? DocumentsState.Checking : DocumentsState.CortexUnavailable) :
-        !hasFolder ? DocumentsState.NoFolder :
+        isChecking ? DocumentsState.Checking :
+        !isCortexReady ? DocumentsState.CortexUnavailable :
         isUpdating ? DocumentsState.Updating :
-        requiresAttention ? DocumentsState.NeedsAttention :
-        needsUpdate ? DocumentsState.UpdateNeeded : DocumentsState.Ready;
+        reading == CortexIndexState.NoFolder || reading is null && hasNoFolder ? DocumentsState.NoFolder :
+        reading is CortexIndexState.ConfigurationInvalid or CortexIndexState.FolderMissing || requiresAttention
+            ? DocumentsState.NeedsAttention :
+        reading is CortexIndexState.Never or CortexIndexState.Outdated or CortexIndexState.RebuildRequired || needsUpdate
+            ? DocumentsState.UpdateNeeded :
+        reading == CortexIndexState.Unknown ? DocumentsState.Unconfirmed : DocumentsState.Ready;
 
     /// <summary>Gets the text shown for a documents state.</summary>
     public static string Describe(DocumentsState state) => state switch
@@ -31,6 +43,7 @@ public static class DocumentsStateRules
         DocumentsState.NoFolder => UiStrings.ExperienceSetup,
         DocumentsState.Updating => UiStrings.ExperienceWorking,
         DocumentsState.UpdateNeeded => UiStrings.ExperiencePending,
+        DocumentsState.Unconfirmed => UiStrings.StatusUnconfirmed,
         DocumentsState.Ready => UiStrings.ExperienceReady,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
     };

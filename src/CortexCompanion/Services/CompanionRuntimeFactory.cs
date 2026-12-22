@@ -17,6 +17,7 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
     private readonly ICliHandshakeService _handshakeService;
     private readonly IProcessRunner _processRunner;
     private readonly IFileDialogService _fileDialogs;
+    private readonly ConfluenceConverterProbe _converterProbe;
 
     /// <summary>Initializes the factory with application-owned paths and process services.</summary>
     public CompanionRuntimeFactory(
@@ -29,12 +30,14 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
         _handshakeService = handshakeService ?? throw new ArgumentNullException(nameof(handshakeService));
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
         _fileDialogs = fileDialogs ?? throw new ArgumentNullException(nameof(fileDialogs));
+        // One probe for the window: a runtime with the same converter does not run it again.
+        _converterProbe = new ConfluenceConverterProbe(_processRunner);
     }
 
     /// <inheritdoc />
     public CompanionRuntime CreatePending()
     {
-        PagesViewModel pages = new(null, null, null, null, null, []);
+        PagesViewModel pages = new(null, null, null, null, null, [], isChecking: true);
         SyncViewModel sync = new(null, null, null, null, [], null);
         SchedulingViewModel scheduling = new(
             new TaskSchedulerComAdapter(),
@@ -47,7 +50,10 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             sync,
             scheduling,
             new CliHandshakeResult(CliHandshakeStatus.NotConfigured, null),
-            null);
+            null)
+        {
+            Search = new SearchViewModel(null, isChecking: true),
+        };
     }
 
     /// <inheritdoc />
@@ -85,7 +91,7 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                 ?.Value;
             ConfluenceSetupService setup = new(
                 configStore,
-                new ConfluenceConverterProbe(_processRunner),
+                _converterProbe,
                 ConfluenceConverterPathResolver.ResolveDefault(cliValidation.AbsolutePath),
                 consoleOverride);
             pages = new PagesViewModel(
@@ -151,10 +157,6 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             scheduledTaskContract,
             SchedulingEnvironmentInspector.GetActiveVariableNames());
 
-        await InitializeScreenAsync("pages", () => pages.InitializeAsync(handshake.IsReadOnly));
-        await InitializeScreenAsync("sync", () => sync.InitializeAsync(handshake.IsReadOnly, cancellationToken));
-        await InitializeScreenAsync("scheduling",
-            () => scheduling.InitializeAsync(handshake.IsReadOnly, cancellationToken));
         return new CompanionRuntime(
             pages,
             sync,
@@ -169,6 +171,9 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                     settings.EffectiveCliTimeout,
                     new CortexDaemonClient(handshake.DetectedVersion))
                 : null),
+            Status = !handshake.IsReadOnly && cliValidation.AbsolutePath is not null
+                ? new CompanionRuntimeStatus(new CortexStatusClient(_processRunner), cliValidation.AbsolutePath)
+                : null,
         };
     }
 

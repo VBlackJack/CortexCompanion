@@ -12,11 +12,13 @@ namespace CortexCompanion.ViewModels;
 /// <param name="pages">Returns the sources screen in use, which a new runtime replaces.</param>
 /// <param name="savedIndexContext">Returns the configuration an index must match to count.</param>
 /// <param name="showProgress">Brings the page showing the progress to the front.</param>
+/// <param name="status">Returns the status of the documents in use, or null when Cortex gives none.</param>
 public sealed class DocumentsUpdateFlow(
     Func<SyncViewModel> sync,
     Func<PagesViewModel> pages,
     Func<LocalIndexContext?> savedIndexContext,
-    Action showProgress)
+    Action showProgress,
+    Func<CompanionRuntimeStatus?>? status = null)
 {
     private UpdateStage _stage;
     private bool _isRunning;
@@ -52,8 +54,20 @@ public sealed class DocumentsUpdateFlow(
         }
     }
 
-    /// <summary>Gets whether the current documents index matches the saved configuration.</summary>
-    public bool IsLocalIndexReady => sync().Freshness.MatchesLocalConfiguration(savedIndexContext());
+    /// <summary>Gets whether the current documents index is confirmed up to date.</summary>
+    /// <remarks>The report of Cortex decides; without one, the latest run seen by Companion does.</remarks>
+    public bool IsLocalIndexReady => status?.Invoke()?.Snapshot is { } report
+        ? report.State == CortexIndexState.Current
+        : sync().Freshness.MatchesLocalConfiguration(savedIndexContext());
+
+    /// <summary>Gets what the sources screen may rely on to tell that the sources are searchable.</summary>
+    public IndexFreshness Evidence => sync().Freshness with
+    {
+        Indexed = status?.Invoke()?.Snapshot is { State: CortexIndexState.Current, Confluence.Indexed: string indexed }
+            ? indexed
+            : sync().Freshness.Indexed,
+        LatestLocalRunSucceeded = IsLocalIndexReady,
+    };
 
     /// <summary>Forgets the latest outcome when it no longer describes the saved configuration.</summary>
     public void Reset() => Stage = UpdateStage.None;
@@ -84,7 +98,7 @@ public sealed class DocumentsUpdateFlow(
             }
             finally
             {
-                owner.SetIndexEvidence(sync().Freshness with { LatestLocalRunSucceeded = IsLocalIndexReady });
+                owner.SetIndexEvidence(Evidence);
                 // A replaced screen cannot be told that the new one is ready.
                 await owner.EndSourceUpdateAsync(Stage == UpdateStage.Done && !ReferenceEquals(owner, pages())
                     ? UpdateStage.IndexFailed
@@ -97,6 +111,17 @@ public sealed class DocumentsUpdateFlow(
         }
     }
 
+    // The status is read again before the outcome is announced.
+    private async Task FinishAsync(Func<UpdateStage> outcome)
+    {
+        if (status?.Invoke() is { } current)
+        {
+            await current.ReadAfterChangeAsync();
+        }
+
+        Stage = outcome();
+    }
+
     private async Task RunStagesAsync(bool requireDownload)
     {
         SyncViewModel runtime = sync();
@@ -104,7 +129,7 @@ public sealed class DocumentsUpdateFlow(
         await ((AsyncRelayCommand)runtime.RefreshCommand).ExecuteAsync(null);
         if (!ReferenceEquals(runtime, sync()))
         {
-            Stage = UpdateStage.IndexFailed;
+            await FinishAsync(() => UpdateStage.IndexFailed);
             return;
         }
 
@@ -122,13 +147,13 @@ public sealed class DocumentsUpdateFlow(
                 await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
                 if (!ReferenceEquals(runtime, sync()))
                 {
-                    Stage = UpdateStage.DownloadFailed;
+                    await FinishAsync(() => UpdateStage.DownloadFailed);
                     return;
                 }
 
                 if (runtime.LastRunCancelled)
                 {
-                    Stage = UpdateStage.Stopped;
+                    await FinishAsync(() => UpdateStage.Stopped);
                     return;
                 }
 
@@ -142,28 +167,34 @@ public sealed class DocumentsUpdateFlow(
         Stage = UpdateStage.Indexing;
         if (!runtime.SyncCommand.CanExecute(null))
         {
-            Stage = UpdateStage.IndexFailed;
+            await FinishAsync(() => UpdateStage.IndexFailed);
             return;
         }
 
         await ((AsyncRelayCommand)runtime.SyncCommand).ExecuteAsync(null);
         if (ReferenceEquals(runtime, sync()) && runtime.LastRunCancelled)
         {
-            Stage = UpdateStage.Stopped;
+            await FinishAsync(() => UpdateStage.Stopped);
             return;
         }
 
         bool indexed = ReferenceEquals(runtime, sync()) && runtime.LastRunSucceeded;
         if (downloadFailure is UpdateStage failure)
         {
-            Stage = indexed ? failure : UpdateStage.IndexFailed;
+            await FinishAsync(() => indexed ? failure : UpdateStage.IndexFailed);
             return;
         }
 
         bool needsEvidence = pages().HasConfluenceConfiguration || runtime.CanRunConfluenceActions;
-        Stage = indexed && IsLocalIndexReady &&
-            (!needsEvidence || runtime.Freshness.State == IndexFreshnessState.Current)
+        await FinishAsync(() => indexed && IsSearchable(runtime, needsEvidence)
             ? UpdateStage.Done
-            : UpdateStage.IndexFailed;
+            : UpdateStage.IndexFailed);
     }
+
+    // With a report, only an unusable index contradicts the successful run: a file edited meanwhile
+    // makes the documents wait for another update, which is not a failure of this one.
+    private bool IsSearchable(SyncViewModel runtime, bool needsEvidence) =>
+        status?.Invoke()?.Snapshot is { } report
+            ? report.State is CortexIndexState.Current or CortexIndexState.Outdated or CortexIndexState.Unknown
+            : IsLocalIndexReady && (!needsEvidence || runtime.Freshness.State == IndexFreshnessState.Current);
 }

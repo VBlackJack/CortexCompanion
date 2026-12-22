@@ -19,6 +19,7 @@ internal static class Program
     private const int LockedExitCode = 2;
     private const int UsageExitCode = 64;
     private const int ContractRefusedExitCode = 65;
+    private static readonly JsonSerializerOptions StatusOutputOptions = new() { Converters = { new JsonStringEnumConverter() } };
     private const string CompatibleVersion = "2026.0808.00";
     private const string SyncProbeDelayVariable = "CORTEX_COMPANION_SYNC_PROBE_DELAY_MS";
     private const string CliSurfaceVerb = "dump-cli-arguments";
@@ -310,6 +311,11 @@ internal static class Program
                     arguments[2],
                     arguments.Length >= 4 && int.TryParse(arguments[3], out int parsedStatsExit) ? parsedStatsExit : 0)
                 : UsageExitCode,
+            "validate-status" => arguments.Length >= 2
+                ? await ValidateStatusAsync(
+                    arguments[1],
+                    arguments.Length >= 3 && int.TryParse(arguments[2], out int parsedStatusExit) ? parsedStatusExit : 0)
+                : UsageExitCode,
             "validate-doctor-register" => arguments.Length >= 3
                 ? await ValidateDoctorRegisterAsync(
                     arguments[1],
@@ -453,6 +459,21 @@ internal static class Program
         }
     }
 
+    private static async Task<int> ValidateStatusAsync(string path, int exitCode)
+    {
+        string payload = await File.ReadAllTextAsync(path);
+        CortexStatusReading reading = await new CortexStatusClient(new ExitFixtureRunner(exitCode, payload))
+            .GetAsync(Environment.ProcessPath ?? "fixture", TimeSpan.FromSeconds(5), CancellationToken.None);
+        if (reading.Outcome != CortexStatusOutcome.Available)
+        {
+            await Console.Error.WriteLineAsync($"Status refused: {reading.Outcome}");
+            return ContractRefusedExitCode;
+        }
+
+        Console.WriteLine(JsonSerializer.Serialize(reading.Snapshot, StatusOutputOptions));
+        return 0;
+    }
+
     private static async Task<int> ValidateDoctorRegisterAsync(string kind, string path, int exitCode)
     {
         if (kind is not ("doctor" or "register"))
@@ -529,6 +550,11 @@ internal static class Program
                     Inputs(),
                     runner => new CliHandshakeService(new CliVersionPolicy(), runner)
                         .EvaluateAsync(new AppSettings(cliPath))),
+                await CaptureAsync(
+                    "status.json",
+                    Inputs(),
+                    runner => new CortexStatusClient(runner)
+                        .GetAsync(cliPath, CliSurfaceTimeout, CancellationToken.None)),
                 await CaptureAsync(
                     "search.filtered",
                     Inputs(("query", CliSurfaceQuery), ("section", CliSurfaceSection), ("source_kind", CliSurfaceSourceKind)),

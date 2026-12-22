@@ -25,8 +25,8 @@ public sealed partial class SettingsViewModel
     private DaemonStatusReport? _daemonStatusSnapshot;
     private readonly IReadOnlyList<ServerModeOption> _serverModeOptions = CreateServerModeOptions();
     private ServerModeOption _selectedServerMode = null!;
-    private string _serverConfigStateText = UiStrings.SettingsServerConfigUnavailable;
-    private string _daemonStateText = UiStrings.SettingsDaemonStateUnavailable;
+    private string _serverConfigStateText = UiStrings.StatusChecking;
+    private string _daemonStateText = UiStrings.StatusChecking;
     private string _daemonDetailsText = string.Empty;
 
     /// <summary>Gets the selectable Cortex server modes.</summary>
@@ -92,13 +92,17 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets a compact server mode label for the Home details expander.</summary>
     public string HomeServerModeText =>
         !IsCliReady || _serverConfigSnapshot is not { IsValid: true, Values: not null }
-            ? UiStrings.SettingsServerConfigUnavailable
+            ? IsStillChecking
+                ? UiStrings.StatusChecking
+                : UiStrings.SettingsServerConfigUnavailable
             : FormatServerModeLabel(_serverConfigSnapshot.Values.Mode);
 
     /// <summary>Gets a compact daemon status label for the Home details expander.</summary>
     public string HomeDaemonStatusText =>
         !IsCliReady || _daemonStatusSnapshot is null
-            ? UiStrings.SettingsDaemonStateUnavailable
+            ? IsStillChecking
+                ? UiStrings.StatusChecking
+                : UiStrings.SettingsDaemonStateUnavailable
             : DaemonStateText;
 
     /// <summary>Gets the command that persists the selected `[server].mode` through CAS.</summary>
@@ -144,14 +148,17 @@ public sealed partial class SettingsViewModel
 
     private async Task RefreshServerAndDaemonCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
-        await RefreshServerConfigCoreAsync(cliPath, cancellationToken);
-        await RefreshDaemonStatusCoreAsync(cliPath, cancellationToken);
+        await RefreshServerConfigCoreAsync(cliPath, isReplaced, cancellationToken);
+        if (isReplaced()) { return; }
+        await RefreshDaemonStatusCoreAsync(cliPath, isReplaced, cancellationToken);
     }
 
     private async Task RefreshServerConfigCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
         if (_serverConfigClient is null)
@@ -166,6 +173,7 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_server", "succeeded", snapshot.Error);
@@ -176,6 +184,7 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex server config contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplyServerConfig(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsServerConfigReadFailed);
@@ -184,6 +193,7 @@ public sealed partial class SettingsViewModel
 
     private async Task RefreshDaemonStatusCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
         if (_daemonControlClient is null)
@@ -198,11 +208,13 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             ApplyDaemonStatus(status, null);
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex daemon status contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplyDaemonStatus(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsDaemonStateReadFailed);
@@ -301,6 +313,7 @@ public sealed partial class SettingsViewModel
             return;
         }
 
+        await WaitForReadAsync();
         string? contentHash = _serverConfigSnapshot is { IsValid: true } snapshot ? snapshot.ContentHash : null;
         if (!TryGetActiveCliPath(out string? cliPath) ||
             cliPath is null ||
@@ -343,6 +356,7 @@ public sealed partial class SettingsViewModel
                 _ => UiStrings.SettingsServerModeSaveFailed,
             };
 
+            ReadStatusAfterChange();
             await RefreshConfigCoreAsync(CancellationToken.None);
             SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
         }
@@ -368,22 +382,18 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        IsBusy = true;
         SetStatus(UiStrings.SettingsDaemonChecking, StatusSeverity.Info);
-        try
+        await ReadAloneAsync(async () =>
         {
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            SetStatus(DaemonStateText, _daemonStatusSnapshot switch
-            {
-                null => StatusSeverity.Error,
-                { State: DaemonStateKind.Running or DaemonStateKind.Stopped } => StatusSeverity.Info,
-                _ => StatusSeverity.Warning,
-            });
-        }
-        finally
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
+            return true;
+        }, CancellationToken.None);
+        SetStatus(DaemonStateText, _daemonStatusSnapshot switch
         {
-            IsBusy = false;
-        }
+            null => StatusSeverity.Error,
+            { State: DaemonStateKind.Running or DaemonStateKind.Stopped } => StatusSeverity.Info,
+            _ => StatusSeverity.Warning,
+        });
     }
 
     private async Task StopDaemonAsync()
@@ -429,7 +439,7 @@ public sealed partial class SettingsViewModel
                 _ => UiStrings.SettingsDaemonStopFailed,
             };
 
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
             SetStatus(outcome, result.Outcome switch
             {
                 DaemonStopOutcomeKind.Stopped => StatusSeverity.Success,
@@ -441,7 +451,7 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex daemon stop contract failed", exception);
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
             SetStatus(
                 exception.OutcomeUnknown
                     ? UiStrings.SettingsConfigOutcomeUnknown

@@ -12,26 +12,39 @@ namespace CortexCompanion.Tests.ViewModels;
 [TestClass]
 public sealed class DocumentsStateRulesTests
 {
+    // One row per line of the state table, first match first.
     [TestMethod]
-    [DataRow(false, true, true, true, true, true, DocumentsState.Checking, nameof(UiStrings.ExperienceInitializing))]
-    [DataRow(false, false, true, true, true, true, DocumentsState.CortexUnavailable, nameof(UiStrings.ExperienceAttention))]
-    [DataRow(true, false, false, true, true, true, DocumentsState.NoFolder, nameof(UiStrings.ExperienceSetup))]
-    [DataRow(true, false, true, true, true, true, DocumentsState.Updating, nameof(UiStrings.ExperienceWorking))]
-    [DataRow(true, false, true, false, true, true, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
-    [DataRow(true, false, true, false, false, true, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
-    [DataRow(true, false, true, false, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
+    [DataRow(true, true, false, null, false, false, false, DocumentsState.Checking, nameof(UiStrings.ExperienceInitializing))]
+    [DataRow(false, false, false, null, false, false, false, DocumentsState.CortexUnavailable, nameof(UiStrings.ExperienceAttention))]
+    [DataRow(false, true, true, null, false, false, false, DocumentsState.Updating, nameof(UiStrings.ExperienceWorking))]
+    [DataRow(false, true, false, CortexIndexState.NoFolder, false, false, false, DocumentsState.NoFolder, nameof(UiStrings.ExperienceSetup))]
+    [DataRow(false, true, false, null, true, false, false, DocumentsState.NoFolder, nameof(UiStrings.ExperienceSetup))]
+    [DataRow(false, true, false, CortexIndexState.ConfigurationInvalid, false, false, false, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
+    [DataRow(false, true, false, CortexIndexState.FolderMissing, false, false, false, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
+    [DataRow(false, true, false, CortexIndexState.Current, false, true, true, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
+    [DataRow(false, true, false, CortexIndexState.Never, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
+    [DataRow(false, true, false, CortexIndexState.Outdated, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
+    [DataRow(false, true, false, CortexIndexState.RebuildRequired, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
+    [DataRow(false, true, false, CortexIndexState.Current, false, false, true, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
+    [DataRow(false, true, false, CortexIndexState.Unknown, false, false, false, DocumentsState.Unconfirmed, nameof(UiStrings.StatusUnconfirmed))]
+    [DataRow(false, true, false, CortexIndexState.Current, false, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
+    [DataRow(false, true, false, null, false, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
+    // Priority: an update wins over a missing folder, and a report wins over the saved settings.
+    [DataRow(false, true, true, CortexIndexState.NoFolder, true, true, true, DocumentsState.Updating, nameof(UiStrings.ExperienceWorking))]
+    [DataRow(false, true, false, CortexIndexState.Current, true, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
     public void EachDocumentsStateComesFromItsInputs(
+        bool isChecking,
         bool cortexReady,
-        bool initializing,
-        bool folder,
         bool updating,
+        CortexIndexState? reading,
+        bool noFolder,
         bool attention,
         bool needsUpdate,
         DocumentsState expected,
         string text)
     {
         DocumentsState state = DocumentsStateRules.Evaluate(
-            cortexReady, initializing, folder, updating, attention, needsUpdate);
+            isChecking, cortexReady, updating, reading, noFolder, attention, needsUpdate);
 
         Assert.AreEqual(expected, state);
         Assert.AreEqual(Text(text), DocumentsStateRules.Describe(state));

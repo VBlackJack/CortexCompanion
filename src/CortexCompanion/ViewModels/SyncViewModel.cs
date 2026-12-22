@@ -64,6 +64,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private bool _isBusy;
     private bool _isSyncRunning;
     private bool _isReadOnly = true;
+    private bool _isChecked;
     private IndexFreshness _freshness = new(UiStrings.ValueUnknown, UiStrings.ValueUnknown,
         UiStrings.ValueUnknown, IndexFreshnessState.Unknown);
 
@@ -359,11 +360,16 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         _liveRunHandle is not null &&
         IsSyncRunning;
 
+    /// <summary>Gets whether the read-only banner is true: the handshake ended and refused changes.</summary>
+    public bool ShowsReadOnlyNotice => _isChecked && IsReadOnly;
+
     /// <summary>Applies the handshake mode and reads local state in every mode.</summary>
     public async Task InitializeAsync(bool isReadOnly, CancellationToken cancellationToken)
     {
         _applicationCancellation = cancellationToken;
         IsReadOnly = isReadOnly;
+        _isChecked = true;
+        OnPropertyChanged(nameof(ShowsReadOnlyNotice));
         await RefreshAsync();
     }
 
