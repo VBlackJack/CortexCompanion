@@ -48,8 +48,8 @@ public sealed class HistoryViewModel : ViewModelBase
         AsyncRelayCommand refresh = new(RefreshAsync);
         refresh.ExecutionFailed += (_, _) => { Entries.Clear(); Status = UiStrings.HistoryReadFailed; };
         RefreshCommand = refresh;
-        _refreshStatsCommand = new AsyncRelayCommand(RefreshStatsAsync, CanRefreshStats);
-        _resetStatsCommand = new AsyncRelayCommand(ResetStatsAsync, CanResetStats);
+        _refreshStatsCommand = CreateReportedCommand(RefreshStatsAsync, CanRefreshStats);
+        _resetStatsCommand = CreateReportedCommand(ResetStatsAsync, CanResetStats);
     }
 
     /// <summary>Gets retained records, newest first.</summary>

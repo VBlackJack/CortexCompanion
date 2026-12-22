@@ -119,9 +119,9 @@ public sealed partial class SettingsViewModel
         _serverConfigClient = serverConfigClient;
         _daemonControlClient = daemonControlClient;
         _serverModeConfirmations = serverModeConfirmations ?? new ServerModeConfirmationService();
-        _applyServerModeCommand = new AsyncRelayCommand(ApplyServerModeAsync, CanApplyServerMode);
-        _refreshDaemonStatusCommand = new AsyncRelayCommand(RefreshDaemonStatusAsync, CanRefreshDaemonStatus);
-        _stopDaemonCommand = new AsyncRelayCommand(StopDaemonAsync, CanStopDaemon);
+        _applyServerModeCommand = CreateReportedCommand(ApplyServerModeAsync, CanApplyServerMode);
+        _refreshDaemonStatusCommand = CreateReportedCommand(RefreshDaemonStatusAsync, CanRefreshDaemonStatus);
+        _stopDaemonCommand = CreateReportedCommand(StopDaemonAsync, CanStopDaemon);
     }
 
     private bool CanApplyServerMode() =>
@@ -307,7 +307,7 @@ public sealed partial class SettingsViewModel
             !HasSavedKnowledgeBase ||
             contentHash is null)
         {
-            StatusMessage = UiStrings.SettingsServerModeRefreshRequired;
+            SetStatus(UiStrings.SettingsServerModeRefreshRequired, StatusSeverity.Warning);
             return;
         }
 
@@ -316,12 +316,12 @@ public sealed partial class SettingsViewModel
         if (_serverModeConfirmations is not null &&
             !_serverModeConfirmations.ConfirmModeChange(target.DisplayName, daemonRunning))
         {
-            StatusMessage = UiStrings.SettingsServerModeChangeCancelled;
+            SetStatus(UiStrings.SettingsServerModeChangeCancelled, StatusSeverity.Info);
             return;
         }
 
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsServerModeSaving;
+        SetStatus(UiStrings.SettingsServerModeSaving, StatusSeverity.Info);
         try
         {
             ServerModeMutationResult result = await _serverConfigClient.SetServerModeAsync(
@@ -344,14 +344,16 @@ public sealed partial class SettingsViewModel
             };
 
             await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusMessage = outcome;
+            SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex server mode mutation contract failed", exception);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.SettingsServerModeSaveFailed;
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.SettingsServerModeSaveFailed,
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
         }
         finally
         {
@@ -367,11 +369,16 @@ public sealed partial class SettingsViewModel
         }
 
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsDaemonChecking;
+        SetStatus(UiStrings.SettingsDaemonChecking, StatusSeverity.Info);
         try
         {
             await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = DaemonStateText;
+            SetStatus(DaemonStateText, _daemonStatusSnapshot switch
+            {
+                null => StatusSeverity.Error,
+                { State: DaemonStateKind.Running or DaemonStateKind.Stopped } => StatusSeverity.Info,
+                _ => StatusSeverity.Warning,
+            });
         }
         finally
         {
@@ -392,12 +399,12 @@ public sealed partial class SettingsViewModel
                 _daemonStatusSnapshot?.InFlight,
                 _daemonStatusSnapshot?.SyncRunning))
         {
-            StatusMessage = UiStrings.SettingsDaemonStopCancelled;
+            SetStatus(UiStrings.SettingsDaemonStopCancelled, StatusSeverity.Info);
             return;
         }
 
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsDaemonStopping;
+        SetStatus(UiStrings.SettingsDaemonStopping, StatusSeverity.Info);
         try
         {
             DaemonStopResult result = await _daemonControlClient.StopDaemonAsync(
@@ -423,15 +430,23 @@ public sealed partial class SettingsViewModel
             };
 
             await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = outcome;
+            SetStatus(outcome, result.Outcome switch
+            {
+                DaemonStopOutcomeKind.Stopped => StatusSeverity.Success,
+                DaemonStopOutcomeKind.Stopping or DaemonStopOutcomeKind.NotRunning => StatusSeverity.Info,
+                DaemonStopOutcomeKind.Timeout => StatusSeverity.Warning,
+                _ => StatusSeverity.Error,
+            });
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex daemon stop contract failed", exception);
             await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.SettingsDaemonStopFailed;
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.SettingsDaemonStopFailed,
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
         }
         finally
         {

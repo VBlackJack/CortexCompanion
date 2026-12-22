@@ -83,8 +83,8 @@
   <data name="SpaceCoverageLabel" xml:space="preserve"><value>Couverture</value></data>
   <data name="SpaceCoverageUnknown" xml:space="preserve"><value>inconnue, aucune collecte mesurée</value></data>
   <data name="SpaceCoverage" xml:space="preserve"><value>{0:N0} page(s) a la dernière collecte</value></data>
-  <data name="ConfirmKeepEmptySpaceTitle" xml:space="preserve"><value>Espace sans aucune page</value></data>
-  <data name="ConfirmKeepEmptySpaceMessage" xml:space="preserve"><value>L'espace {0} est autorisé mais sa sélection est vide : aucune page ne sera collectée, et rien ne vous le rappellera lors des synchronisations. Choisissez Confirmer pour le garder tel quel et choisir ses pages plus tard, ou Annuler pour retirer l'espace.</value></data>
+  <data name="ConfirmKeepEmptySpaceTitle" xml:space="preserve"><value>Aucune page choisie</value></data>
+  <data name="ConfirmKeepEmptySpaceMessage" xml:space="preserve"><value>Aucune page n'est choisie dans l'espace {0}, rien ne sera donc téléchargé. Voulez-vous retirer cet espace de vos sources ?</value></data>
   <data name="PagesEmptySelection" xml:space="preserve"><value>Liste vide : ZERO page sera collectée.</value></data>
   <data name="PagesModeDescription" xml:space="preserve"><value>Seules les pages listées sont collectées.</value></data>
   <data name="PagesModeName" xml:space="preserve"><value>Cette page seule</value></data>
@@ -158,6 +158,17 @@
   <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>L'espace {0} passera en mode sous-arbre avec une liste initiale vide : ZERO page sera collectée. Tapez exactement sa clé pour confirmer.</value></data>
   <data name="ConfirmModeInputLabel" xml:space="preserve"><value>Clé d'espace à saisir</value></data>
   <data name="ConfirmButton" xml:space="preserve"><value>Confirmer</value></data>
+  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Une erreur inattendue s'est produite et l'écran n'a pas changé. Réessayez. Si cela se reproduit, les détails sont dans le dossier des journaux.</value></data>
+  <data name="UnexpectedFailureDismiss" xml:space="preserve"><value>Fermer ce message</value></data>
+  <data name="UnexpectedFailureOpenLogs" xml:space="preserve"><value>Ouvrir le dossier des journaux</value></data>
+  <data name="CrashTitle" xml:space="preserve"><value>Cortex Companion doit se fermer</value></data>
+  <data name="CrashMessage" xml:space="preserve"><value>Une erreur inattendue s'est produite. Vos documents et vos réglages ne sont pas touchés. Redémarrez Cortex Companion. Les détails sont dans : {0}</value></data>
+  <data name="ConfirmDiscardEmptySpaceConfirm" xml:space="preserve"><value>Retirer l'espace</value></data>
+  <data name="ConfirmDiscardEmptySpaceCancel" xml:space="preserve"><value>Garder l'espace</value></data>
+  <data name="ConfirmStopRunConfirm" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="ConfirmStopRunCancel" xml:space="preserve"><value>Laisser continuer</value></data>
+  <data name="ConfirmCloseConfirm" xml:space="preserve"><value>Fermer</value></data>
+  <data name="ConfirmCloseCancel" xml:space="preserve"><value>Rester</value></data>
   <data name="CancelButton" xml:space="preserve"><value>Annuler</value></data>
   <data name="SyncTitle" xml:space="preserve">
     <value>Synchronisation</value>

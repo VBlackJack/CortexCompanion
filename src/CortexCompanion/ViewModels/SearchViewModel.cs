@@ -38,7 +38,7 @@ public sealed class SearchViewModel : ViewModelBase
     public SearchViewModel(SearchClient? client, Action<string>? copyText = null)
     {
         _client = client;
-        _clearFilters = new AsyncRelayCommand(() =>
+        _clearFilters = CreateReportedCommand(() =>
         {
             Section = string.Empty;
             Source = Choices[0];
@@ -61,8 +61,8 @@ public sealed class SearchViewModel : ViewModelBase
         _search = new AsyncRelayCommand(SearchAsync,
             () => _client is not null && !string.IsNullOrWhiteSpace(Query) && Query.Length <= SearchClient.QueryLimit);
         _search.ExecutionFailed += (_, _) => Status = UiStrings.SearchFailed;
-        _open = new AsyncRelayCommand(OpenAsync, () => IsSafeTarget(Selected?.OpenTarget));
-        _cancel = new AsyncRelayCommand(() => { Stop(); return Task.CompletedTask; }, () => _cancellation is not null);
+        _open = CreateReportedCommand(OpenAsync, () => IsSafeTarget(Selected?.OpenTarget));
+        _cancel = CreateReportedCommand(() => { Stop(); return Task.CompletedTask; }, () => _cancellation is not null);
     }
 
     /// <summary>Gets the bounded natural-language query.</summary>

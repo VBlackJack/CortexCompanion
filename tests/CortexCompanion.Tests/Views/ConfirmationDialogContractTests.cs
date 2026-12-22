@@ -35,6 +35,25 @@ public sealed class ConfirmationDialogContractTests
         AssertSafeMapping("SchedulingConfirmationService.cs", 1);
     }
 
+    /// <summary>Ensures the verb labels reach each question, the confirming one first.</summary>
+    [TestMethod]
+    [DataRow("PageMutationConfirmationService.cs", "ConfirmDiscardEmptySpace")]
+    [DataRow("RunInterruptionConfirmationService.cs", "ConfirmStopRun")]
+    [DataRow("RunInterruptionConfirmationService.cs", "ConfirmClose")]
+    public void VerbLabelledConfirmationsPassTheirLabelsInOrder(string fileName, string keyPrefix)
+    {
+        string source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(),
+            "src",
+            "CortexCompanion",
+            "Services",
+            fileName));
+
+        Assert.IsTrue(
+            Regex.IsMatch(source, $@"UiStrings\.{keyPrefix}Confirm,\s*UiStrings\.{keyPrefix}Cancel\)"),
+            $"{fileName} must pass the {keyPrefix} labels, confirming one first.");
+    }
+
     /// <summary>Ensures the system fallback remains limited to fatal startup handling.</summary>
     [TestMethod]
     public void MessageBoxShowIsLimitedToFatalStartupFallback()

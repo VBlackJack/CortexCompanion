@@ -67,12 +67,12 @@ public sealed class SchedulingViewModel : ViewModelBase
         EnvironmentBlockMessage = BlockedEnvironmentNames.Count == 0
             ? string.Empty
             : UiStrings.FormatSchedulingEnvironmentBlocked(string.Join(", ", BlockedEnvironmentNames));
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy);
-        _createOrUpdateCommand = new AsyncRelayCommand(
+        _refreshCommand = CreateReportedCommand(RefreshAsync, () => !IsBusy);
+        _createOrUpdateCommand = CreateReportedCommand(
             CreateOrUpdateAsync,
             () => CanCreateOrUpdate);
-        _deleteCommand = new AsyncRelayCommand(DeleteAsync, () => CanDelete);
-        SelectStartTimeCommand = new AsyncRelayCommand<string>(time =>
+        _deleteCommand = CreateReportedCommand(DeleteAsync, () => CanDelete);
+        SelectStartTimeCommand = CreateReportedCommand<string>(time =>
         {
             if (!string.IsNullOrWhiteSpace(time))
             {

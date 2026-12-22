@@ -419,7 +419,7 @@ public sealed class PagesViewModelTests
 
         public bool ConfirmAddSpace(string spaceKey, string classification) => false;
 
-        public bool ConfirmKeepEmptySpace(string spaceKey) => false;
+        public bool ConfirmDiscardEmptySpace(string spaceKey) => true;
 
         public ConfluenceSelection? ChooseScope(ScopePreviewContract preview) => null;
 
@@ -437,7 +437,7 @@ public sealed class PagesViewModelTests
 
         public bool ConfirmAddSpace(string spaceKey, string classification) => true;
 
-        public bool ConfirmKeepEmptySpace(string spaceKey) => true;
+        public bool ConfirmDiscardEmptySpace(string spaceKey) => false;
 
         public ConfluenceSelection? ChooseScope(ScopePreviewContract preview) =>
             ConfluenceSelection.Subtree;

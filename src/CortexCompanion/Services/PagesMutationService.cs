@@ -166,10 +166,10 @@ public sealed partial class PagesMutationService
         return pageAdded;
     }
 
-    /// <summary>Asks whether a space that collects nothing should stay, and removes it otherwise.</summary>
+    /// <summary>Removes a space that collects nothing only after an explicit confirmation; dismissal keeps it.</summary>
     public async Task ConfirmOrDiscardEmptySpaceAsync(string spaceKey, CancellationToken cancellationToken)
     {
-        if (_confirmations.ConfirmKeepEmptySpace(spaceKey))
+        if (!_confirmations.ConfirmDiscardEmptySpace(spaceKey))
         {
             return;
         }

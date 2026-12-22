@@ -56,8 +56,8 @@ public sealed partial class SettingsViewModel
         _teamProfileClient = teamProfileClient;
         // Consent fails closed: the service is always present, never an optional collaborator.
         _profileConfirmations = profileConfirmations ?? new TeamProfileConfirmationService();
-        _importProfileCommand = new AsyncRelayCommand(ImportProfileAsync, CanImportProfile);
-        _exportProfileCommand = new AsyncRelayCommand(ExportProfileAsync, CanExportProfile);
+        _importProfileCommand = CreateReportedCommand(ImportProfileAsync, CanImportProfile);
+        _exportProfileCommand = CreateReportedCommand(ExportProfileAsync, CanExportProfile);
     }
 
     private bool CanImportProfile() =>
@@ -101,7 +101,7 @@ public sealed partial class SettingsViewModel
         bool replaceSpaces = ReplaceExistingConfluenceSpaces;
         IsBusy = true;
         ProfileStatusText = UiStrings.SettingsProfilesValidating;
-        StatusMessage = UiStrings.SettingsProfilesValidating;
+        SetStatus(UiStrings.SettingsProfilesValidating, StatusSeverity.Info);
         PinnedProfile? pin = null;
         try
         {
@@ -154,7 +154,7 @@ public sealed partial class SettingsViewModel
 
             if (!_profileConfirmations.ConfirmApply(preview, replaceSpaces))
             {
-                SetProfileFailure(UiStrings.SettingsProfilesApplyCancelled);
+                SetProfileFailure(UiStrings.SettingsProfilesApplyCancelled, StatusSeverity.Info);
                 return;
             }
 
@@ -169,7 +169,7 @@ public sealed partial class SettingsViewModel
             }
 
             ProfileStatusText = UiStrings.SettingsProfilesApplying;
-            StatusMessage = UiStrings.SettingsProfilesApplying;
+            SetStatus(UiStrings.SettingsProfilesApplying, StatusSeverity.Info);
             TeamProfileApplyResult applied = await _teamProfileClient.ApplyAsync(
                 cliPath,
                 pin.Path,
@@ -187,7 +187,9 @@ public sealed partial class SettingsViewModel
 
             string appliedMessage = FormatProfileAppliedOutcome(applied);
             ProfileStatusText = appliedMessage;
-            StatusMessage = appliedMessage;
+            SetStatus(
+                appliedMessage,
+                applied.RestartRequired || applied.ReindexRequired ? StatusSeverity.Warning : StatusSeverity.Success);
         }
         catch (CortexCliContractException exception)
         {
@@ -203,10 +205,10 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    private void SetProfileFailure(string message)
+    private void SetProfileFailure(string message, StatusSeverity severity = StatusSeverity.Error)
     {
         ProfileStatusText = message;
-        StatusMessage = message;
+        SetStatus(message, severity);
     }
 
     /// <summary>Maps a failed profile command to a stable localized sentence; the raw detail stays in the log.</summary>
@@ -250,7 +252,7 @@ public sealed partial class SettingsViewModel
 
         IsBusy = true;
         ProfileStatusText = UiStrings.SettingsProfilesExporting;
-        StatusMessage = UiStrings.SettingsProfilesExporting;
+        SetStatus(UiStrings.SettingsProfilesExporting, StatusSeverity.Info);
         try
         {
             TeamProfileExportResult exported = await _teamProfileClient.ExportAsync(
@@ -265,7 +267,7 @@ public sealed partial class SettingsViewModel
                     string.Join(UiStrings.ListSeparator, exported.Warnings))
                 : UiStrings.FormatSettingsProfilesExported(outputLabel);
             ProfileStatusText = message;
-            StatusMessage = message;
+            SetStatus(message, exported.Warnings.Count > 0 ? StatusSeverity.Warning : StatusSeverity.Success);
         }
         catch (CortexCliContractException exception)
         {

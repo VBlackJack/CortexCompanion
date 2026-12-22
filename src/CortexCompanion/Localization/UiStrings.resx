@@ -83,8 +83,8 @@
   <data name="SpaceCoverageLabel" xml:space="preserve"><value>Coverage</value></data>
   <data name="SpaceCoverageUnknown" xml:space="preserve"><value>unknown, no collection measured</value></data>
   <data name="SpaceCoverage" xml:space="preserve"><value>{0:N0} page(s) at the last collection</value></data>
-  <data name="ConfirmKeepEmptySpaceTitle" xml:space="preserve"><value>Space with no pages</value></data>
-  <data name="ConfirmKeepEmptySpaceMessage" xml:space="preserve"><value>Space {0} is allowed but its selection is empty: no page will be collected, and nothing will remind you of it during synchronizations. Select Confirm to keep it as it is and choose its pages later, or Cancel to remove the space.</value></data>
+  <data name="ConfirmKeepEmptySpaceTitle" xml:space="preserve"><value>No page selected</value></data>
+  <data name="ConfirmKeepEmptySpaceMessage" xml:space="preserve"><value>No page is selected in space {0}, so nothing will be downloaded. Do you want to remove this space from your sources?</value></data>
   <data name="PagesEmptySelection" xml:space="preserve"><value>Empty list: ZERO pages will be collected.</value></data>
   <data name="PagesModeDescription" xml:space="preserve"><value>Only the listed pages are collected.</value></data>
   <data name="PagesModeName" xml:space="preserve"><value>This page only</value></data>
@@ -158,6 +158,17 @@
   <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>Space {0} will switch to subtree mode with an empty initial list: ZERO pages will be collected. Type its key exactly to confirm.</value></data>
   <data name="ConfirmModeInputLabel" xml:space="preserve"><value>Space key to type</value></data>
   <data name="ConfirmButton" xml:space="preserve"><value>Confirm</value></data>
+  <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Something went wrong, and nothing was changed on screen. Try again. If it happens again, the details are in the log folder.</value></data>
+  <data name="UnexpectedFailureDismiss" xml:space="preserve"><value>Close this message</value></data>
+  <data name="UnexpectedFailureOpenLogs" xml:space="preserve"><value>Open the log folder</value></data>
+  <data name="CrashTitle" xml:space="preserve"><value>Cortex Companion must close</value></data>
+  <data name="CrashMessage" xml:space="preserve"><value>An unexpected error occurred. Your documents and settings are not affected. Start Cortex Companion again. The details are in: {0}</value></data>
+  <data name="ConfirmDiscardEmptySpaceConfirm" xml:space="preserve"><value>Remove the space</value></data>
+  <data name="ConfirmDiscardEmptySpaceCancel" xml:space="preserve"><value>Keep the space</value></data>
+  <data name="ConfirmStopRunConfirm" xml:space="preserve"><value>Stop</value></data>
+  <data name="ConfirmStopRunCancel" xml:space="preserve"><value>Keep running</value></data>
+  <data name="ConfirmCloseConfirm" xml:space="preserve"><value>Close</value></data>
+  <data name="ConfirmCloseCancel" xml:space="preserve"><value>Stay</value></data>
   <data name="CancelButton" xml:space="preserve"><value>Cancel</value></data>
   <data name="SyncTitle" xml:space="preserve">
     <value>Synchronization</value>

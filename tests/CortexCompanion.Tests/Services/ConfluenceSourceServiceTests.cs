@@ -304,7 +304,7 @@ public sealed class ConfluenceSourceServiceTests
         }
         public bool ConfirmAdd(ResolvedPageContract page) => throw new NotSupportedException();
         public bool ConfirmAddSpace(string spaceKey, string classification) => throw new NotSupportedException();
-        public bool ConfirmKeepEmptySpace(string spaceKey) => throw new NotSupportedException();
+        public bool ConfirmDiscardEmptySpace(string spaceKey) => throw new NotSupportedException();
         public bool ConfirmRemove(string spaceKey, string pageId, string? title) => throw new NotSupportedException();
         public string? ConfirmModeChange(string spaceKey, ConfluenceSelection targetSelection, IReadOnlyList<string> targetPageIds) => throw new NotSupportedException();
     }

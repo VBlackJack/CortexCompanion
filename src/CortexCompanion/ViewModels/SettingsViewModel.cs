@@ -44,6 +44,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _knowledgeBaseBaseline = string.Empty;
     private string _cliValidationMessage = UiStrings.SettingsCliNotConfigured;
     private string _statusMessage = UiStrings.SettingsLoading;
+    private StatusSeverity _statusSeverity = StatusSeverity.Info;
     private string _configStateText = UiStrings.SettingsConfigUnavailable;
     private string _confluenceCredentialTarget = string.Empty;
     private string _confluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialUnavailable;
@@ -82,27 +83,27 @@ public sealed partial class SettingsViewModel : ViewModelBase
             throw new ArgumentNullException(nameof(sectionRootConfirmations));
         _cliTimeoutOptions = AppConstants.CliTimeoutOptions;
 
-        _browseCliCommand = new AsyncRelayCommand(BrowseCliAsync, () => !IsBusy);
+        _browseCliCommand = CreateReportedCommand(BrowseCliAsync, () => !IsBusy);
         BrowseCliCommand = _browseCliCommand;
-        _saveCliCommand = new AsyncRelayCommand(SaveCliAsync, () => !IsBusy);
+        _saveCliCommand = CreateReportedCommand(SaveCliAsync, () => !IsBusy);
         SaveCliCommand = _saveCliCommand;
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy && IsCliReady);
+        _refreshCommand = CreateReportedCommand(RefreshAsync, () => !IsBusy && IsCliReady);
         RefreshCommand = _refreshCommand;
-        _browseKnowledgeBaseCommand = new AsyncRelayCommand(
+        _browseKnowledgeBaseCommand = CreateReportedCommand(
             BrowseKnowledgeBaseAsync,
             () => !IsBusy && IsCliReady);
         BrowseKnowledgeBaseCommand = _browseKnowledgeBaseCommand;
-        _saveKnowledgeBaseCommand = new AsyncRelayCommand(
+        _saveKnowledgeBaseCommand = CreateReportedCommand(
             SaveKnowledgeBaseAsync,
             () => !IsBusy && IsCliReady);
         SaveKnowledgeBaseCommand = _saveKnowledgeBaseCommand;
-        _mountSectionElsewhereCommand = new AsyncRelayCommand<SectionRootItem>(
+        _mountSectionElsewhereCommand = CreateReportedCommand<SectionRootItem>(
             MountSectionElsewhereAsync,
             item => !IsBusy && IsCliReady && item.CanMountElsewhere);
-        _useDefaultSectionLocationCommand = new AsyncRelayCommand<SectionRootItem>(
+        _useDefaultSectionLocationCommand = CreateReportedCommand<SectionRootItem>(
             UseDefaultSectionLocationAsync,
             item => !IsBusy && IsCliReady && item.CanUseDefaultLocation);
-        _savePreferencesCommand = new AsyncRelayCommand(SavePreferencesAsync, () => !IsBusy);
+        _savePreferencesCommand = CreateReportedCommand(SavePreferencesAsync, () => !IsBusy);
         SavePreferencesCommand = _savePreferencesCommand;
         InitializeServerModeSection(serverConfigClient, daemonControlClient, serverModeConfirmations);
         InitializeTeamProfileSection(teamProfileClient, profileConfirmations);
@@ -195,15 +196,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
         PreferencesStatusText == UiStrings.SettingsPreferencesSavedRestart;
 
     /// <summary>Gets whether the main Settings banner status reflects a confirmed healthy/saved outcome.</summary>
-    public bool IsStatusSuccess =>
-        StatusMessage == UiStrings.SettingsCliReady ||
-        StatusMessage == UiStrings.SettingsCliSaved ||
-        StatusMessage == UiStrings.SettingsCliDetected ||
-        StatusMessage == UiStrings.SettingsKnowledgeBaseSaved ||
-        StatusMessage == UiStrings.SettingsPreferencesSaved ||
-        StatusMessage == UiStrings.SettingsPreferencesSavedRestart ||
-        StatusMessage == UiStrings.SettingsRefreshed ||
-        IsHealthAllGood;
+    public bool IsStatusSuccess => StatusSeverity == StatusSeverity.Success;
+
+    /// <summary>Gets how the current status message must be read.</summary>
+    public StatusSeverity StatusSeverity
+    {
+        get => _statusSeverity;
+        private set
+        {
+            if (SetProperty(ref _statusSeverity, value))
+            {
+                OnPropertyChanged(nameof(IsStatusSuccess));
+            }
+        }
+    }
 
     /// <summary>Saves visual theme and interface language directly to application settings.</summary>
     public ICommand SavePreferencesCommand { get; }
@@ -229,13 +235,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string StatusMessage
     {
         get => _statusMessage;
-        private set
-        {
-            if (SetProperty(ref _statusMessage, value))
-            {
-                OnPropertyChanged(nameof(IsStatusSuccess));
-            }
-        }
+        private set => SetProperty(ref _statusMessage, value);
     }
 
     /// <summary>Gets the projected Cortex configuration state.</summary>
@@ -318,26 +318,26 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(personalAccessToken);
         if (personalAccessToken.Length == 0)
         {
-            StatusMessage = UiStrings.SettingsConfluenceCredentialEmpty;
+            SetStatus(UiStrings.SettingsConfluenceCredentialEmpty, StatusSeverity.Warning);
             return false;
         }
 
         if (!CanStoreConfluenceCredential)
         {
-            StatusMessage = UiStrings.SettingsConfluenceCredentialUnavailable;
+            SetStatus(UiStrings.SettingsConfluenceCredentialUnavailable, StatusSeverity.Warning);
             return false;
         }
 
         string credentialTarget = ConfluenceCredentialTarget;
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsConfluenceCredentialSaving;
+        SetStatus(UiStrings.SettingsConfluenceCredentialSaving, StatusSeverity.Info);
         try
         {
             await _credentialStore.StoreAsync(
                 credentialTarget,
                 personalAccessToken,
                 cancellationToken);
-            StatusMessage = UiStrings.SettingsConfluenceCredentialStored;
+            SetStatus(UiStrings.SettingsConfluenceCredentialStored, StatusSeverity.Success);
             ConfluenceCredentialStateText = UiStrings.SettingsConfluenceCredentialStored;
             FileLogger.Info("Confluence credential stored in Windows Credential Manager");
             return true;
@@ -349,7 +349,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (ConfluenceCredentialStoreException exception)
         {
             FileLogger.Error("Confluence credential could not be stored", exception);
-            StatusMessage = UiStrings.SettingsConfluenceCredentialSaveFailed;
+            SetStatus(UiStrings.SettingsConfluenceCredentialSaveFailed, StatusSeverity.Error);
             return false;
         }
         finally
@@ -389,12 +389,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(CliPath))
         {
             await _runtimeCoordinator.ApplyAsync(_activeSettings, cancellationToken);
-            StatusMessage = settingsResult.State switch
+            (string message, StatusSeverity severity) = settingsResult.State switch
             {
-                SettingsLoadState.Corrupt => UiStrings.SettingsFileCorrupt,
-                SettingsLoadState.Unreadable => UiStrings.SettingsFileUnreadable,
-                _ => UiStrings.SettingsFirstRun,
+                SettingsLoadState.Corrupt => (UiStrings.SettingsFileCorrupt, StatusSeverity.Warning),
+                SettingsLoadState.Unreadable => (UiStrings.SettingsFileUnreadable, StatusSeverity.Error),
+                _ => (UiStrings.SettingsFirstRun, StatusSeverity.Info),
             };
+            SetStatus(message, severity);
             return;
         }
 
@@ -412,7 +413,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 await _settingsStore.SaveAsync(discoveredSettings, cancellationToken);
                 _activeSettings = discoveredSettings;
                 OnPropertyChanged(nameof(HasUnsavedThemeChange));
-                StatusMessage = UiStrings.SettingsCliDetected;
+                SetStatus(UiStrings.SettingsCliDetected, StatusSeverity.Success);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -421,12 +422,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     _activeSettings,
                     cancellationToken);
                 IsCliReady = !reverted.Handshake.IsReadOnly;
-                StatusMessage = UiStrings.SettingsSaveFailed;
+                SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
             }
         }
         else
         {
-            StatusMessage = UiStrings.SettingsCliReady;
+            SetStatus(UiStrings.SettingsCliReady, StatusSeverity.Success);
         }
 
         await RefreshConfigCoreAsync(cancellationToken);
@@ -436,9 +437,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public void ReportInitializationFailure()
     {
         IsCliReady = false;
-        StatusMessage = UiStrings.StartupInitializationError;
+        SetStatus(UiStrings.StartupInitializationError, StatusSeverity.Error);
         ClearConfigProjection();
     }
+
+    private void SetStatus(string message, StatusSeverity severity)
+    {
+        StatusSeverity = severity;
+        StatusMessage = message;
+    }
+
+    private static StatusSeverity SeverityOf(CortexConfigMutationStatus status, bool followUpRequired) => status switch
+    {
+        CortexConfigMutationStatus.Succeeded => followUpRequired ? StatusSeverity.Warning : StatusSeverity.Success,
+        CortexConfigMutationStatus.Unchanged => StatusSeverity.Info,
+        _ => StatusSeverity.Error,
+    };
 
     private Task BrowseCliAsync()
     {
@@ -446,7 +460,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (selected is not null)
         {
             CliPath = selected;
-            StatusMessage = UiStrings.SettingsCliSelectionPending;
+            SetStatus(UiStrings.SettingsCliSelectionPending, StatusSeverity.Warning);
         }
 
         return Task.CompletedTask;
@@ -458,7 +472,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         CliValidationMessage = FormatPathValidation(validation);
         if (!validation.IsValid || validation.AbsolutePath is null)
         {
-            StatusMessage = UiStrings.SettingsCliFixPath;
+            SetStatus(UiStrings.SettingsCliFixPath, StatusSeverity.Error);
             return;
         }
 
@@ -476,14 +490,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
             _activeSettings = updatedSettings;
             OnPropertyChanged(nameof(HasUnsavedThemeChange));
             CliPath = runtime.CliPath;
-            StatusMessage = UiStrings.SettingsCliSaved;
+            SetStatus(UiStrings.SettingsCliSaved, StatusSeverity.Success);
             await RefreshConfigCoreAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             FileLogger.Error("Companion settings could not be saved", exception);
             await _runtimeCoordinator.ApplyAsync(_activeSettings, CancellationToken.None);
-            StatusMessage = UiStrings.SettingsSaveFailed;
+            SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
         }
     }
 
@@ -492,7 +506,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         CancellationToken cancellationToken)
     {
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsCheckingCli;
+        SetStatus(UiStrings.SettingsCheckingCli, StatusSeverity.Info);
         try
         {
             CompanionRuntime runtime = await _runtimeCoordinator.ApplyAsync(
@@ -502,7 +516,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             CliValidationMessage = CliHandshakePresenter.Format(runtime.Handshake);
             if (!IsCliReady)
             {
-                StatusMessage = CliHandshakePresenter.FormatSettingsFailure(runtime.Handshake);
+                SetStatus(CliHandshakePresenter.FormatSettingsFailure(runtime.Handshake), StatusSeverity.Error);
                 ClearConfigProjection();
             }
 
@@ -526,9 +540,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 _uiThemeOptions,
                 _activeSettings.EffectiveUiTheme);
             CliValidationMessage = CliHandshakePresenter.Format(current.Handshake);
-            StatusMessage = IsCliReady
-                ? UiStrings.SettingsCliReplacementFailedPreviousRetained
-                : CliHandshakePresenter.FormatSettingsFailure(current.Handshake);
+            SetStatus(
+                IsCliReady
+                    ? UiStrings.SettingsCliReplacementFailedPreviousRetained
+                    : CliHandshakePresenter.FormatSettingsFailure(current.Handshake),
+                StatusSeverity.Error);
             if (!IsCliReady)
             {
                 ClearConfigProjection();
@@ -564,13 +580,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 ? UiStrings.SettingsPreferencesSavedRestart
                 : UiStrings.SettingsPreferencesSaved;
             PreferencesStatusText = confirmation;
-            StatusMessage = confirmation;
+            SetStatus(confirmation, StatusSeverity.Success);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             FileLogger.Error("Appearance and language preferences could not be saved", exception);
             PreferencesStatusText = UiStrings.SettingsSaveFailed;
-            StatusMessage = UiStrings.SettingsSaveFailed;
+            SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
         }
         finally
         {
@@ -584,11 +600,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private async Task RefreshAsync()
     {
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsRefreshing;
+        SetStatus(UiStrings.SettingsRefreshing, StatusSeverity.Info);
         try
         {
             bool refreshed = await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusMessage = refreshed ? UiStrings.SettingsRefreshed : ConfigStateText;
+            StatusSeverity severity = !refreshed
+                ? StatusSeverity.Error
+                : _configSnapshot is { IsValid: false } ? StatusSeverity.Warning : StatusSeverity.Success;
+            SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity);
         }
         finally
         {
@@ -681,7 +700,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (selected is not null)
         {
             KnowledgeBasePath = selected;
-            StatusMessage = UiStrings.SettingsKnowledgeBaseSelectionPending;
+            SetStatus(UiStrings.SettingsKnowledgeBaseSelectionPending, StatusSeverity.Warning);
         }
 
         return Task.CompletedTask;
@@ -691,18 +710,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         if (!Directory.Exists(KnowledgeBasePath) || !Path.IsPathFullyQualified(KnowledgeBasePath))
         {
-            StatusMessage = UiStrings.SettingsKnowledgeBaseInvalid;
+            SetStatus(UiStrings.SettingsKnowledgeBaseInvalid, StatusSeverity.Error);
             return;
         }
 
         if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null || _configSnapshot is null)
         {
-            StatusMessage = UiStrings.SettingsConfigRefreshRequired;
+            SetStatus(UiStrings.SettingsConfigRefreshRequired, StatusSeverity.Warning);
             return;
         }
 
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsSavingKnowledgeBase;
+        SetStatus(UiStrings.SettingsSavingKnowledgeBase, StatusSeverity.Info);
         string submittedPath = KnowledgeBasePath;
         try
         {
@@ -719,7 +738,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 _knowledgeBaseBaseline = submittedPath;
                 OnPropertyChanged(nameof(HasUnsavedKnowledgeBase));
             }
-            StatusMessage = result.Status switch
+            string outcome = result.Status switch
             {
                 CortexConfigMutationStatus.Succeeded => result.ReindexRequired
                     ? UiStrings.SettingsKnowledgeBaseSavedReindex
@@ -729,12 +748,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 CortexConfigMutationStatus.Locked => UiStrings.SettingsConfigLocked,
                 _ => UiStrings.SettingsKnowledgeBaseSaveFailed,
             };
+            SetStatus(outcome, SeverityOf(result.Status, result.ReindexRequired));
             await RefreshConfigCoreAsync(CancellationToken.None);
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex knowledge-base mutation contract failed", exception);
-            StatusMessage = UiStrings.SettingsKnowledgeBaseSaveFailed;
+            SetStatus(UiStrings.SettingsKnowledgeBaseSaveFailed, StatusSeverity.Error);
         }
         finally
         {

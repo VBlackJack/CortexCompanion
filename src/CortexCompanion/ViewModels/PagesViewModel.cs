@@ -76,21 +76,21 @@ public sealed partial class PagesViewModel : ViewModelBase
         _selectedClassification = ClassificationOptions[0];
         _stateMessage = cliClient is null ? UiStrings.PagesNotConfigured : UiStrings.PagesLoading;
         _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => CanRead);
-        _addCommand = new AsyncRelayCommand(AddAsync, () => CanMutate && !string.IsNullOrWhiteSpace(PageReference));
-        _initializeConfluenceCommand = new AsyncRelayCommand(
+        _addCommand = CreateReportedCommand(AddAsync, () => CanMutate && !string.IsNullOrWhiteSpace(PageReference));
+        _initializeConfluenceCommand = CreateReportedCommand(
             InitializeConfluenceAsync,
             () => CanInitializeConfluence);
-        _browseConverterCommand = new AsyncRelayCommand(
+        _browseConverterCommand = CreateReportedCommand(
             BrowseConverterAsync,
             () => CanBrowseConverter);
-        _switchModeCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(
+        _switchModeCommand = CreateReportedCommand<ConfiguredSpaceViewModel>(
             SwitchModeAsync,
             _ => CanMutate);
-        _expandSubtreeCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(
+        _expandSubtreeCommand = CreateReportedCommand<ConfiguredSpaceViewModel>(
             ExpandSubtreeAsync,
             space => CanMutate && space?.HasScopeWarning == true);
-        _removeCommand = new AsyncRelayCommand<ConfiguredPageViewModel>(RemoveAsync, _ => CanMutate && !HasOverrides);
-        _addSpaceCommand = new AsyncRelayCommand(AddSpaceAsync, () => CanAddSpace);
+        _removeCommand = CreateReportedCommand<ConfiguredPageViewModel>(RemoveAsync, _ => CanMutate && !HasOverrides);
+        _addSpaceCommand = CreateReportedCommand(AddSpaceAsync, () => CanAddSpace);
         InitializeSourceExperience();
         InitializeManagementCommands();
         _sourceService = sourceService;

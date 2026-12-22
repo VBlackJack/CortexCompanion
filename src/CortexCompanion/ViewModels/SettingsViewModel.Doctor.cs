@@ -82,9 +82,9 @@ public sealed partial class SettingsViewModel
     {
         _doctorClient = doctorClient;
         _clipboardService = clipboardService;
-        _checkHealthCommand = new AsyncRelayCommand(CheckHealthAsync, CanRunDoctorAction);
-        _connectAiToolsCommand = new AsyncRelayCommand(ConnectAiToolsAsync, CanRunDoctorAction);
-        _copySupportReportCommand = new AsyncRelayCommand(CopySupportReportAsync, CanCopySupportReport);
+        _checkHealthCommand = CreateReportedCommand(CheckHealthAsync, CanRunDoctorAction);
+        _connectAiToolsCommand = CreateReportedCommand(ConnectAiToolsAsync, CanRunDoctorAction);
+        _copySupportReportCommand = CreateReportedCommand(CopySupportReportAsync, CanCopySupportReport);
         UpdateDoctorAvailability();
     }
 
@@ -136,20 +136,20 @@ public sealed partial class SettingsViewModel
 
         IsBusy = true;
         HealthStatusText = UiStrings.SettingsHealthChecking;
-        StatusMessage = UiStrings.SettingsHealthChecking;
+        SetStatus(UiStrings.SettingsHealthChecking, StatusSeverity.Info);
         try
         {
             DoctorReport report = await _doctorClient.RunDoctorAsync(
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
-            ApplyDoctorReport(report, statusOverride: null);
+            ApplyDoctorReport(report, statusOverride: null, overrideSeverity: StatusSeverity.Info);
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex doctor diagnostic check failed", exception);
             HealthStatusText = UiStrings.SettingsHealthCheckFailed;
-            StatusMessage = UiStrings.SettingsHealthCheckFailed;
+            SetStatus(UiStrings.SettingsHealthCheckFailed, StatusSeverity.Error);
         }
         finally
         {
@@ -166,10 +166,11 @@ public sealed partial class SettingsViewModel
 
         IsBusy = true;
         HealthStatusText = UiStrings.SettingsHealthConnectingClients;
-        StatusMessage = UiStrings.SettingsHealthConnectingClients;
+        SetStatus(UiStrings.SettingsHealthConnectingClients, StatusSeverity.Info);
         try
         {
             string summary;
+            StatusSeverity registrationSeverity;
             try
             {
                 ClientRegistrationReport registration = await _doctorClient.RegisterAllClientsAsync(
@@ -183,33 +184,36 @@ public sealed partial class SettingsViewModel
                     : UiStrings.FormatSettingsHealthConnectPartial(
                         registration.RegisteredCount,
                         registration.FailedCount);
+                registrationSeverity = registration.AllSuccessful
+                    ? StatusSeverity.Success
+                    : registration.RegisteredCount == 0 ? StatusSeverity.Error : StatusSeverity.Warning;
             }
             catch (CortexCliContractException exception)
             {
                 FileLogger.Error("Cortex client registration failed", exception);
                 HealthStatusText = UiStrings.SettingsHealthConnectFailed;
-                StatusMessage = UiStrings.SettingsHealthConnectFailed;
+                SetStatus(UiStrings.SettingsHealthConnectFailed, StatusSeverity.Error);
                 return;
             }
 
             // Registration already happened: show its result before the follow-up check, and
             // report a failing check as its own warning instead of "connecting failed".
             HealthStatusText = summary;
-            StatusMessage = summary;
+            SetStatus(summary, registrationSeverity);
             try
             {
                 DoctorReport report = await _doctorClient.RunDoctorAsync(
                     cliPath,
                     _activeSettings.EffectiveCliTimeout,
                     CancellationToken.None);
-                ApplyDoctorReport(report, summary);
+                ApplyDoctorReport(report, summary, registrationSeverity);
             }
             catch (CortexCliContractException exception)
             {
                 FileLogger.Error("Cortex doctor follow-up after registration failed", exception);
                 string warning = UiStrings.FormatSettingsHealthRecheckFailed(summary);
                 HealthStatusText = warning;
-                StatusMessage = warning;
+                SetStatus(warning, StatusSeverity.Warning);
             }
         }
         finally
@@ -218,7 +222,7 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    private void ApplyDoctorReport(DoctorReport report, string? statusOverride)
+    private void ApplyDoctorReport(DoctorReport report, string? statusOverride, StatusSeverity overrideSeverity)
     {
         _latestDoctorReport = report;
         DetectedClients.Clear();
@@ -233,7 +237,13 @@ public sealed partial class SettingsViewModel
 
         string summary = statusOverride ?? FormatHealthSummary(report);
         HealthStatusText = summary;
-        StatusMessage = summary;
+        StatusSeverity healthSeverity = HealthSeverityOf(report);
+        SetStatus(
+            summary,
+            statusOverride is null ? healthSeverity :
+                overrideSeverity == StatusSeverity.Success && healthSeverity != StatusSeverity.Success
+                    ? StatusSeverity.Warning
+                    : overrideSeverity);
 
         OnPropertyChanged(nameof(HasDetectedClients));
         OnPropertyChanged(nameof(HasDoctorReport));
@@ -256,6 +266,10 @@ public sealed partial class SettingsViewModel
         return UiStrings.FormatSettingsHealthAllGood(report.ConnectedClientCount);
     }
 
+    private static StatusSeverity HealthSeverityOf(DoctorReport report) =>
+        report.Summary.Failures > 0 ? StatusSeverity.Error :
+        report.WarningCount > 0 ? StatusSeverity.Warning : StatusSeverity.Success;
+
     private Task CopySupportReportAsync()
     {
         if (_latestDoctorReport is null || _clipboardService is null)
@@ -267,13 +281,13 @@ public sealed partial class SettingsViewModel
         {
             _clipboardService.SetText(_latestDoctorReport.RenderSupportText());
             HealthStatusText = UiStrings.SettingsHealthReportCopied;
-            StatusMessage = UiStrings.SettingsHealthReportCopied;
+            SetStatus(UiStrings.SettingsHealthReportCopied, StatusSeverity.Success);
         }
         catch (Exception exception)
         {
             FileLogger.Error("Copying support report to clipboard failed", exception);
             HealthStatusText = UiStrings.SettingsHealthCopyFailed;
-            StatusMessage = UiStrings.SettingsHealthCopyFailed;
+            SetStatus(UiStrings.SettingsHealthCopyFailed, StatusSeverity.Error);
         }
 
         return Task.CompletedTask;

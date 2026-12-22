@@ -77,8 +77,8 @@ public sealed partial class PagesViewModel
         _applyPendingSourcesCommand = new AsyncRelayCommand(async () => { if (ApplySourcesAsync is not null) { await ApplySourcesAsync(); } }, () => !IsBusy && !IsApplyingSources && !IsReadOnly && ApplySourcesAsync is not null);
         _undoRemovalCommand = new AsyncRelayCommand(() => RunMutationAsync(() => _mutations!.UndoRemovalAsync(IsReadOnly, CancellationToken.None)), () => CanUndoRemoval);
         _retrySourceCommand = new AsyncRelayCommand(async () => { if (_retryAction is not null) { await _retryAction(); } }, () => !IsBusy && !IsApplyingSources && _retryAction is not null);
-        _showAddSourceCommand = new AsyncRelayCommand(() => { _reconnectingExisting = false; NotifyReconnect(); ShowAddSource = true; return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
-        _reconnectSourceCommand = new AsyncRelayCommand(() => { BeginReconnect(); return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
+        _showAddSourceCommand = CreateReportedCommand(() => { _reconnectingExisting = false; NotifyReconnect(); ShowAddSource = true; return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
+        _reconnectSourceCommand = CreateReportedCommand(() => { BeginReconnect(); return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
         Spaces.CollectionChanged += (_, _) => NotifySourceList();
         _applyPendingSourcesCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesSyncFailure);
         _undoRemovalCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);

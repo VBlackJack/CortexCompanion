@@ -63,11 +63,18 @@ public static class CurrentGenerationFolderService
         CancellationToken cancellationToken)
     {
         string documents = await ResolveAsync(pathResolution, cancellationToken);
+        OpenFolder(documents);
+    }
+
+    /// <summary>Opens one application-resolved directory in Windows Explorer.</summary>
+    public static void OpenFolder(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         Process.Start(new ProcessStartInfo
         {
             FileName = "explorer.exe",
             UseShellExecute = true,
-            ArgumentList = { documents },
+            ArgumentList = { directory },
         });
     }
 

@@ -111,13 +111,13 @@ public sealed partial class SettingsViewModel
 
         if (!Path.IsPathFullyQualified(selected) || !Directory.Exists(selected))
         {
-            StatusMessage = UiStrings.SettingsSectionFolderInvalid;
+            SetStatus(UiStrings.SettingsSectionFolderInvalid, StatusSeverity.Error);
             return;
         }
 
         if (!_sectionRootConfirmations.ConfirmMount(item.Section, selected))
         {
-            StatusMessage = UiStrings.SettingsSectionChangeCancelled;
+            SetStatus(UiStrings.SettingsSectionChangeCancelled, StatusSeverity.Info);
             return;
         }
 
@@ -146,7 +146,7 @@ public sealed partial class SettingsViewModel
             : Path.Combine(knowledgeBase, item.Section);
         if (!_sectionRootConfirmations.ConfirmUseDefault(item.Section, defaultRoot))
         {
-            StatusMessage = UiStrings.SettingsSectionChangeCancelled;
+            SetStatus(UiStrings.SettingsSectionChangeCancelled, StatusSeverity.Info);
             return;
         }
 
@@ -168,7 +168,7 @@ public sealed partial class SettingsViewModel
         {
             cliPath = string.Empty;
             contentHash = string.Empty;
-            StatusMessage = UiStrings.SettingsSectionsRefreshRequired;
+            SetStatus(UiStrings.SettingsSectionsRefreshRequired, StatusSeverity.Warning);
             return false;
         }
 
@@ -184,7 +184,7 @@ public sealed partial class SettingsViewModel
     {
         bool mounting = requestedRoot is not null;
         IsBusy = true;
-        StatusMessage = UiStrings.SettingsSectionSaving;
+        SetStatus(UiStrings.SettingsSectionSaving, StatusSeverity.Info);
         try
         {
             SectionRootMutationResult result = await mutate();
@@ -210,14 +210,16 @@ public sealed partial class SettingsViewModel
             // Every outcome reloads the hashes: a conflict must be retried against the current
             // file, and a success changes the hash the document folder and the next mount use.
             await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusMessage = outcome;
+            SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex section root mutation contract failed", exception);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.FormatSettingsSectionSaveFailed(section);
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.FormatSettingsSectionSaveFailed(section),
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
         }
         finally
         {

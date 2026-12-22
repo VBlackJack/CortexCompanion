@@ -36,7 +36,7 @@ public sealed partial class PagesViewModel
 
     private void InitializeManagementCommands()
     {
-        _cancelSelectionPreparation = new AsyncRelayCommand(() =>
+        _cancelSelectionPreparation = CreateReportedCommand(() =>
         { _selectionPreparation?.Cancel(); return Task.CompletedTask; }, () => IsPreparingSelection);
         _editSelectionCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(async space =>
         {

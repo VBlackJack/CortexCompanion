@@ -41,6 +41,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Updates = updates ?? new UpdatesViewModel(new ReleaseUpdateClient());
         Settings.TeamProfileAppliedAsync += OnTeamProfileAppliedAsync;
         InitializeOverview();
+        InitializeFailureNotice();
     }
 
     private async Task OnTeamProfileAppliedAsync(bool confluenceChanged)
@@ -99,6 +100,8 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _currentPage, value))
             {
+                // Cleared before the destination refreshes, so a failure raised by it stays visible.
+                ClearFailureNotice();
                 OnPropertyChanged(nameof(IsConfluencePagesVisible));
                 OnPropertyChanged(nameof(IsLocalKnowledgeBaseVisible));
                 OnPropertyChanged(nameof(IsConfluenceSchedulingVisible));
@@ -243,6 +246,7 @@ public sealed partial class MainViewModel : ViewModelBase
         CompanionRuntime runtime = eventArgs.Runtime;
         Sync.PropertyChanged -= OnOverviewChanged;
         Pages.PropertyChanged -= OnSourceOverviewChanged;
+        IgnoreFailures(Pages, Sync, Scheduling, Search);
         Pages = runtime.Pages;
         Search.Stop();
         Search = runtime.Search;
@@ -256,6 +260,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Sync = runtime.Sync;
         ConfigureSourceExperience();
         Scheduling = runtime.Scheduling;
+        ObserveFailures(Pages, Sync, Scheduling, Search);
         IsReadOnly = runtime.Handshake.IsReadOnly;
         HandshakeStatusText = CliHandshakePresenter.Format(runtime.Handshake);
         Updates.CortexVersion = runtime.Handshake.DetectedVersion?.ToString() ?? UiStrings.ValueUnknown;

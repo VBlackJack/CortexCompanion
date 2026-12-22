@@ -17,6 +17,8 @@ namespace CortexCompanion;
 public partial class App : Application, IDisposable
 {
     private readonly CancellationTokenSource _applicationCancellation = new();
+    private UnhandledExceptionReporter? _exceptionReporter;
+    private bool _isWindowMode;
 
     /// <inheritdoc />
     protected override async void OnStartup(StartupEventArgs e)
@@ -25,7 +27,7 @@ public partial class App : Application, IDisposable
         AppPaths paths = new();
         FileLogger.Initialize(paths.LogsDirectory);
         FileLogger.Info("Cortex Companion starting");
-        RegisterExceptionHandlers();
+        RegisterExceptionHandlers(paths);
 
         try
         {
@@ -43,6 +45,7 @@ public partial class App : Application, IDisposable
             return;
         }
 
+        _isWindowMode = true;
         try
         {
             SettingsStore settingsStore = new(paths.SettingsPath);
@@ -109,11 +112,7 @@ public partial class App : Application, IDisposable
         {
             FileLogger.Error("Cortex Companion shell composition failed", exception);
             FileLogger.Flush();
-            MessageBox.Show(
-                UiStrings.FormatFatalStartupError(paths.LogsDirectory, exception),
-                UiStrings.AppTitle,
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowFatalMessage(UiStrings.AppTitle, UiStrings.FormatFatalStartupError(paths.LogsDirectory, exception));
             Shutdown();
         }
     }
@@ -135,6 +134,9 @@ public partial class App : Application, IDisposable
         _applicationCancellation.Dispose();
         GC.SuppressFinalize(this);
     }
+
+    private static void ShowFatalMessage(string title, string message) =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 
     private async Task<bool> TryRunWorkerModeAsync(string[] arguments, AppPaths paths)
     {
@@ -214,18 +216,31 @@ public partial class App : Application, IDisposable
         return false;
     }
 
-    private void RegisterExceptionHandlers()
+    private void RegisterExceptionHandlers(AppPaths paths)
     {
+        _exceptionReporter = new UnhandledExceptionReporter(
+            FileLogger.Error,
+            FileLogger.Flush,
+            ShowFatalMessage,
+            Shutdown,
+            () => _isWindowMode,
+            paths.LogsDirectory);
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
-    private static void OnDispatcherUnhandledException(
+    private void OnDispatcherUnhandledException(
         object sender,
         DispatcherUnhandledExceptionEventArgs eventArgs)
     {
-        FileLogger.Error("Unhandled UI exception", eventArgs.Exception);
+        // Handled: the reporter decides when the process ends, after the log is on disk.
+        eventArgs.Handled = true;
+        _exceptionReporter!.ReportUiException(eventArgs.Exception);
     }
+
+    private void OnDomainUnhandledException(object sender, System.UnhandledExceptionEventArgs eventArgs) =>
+        _exceptionReporter!.ReportDomainException(eventArgs.ExceptionObject);
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs eventArgs)
     {

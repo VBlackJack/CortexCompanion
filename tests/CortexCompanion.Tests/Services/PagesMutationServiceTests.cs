@@ -235,7 +235,7 @@ public sealed class PagesMutationServiceTests
         PagesMutationService service = new(
             new FakeCliClient(),
             store,
-            new FakeConfirmations { KeepEmptySpaceAccepted = true });
+            new FakeConfirmations { DiscardEmptySpaceAccepted = false });
 
         bool changed = await service.RemovePageAsync(
             "DOC",
@@ -345,7 +345,7 @@ public sealed class PagesMutationServiceTests
 
         Assert.IsTrue(added);
         Assert.AreEqual("pro-confidentiel", confirmations.LastClassification);
-        Assert.AreEqual(0, confirmations.KeepEmptySpaceCalls);
+        Assert.AreEqual(0, confirmations.DiscardEmptySpaceCalls);
         Assert.HasCount(2, store.WrittenConfiguration!.Spaces);
         ConfluenceSpaceConfiguration created = store.WrittenConfiguration.Spaces[1];
         Assert.AreEqual("ANSSIWS", created.SpaceKey);
@@ -364,7 +364,7 @@ public sealed class PagesMutationServiceTests
         {
             AddSpaceAccepted = true,
             AddAccepted = false,
-            KeepEmptySpaceAccepted = false,
+            DiscardEmptySpaceAccepted = true,
         };
         PagesMutationService service = new(AnssiwsCliClient(), store, confirmations);
 
@@ -375,7 +375,7 @@ public sealed class PagesMutationServiceTests
             CancellationToken.None);
 
         Assert.IsFalse(added);
-        Assert.AreEqual(1, confirmations.KeepEmptySpaceCalls);
+        Assert.AreEqual(1, confirmations.DiscardEmptySpaceCalls);
         Assert.HasCount(1, store.WrittenConfiguration!.Spaces);
         Assert.AreEqual("DOC", store.WrittenConfiguration.Spaces[0].SpaceKey);
     }
@@ -388,7 +388,7 @@ public sealed class PagesMutationServiceTests
         {
             AddSpaceAccepted = true,
             AddAccepted = false,
-            KeepEmptySpaceAccepted = true,
+            DiscardEmptySpaceAccepted = false,
         };
         PagesMutationService service = new(AnssiwsCliClient(), store, confirmations);
 
@@ -398,7 +398,7 @@ public sealed class PagesMutationServiceTests
             false,
             CancellationToken.None));
 
-        Assert.AreEqual(1, confirmations.KeepEmptySpaceCalls);
+        Assert.AreEqual(1, confirmations.DiscardEmptySpaceCalls);
         Assert.HasCount(2, store.WrittenConfiguration!.Spaces);
         Assert.IsEmpty(store.WrittenConfiguration.Spaces[1].PageIds);
     }
@@ -407,7 +407,7 @@ public sealed class PagesMutationServiceTests
     public async Task RemovingTheLastPageRemovesItsSourceAfterConfirmation()
     {
         FakeConfigStore store = new(SelectionSnapshot(ConfluenceSelection.Pages, ["123"]));
-        FakeConfirmations confirmations = new() { KeepEmptySpaceAccepted = false };
+        FakeConfirmations confirmations = new() { DiscardEmptySpaceAccepted = true };
         PagesMutationService service = new(new FakeCliClient(), store, confirmations);
 
         bool changed = await service.RemovePageAsync(
@@ -418,7 +418,7 @@ public sealed class PagesMutationServiceTests
             CancellationToken.None);
 
         Assert.IsTrue(changed);
-        Assert.AreEqual(0, confirmations.KeepEmptySpaceCalls);
+        Assert.AreEqual(0, confirmations.DiscardEmptySpaceCalls);
         Assert.AreEqual(1, store.WriteCalls);
         Assert.IsEmpty(store.WrittenConfiguration!.Spaces);
     }
@@ -966,15 +966,15 @@ public sealed class PagesMutationServiceTests
             return AddAccepted;
         }
 
-        public bool KeepEmptySpaceAccepted { get; init; }
+        public bool DiscardEmptySpaceAccepted { get; init; }
 
-        public int KeepEmptySpaceCalls { get; private set; }
+        public int DiscardEmptySpaceCalls { get; private set; }
 
-        public bool ConfirmKeepEmptySpace(string spaceKey)
+        public bool ConfirmDiscardEmptySpace(string spaceKey)
         {
-            KeepEmptySpaceCalls++;
+            DiscardEmptySpaceCalls++;
             LastSpaceKey = spaceKey;
-            return KeepEmptySpaceAccepted;
+            return DiscardEmptySpaceAccepted;
         }
 
         public bool ConfirmAddSpace(string spaceKey, string classification)
