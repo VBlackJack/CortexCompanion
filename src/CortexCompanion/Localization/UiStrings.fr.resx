@@ -28,8 +28,23 @@
   <data name="SyncNavigation" xml:space="preserve">
     <value>Synchronisation</value>
   </data>
+  <data name="StatusSeverityInfo" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="StatusSeveritySuccess" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="StatusSeverityWarning" xml:space="preserve">
+    <value>Attention</value>
+  </data>
+  <data name="StatusSeverityError" xml:space="preserve">
+    <value>Erreur</value>
+  </data>
+  <data name="StatusBannerNameFormat" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
   <data name="SchedulingNavigation" xml:space="preserve">
-    <value>Programmation Confluence</value>
+    <value>Planification</value>
   </data>
   <data name="PagesTitle" xml:space="preserve">
     <value>Pages Confluence</value>
@@ -174,7 +189,7 @@
     <value>Synchronisation</value>
   </data>
   <data name="SchedulingTitle" xml:space="preserve">
-    <value>Programmation</value>
+    <value>Planification</value>
   </data>
   <data name="HandshakePending" xml:space="preserve">
     <value>Cortex : vérification en cours - lecture seule</value>

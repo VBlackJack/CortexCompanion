@@ -4,36 +4,33 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility"
              xmlns:localization="clr-namespace:CortexCompanion.Localization"
+             xmlns:controls="clr-namespace:CortexCompanion.Controls"
              xmlns:viewModels="clr-namespace:CortexCompanion.ViewModels"
              xmlns:models="clr-namespace:CortexCompanion.Models">
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
     </UserControl.InputBindings>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+    <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
-            <StackPanel Margin="{StaticResource MarginSectionBottom}">
+            <controls:PageHeader Title="{x:Static localization:UiStrings.SyncTitle}">
+                <controls:PageHeader.Actions>
+                    <Button Content="{x:Static localization:UiStrings.SyncRefresh}"
+                            AutomationProperties.Name="{x:Static localization:UiStrings.SyncRefresh}"
+                            ToolTip="{x:Static localization:UiStrings.ShortcutRefreshHint}"
+                            Command="{Binding RefreshCommand}"
+                            controls:Icon.Glyph="{StaticResource GlyphRefresh}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                </controls:PageHeader.Actions>
+            </controls:PageHeader>
+            <StackPanel>
                 <TextBlock Text="{Binding DataContext.SourceProgress, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding DataContext.SourceProgress, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                <Button Visibility="{Binding DataContext.ShowSearchAfterUpdate, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" Content="{x:Static localization:UiStrings.FlowSearch}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowSearch}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.Search}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginSectionTop}"/>
+                <Button Visibility="{Binding DataContext.ShowSearchAfterUpdate, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" Content="{x:Static localization:UiStrings.FlowSearch}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowSearch}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.Search}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginDetailRow}"/>
             </StackPanel>
-            <Grid Margin="{StaticResource MarginHeadingBottom}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Static localization:UiStrings.SyncTitle}"
-                           Style="{StaticResource PageTitleStyle}" />
-                <Button Grid.Column="1"
-                        Content="{x:Static localization:UiStrings.SyncRefresh}"
-                        AutomationProperties.Name="{x:Static localization:UiStrings.SyncRefresh}"
-                        ToolTip="{x:Static localization:UiStrings.ShortcutRefreshHint}"
-                        Command="{Binding RefreshCommand}"
-                        Style="{StaticResource SecondaryButtonStyle}" />
-            </Grid>
 
             <Border Background="{DynamicResource WarningBrush}"
                     Padding="{StaticResource PaddingAlertBanner}"
-                    Margin="{StaticResource MarginSectionBottom}"
+                    Margin="{StaticResource MarginCardBottom}"
                     Visibility="{Binding IsReadOnly, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock Text="{x:Static localization:UiStrings.SyncReadOnly}"
                            Foreground="{DynamicResource BackgroundBrush}"
@@ -41,7 +38,7 @@
                            TextWrapping="Wrap" />
             </Border>
 
-            <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginSectionBottom}"
+            <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}"
                     Visibility="{Binding HasRecoveryAction, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <StackPanel>
                     <TextBlock Text="{Binding HealthStatus}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -51,26 +48,23 @@
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource PageCardStyle}"
-                    Margin="{StaticResource MarginSectionBottom}">
+                    Margin="{StaticResource MarginCardBottom}">
                 <StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.ExperienceUpdate}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.ExperienceUpdate}"  Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock Text="{x:Static localization:UiStrings.ExperienceUpdateHelp}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
                                Margin="{StaticResource MarginStackItem}" />
-                    <WrapPanel Margin="{StaticResource MarginStackItem}">
+                    <controls:ActionRow Margin="{StaticResource MarginStackItem}">
                         <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}"
                                 Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                Style="{StaticResource PrimaryButtonStyle}" Margin="{StaticResource MarginInlineSm}" />
+                                Style="{StaticResource PrimaryButtonStyle}" />
                         <Button Content="{x:Static localization:UiStrings.SyncCancel}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SyncCancel}"
                                 Command="{Binding CancelCommand}"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Visibility="{Binding CanCancelRun, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </WrapPanel>
+                    </controls:ActionRow>
                     <TextBlock Text="{Binding StateMessage}"
                                accessibility:LiveRegionBehavior.Announcement="{Binding StateMessage}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
@@ -104,24 +98,22 @@
                 </StackPanel>
             </Border>
 
-            <Expander Header="{x:Static localization:UiStrings.ExperienceSeparate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceSeparate}" IsExpanded="False" Margin="{StaticResource MarginSectionBottom}">
-                <WrapPanel>
+            <Expander Header="{x:Static localization:UiStrings.ExperienceSeparate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceSeparate}" IsExpanded="False" Margin="{StaticResource MarginCardBottom}">
+                <controls:ActionRow Margin="{StaticResource MarginSectionTop}">
                         <Button Content="{x:Static localization:UiStrings.SyncNow}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SyncNow}"
                                 Command="{Binding SyncCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Margin="{StaticResource MarginInlineSm}" />
+                                Style="{StaticResource SecondaryButtonStyle}" />
                         <Button Content="{x:Static localization:UiStrings.ConfluenceSyncNow}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.ConfluenceSyncNow}"
                                 Command="{Binding ConfluenceSyncCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Margin="{StaticResource MarginInlineSm}" />
-                </WrapPanel>
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                </controls:ActionRow>
             </Expander>
             <Expander Header="{x:Static localization:UiStrings.ConfluenceSyncAdvancedTitle}"
                       AutomationProperties.Name="{x:Static localization:UiStrings.ConfluenceSyncAdvancedTitle}"
                       IsExpanded="False"
-                      Margin="{StaticResource MarginSectionBottom}">
+                      Margin="{StaticResource MarginCardBottom}">
                 <StackPanel Margin="{StaticResource MarginSectionTop}">
                     <TextBlock Text="{x:Static localization:UiStrings.ConfluenceSyncAdvancedDescription}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
@@ -141,10 +133,7 @@
                         <TextBlock Text="{x:Static localization:UiStrings.FreshnessLastIndex}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Freshness.LastIndex}" />
                     </StackPanel>
-                    <TextBlock Text="{x:Static localization:UiStrings.SyncHealthTitle}"
-                               FontSize="{StaticResource FontSizeTitle}"
-                               FontWeight="SemiBold"
-                               Margin="{StaticResource MarginStackItem}" />
+                    <TextBlock Text="{x:Static localization:UiStrings.SyncHealthTitle}"  Style="{StaticResource SectionTitleStyle}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -194,7 +183,7 @@
                       IsExpanded="False">
                 <StackPanel Margin="{StaticResource MarginSectionTop}">
                     <Border Style="{StaticResource PageCardStyle}"
-                            Margin="{StaticResource MarginSectionBottom}">
+                            Margin="{StaticResource MarginCardBottom}">
                         <StackPanel>
                             <TextBlock Text="{x:Static localization:UiStrings.SyncHealthPathTitle}"
                                        FontWeight="SemiBold"
@@ -208,7 +197,7 @@
                     </Border>
 
                     <Border Style="{StaticResource PageCardStyle}"
-                            Margin="{StaticResource MarginSectionBottom}">
+                            Margin="{StaticResource MarginCardBottom}">
                         <StackPanel>
                             <TextBlock Text="{x:Static localization:UiStrings.IngestionStorageTitle}"
                                        FontWeight="SemiBold"
@@ -216,7 +205,7 @@
                             <TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap" />
                             <Button Content="{x:Static localization:UiStrings.OpenCurrentGeneration}"
                                     AutomationProperties.Name="{x:Static localization:UiStrings.OpenCurrentGeneration}"
-                                    Command="{Binding OpenCurrentGenerationCommand}"
+                                    controls:Icon.Glyph="{StaticResource GlyphFolder}" Command="{Binding OpenCurrentGenerationCommand}"
                                     HorizontalAlignment="Left"
                                     Margin="{StaticResource MarginSectionTop}"
                                     Style="{StaticResource SecondaryButtonStyle}" />
@@ -224,7 +213,7 @@
                     </Border>
 
                     <Border Style="{StaticResource PageCardStyle}"
-                            Margin="{StaticResource MarginSectionBottom}">
+                            Margin="{StaticResource MarginCardBottom}">
                         <StackPanel>
                             <TextBlock Text="{x:Static localization:UiStrings.SyncDiagnosticsSummaryTitle}"
                                        FontWeight="SemiBold"
@@ -247,7 +236,7 @@
                     </Border>
 
                     <Border Style="{StaticResource PageCardStyle}"
-                            Margin="{StaticResource MarginSectionBottom}">
+                            Margin="{StaticResource MarginCardBottom}">
                         <StackPanel>
                             <TextBlock Text="{x:Static localization:UiStrings.PatTitle}"
                                        FontWeight="SemiBold"
@@ -261,7 +250,7 @@
                     </Border>
 
                     <Border Style="{StaticResource PageCardStyle}"
-                            Margin="{StaticResource MarginSectionBottom}"
+                            Margin="{StaticResource MarginCardBottom}"
                             Visibility="{Binding HasOverrides, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel>
                             <TextBlock Text="{x:Static localization:UiStrings.EnvironmentOverridesTitle}"
@@ -271,7 +260,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type viewModels:EnvironmentOverrideViewModel}">
                                         <Border Background="{DynamicResource HighlightBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderBrush="{DynamicResource DividerBrush}"
                                                 BorderThickness="{StaticResource BorderThin}"
                                                 Padding="{StaticResource SpacingSm}"
                                                 Margin="{StaticResource MarginStackItem}">

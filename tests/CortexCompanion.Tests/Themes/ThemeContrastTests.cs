@@ -4,7 +4,6 @@
 using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
 
@@ -341,19 +340,12 @@ public sealed class ThemeContrastTests
         }
     }
 
-    private static ResourceDictionary LoadTheme(string themeFileName)
-    {
-        string themePath = GetThemePath(themeFileName);
-        ParserContext parserContext = new()
-        {
-            BaseUri = new Uri(themePath, UriKind.Absolute),
-        };
-
-        using FileStream stream = File.OpenRead(themePath);
-        object loaded = XamlReader.Load(stream, parserContext);
-        return loaded as ResourceDictionary
-            ?? throw new InvalidOperationException($"{themeFileName} did not load as a ResourceDictionary.");
-    }
+    // The compiled dictionary is loaded: the loose file cannot resolve the application's own
+    // control types, which the markup compiler only accepts without an assembly name.
+    private static ResourceDictionary LoadTheme(string themeFileName) =>
+        (ResourceDictionary)Application.LoadComponent(new Uri(
+            $"/CortexCompanion;component/Themes/{themeFileName}",
+            UriKind.Relative));
 
     private static SolidColorBrush GetBrush(ResourceDictionary theme, string key) =>
         theme[key] as SolidColorBrush

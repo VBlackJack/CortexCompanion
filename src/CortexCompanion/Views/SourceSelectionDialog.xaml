@@ -4,6 +4,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:viewModels="clr-namespace:CortexCompanion.ViewModels"
  xmlns:localization="clr-namespace:CortexCompanion.Localization"
+ xmlns:controls="clr-namespace:CortexCompanion.Controls"
  xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility"
  Width="{StaticResource ScopeDialogWidth}" Height="{StaticResource ScopeDialogMaxHeight}"
  ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
@@ -51,11 +52,11 @@
   <StackPanel Grid.Row="1" Margin="{StaticResource MarginSectionTop}">
    <TextBlock x:Name="SelectionSummary" TextWrapping="Wrap" FontWeight="SemiBold" />
    <TextBlock x:Name="DraftSummary" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />
-  <WrapPanel x:Name="EditorActions" HorizontalAlignment="Right" Margin="{StaticResource MarginSectionTop}">
-   <Button x:Name="CancelEditorButton" Click="CancelEditorClick" Content="{x:Static localization:UiStrings.ManageCancel}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageCancel}" IsCancel="True" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
-   <Button x:Name="SaveLaterButton" Content="{x:Static localization:UiStrings.SourcesSaveLater}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSaveLater}" Click="SaveLaterClick" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
+  <controls:ActionRow x:Name="EditorActions" HorizontalAlignment="Right" Margin="{StaticResource MarginSectionTop}">
+   <Button x:Name="CancelEditorButton" Click="CancelEditorClick" Content="{x:Static localization:UiStrings.ManageCancel}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageCancel}" IsCancel="True" Style="{StaticResource SecondaryButtonStyle}"/>
+   <Button x:Name="SaveLaterButton" Content="{x:Static localization:UiStrings.SourcesSaveLater}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSaveLater}" Click="SaveLaterClick" Style="{StaticResource SecondaryButtonStyle}"/>
    <Button x:Name="SaveUpdateButton" Content="{x:Static localization:UiStrings.SourcesSaveUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSaveUpdate}" Click="ReviewClick" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}"/>
-  </WrapPanel>
+  </controls:ActionRow>
   </StackPanel>
  </Grid>
 </Window>

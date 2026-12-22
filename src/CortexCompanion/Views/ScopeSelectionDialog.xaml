@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:localization="clr-namespace:CortexCompanion.Localization"
+ xmlns:controls="clr-namespace:CortexCompanion.Controls"
         Width="{StaticResource ScopeDialogWidth}"
         SizeToContent="Height"
         MaxHeight="{StaticResource ScopeDialogMaxHeight}"
@@ -82,27 +83,26 @@
         </StackPanel>
         <Border Grid.Row="3"
                 Background="{DynamicResource HighlightBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
                 BorderThickness="{StaticResource BorderThin}"
                 Padding="{StaticResource SpacingMd}"
                 Margin="{StaticResource MarginSectionTop}">
             <TextBlock x:Name="StorageDetails" TextWrapping="Wrap" />
         </Border>
-        <WrapPanel Grid.Row="4"
+        <controls:ActionRow Grid.Row="4"
                     Margin="{StaticResource MarginSectionTop}"
-                    Orientation="Horizontal"
+                   
                     HorizontalAlignment="Right">
             <Button Content="{x:Static localization:UiStrings.CancelButton}"
                     AutomationProperties.Name="{x:Static localization:UiStrings.CancelButton}"
                     IsCancel="True"
-                    Style="{StaticResource SecondaryButtonStyle}"
-                    Margin="{StaticResource MarginInlineSm}" />
-            <Button Content="{x:Static localization:UiStrings.SourcesSaveLater}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSaveLater}" Click="SaveLaterClick" Style="{StaticResource SecondaryButtonStyle}" Margin="{StaticResource MarginInlineSm}"/>
+                    Style="{StaticResource SecondaryButtonStyle}" />
+            <Button Content="{x:Static localization:UiStrings.SourcesSaveLater}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSaveLater}" Click="SaveLaterClick" Style="{StaticResource SecondaryButtonStyle}"/>
             <Button x:Name="AddSelectionButton"
                     AutomationProperties.Name="{x:Static localization:UiStrings.FlowInspect}"
                     Click="ConfirmClick"
                     IsDefault="True"
                     Style="{StaticResource PrimaryButtonStyle}" />
-        </WrapPanel>
+        </controls:ActionRow>
     </Grid>
 </Window>

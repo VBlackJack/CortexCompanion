@@ -14,6 +14,7 @@
     <Color x:Key="TextPrimaryColor">#111827</Color>
     <Color x:Key="TextSecondaryColor">#475569</Color>
     <Color x:Key="BorderColor">#5B6B82</Color>
+    <Color x:Key="DividerColor">#D0D7DE</Color>
     <Color x:Key="HighlightColor">#EAF0F6</Color>
     <Color x:Key="SuccessColor">#146C2E</Color>
     <Color x:Key="WarningColor">#9A3412</Color>
@@ -29,6 +30,7 @@
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}" />
     <SolidColorBrush x:Key="HighlightBrush" Color="{StaticResource HighlightColor}" />
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
