@@ -423,6 +423,18 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         private set => SetProperty(ref _lastPat, value);
     }
 
+    /// <summary>Raised when a run started here was refused or ended because another update holds the lock.</summary>
+    internal event EventHandler? StartRefused;
+
+    /// <summary>Gets how many runs were asked for on this screen, whatever their outcome.</summary>
+    internal int StartCount { get; private set; }
+
+    /// <summary>Gets whether a run asked for here has given no state yet: the result shown is older.</summary>
+    internal bool IsAwaitingRunState { get; private set; }
+
+    /// <summary>Gets whether <see cref="RunResult"/> says that another update is running.</summary>
+    internal bool RunResultSaysLocked { get; private set; }
+
     /// <summary>Gets when the Confluence settings were last written, as of the latest health read.</summary>
     public DateTimeOffset? ConfluenceConfigWrittenAt { get; private set; }
 
@@ -574,6 +586,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
     private async Task StartSyncAsync(Func<Task<SyncRunHandle>> start)
     {
+        StartCount++;
+        IsAwaitingRunState = true;
         LastRunSucceeded = false;
         LastRunCancelled = false;
         LastRunWasLocked = false;
@@ -607,17 +621,24 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (SyncRunAlreadyActiveException)
         {
-            RunResult = UiStrings.SyncLocked;
+            // Known as refused before the sentence is told: it may have to stay unsaid.
+            IsAwaitingRunState = false;
             LastRunWasLocked = true;
+            RunResultSaysLocked = true;
+            RunResult = UiStrings.SyncLocked;
         }
         catch (SyncWorkerLaunchException)
         {
+            IsAwaitingRunState = false;
+            RunResultSaysLocked = false;
             RunResult = UiStrings.SyncLaunchFailed;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
                                           InvalidOperationException or System.Text.Json.JsonException)
         {
             FileLogger.Error("Detached sync run could not be tracked", exception);
+            IsAwaitingRunState = false;
+            RunResultSaysLocked = false;
             RunResult = UiStrings.SyncRunUnknown;
         }
         catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
@@ -626,7 +647,13 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         }
         finally
         {
+            IsAwaitingRunState = false;
             IsBusy = false;
+        }
+
+        if (LastRunWasLocked && !_disposed)
+        {
+            StartRefused?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -745,6 +772,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         catch (Exception exception)
         {
             FileLogger.Error("Detached sync run observation failed", exception);
+            IsAwaitingRunState = false;
+            RunResultSaysLocked = false;
             RunResult = UiStrings.SyncRunUnknown;
             IsSyncRunning = false;
         }
@@ -827,6 +856,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         LastRunWasLocked = finished && snapshot.ExitCode == AppConstants.CliExitLocked;
         LastRun = snapshot;
         IsResultOfThisWindow = string.Equals(snapshot.Handle.RunId, _followedRunId, StringComparison.Ordinal);
+        IsAwaitingRunState = false;
+        RunResultSaysLocked = LastRunWasLocked && !LastRunCancelled;
         RunResult = LastRunCancelled
             ? UiStrings.SyncCancelled
             : snapshot.IsInterrupted
@@ -1021,11 +1052,26 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             if (error.ValueKind == JsonValueKind.Object && error.TryGetProperty("code", out JsonElement code) &&
                 code.ValueKind == JsonValueKind.String && explaining.Contains(code.GetString()))
             {
-                return HistoryText.Reason(code.GetString()!);
+                return HistoryText.Reason(code.GetString()!, ReadFileCounts(report.RootElement));
             }
         }
 
         return null;
+    }
+
+    // The counted files tell which settings a report is about.
+    private static HistoryCounts? ReadFileCounts(JsonElement report)
+    {
+        if (!report.TryGetProperty("counters", out JsonElement counters) || counters.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        int Count(string name) => counters.TryGetProperty(name, out JsonElement value) &&
+            value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int count) ? count : 0;
+
+        return new(Count("published_files"), Count("removed_files"), Count("skipped_files"),
+            Count("empty_files"), Count("errors"));
     }
 
     /// <summary>Gives the sentence of one exit code, for a download or for the documents.</summary>

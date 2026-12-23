@@ -24,6 +24,9 @@ public sealed partial class MainViewModel
     // A pause does not count the time the computer sleeps: the clock is compared again after each step.
     private static readonly TimeSpan MaximumWaitStep = TimeSpan.FromMinutes(1);
 
+    // Windows starts a task missed during a sleep after 10 minutes by default: it is awaited a little longer.
+    private static readonly TimeSpan LateStartLimit = TimeSpan.FromMinutes(15);
+
     private AttentionCommands _attentionCommands = null!;
     private IReadOnlyList<AttentionItem> _attention = [];
     private IReadOnlyList<AttentionItem> _visibleAttention = [];
@@ -49,6 +52,9 @@ public sealed partial class MainViewModel
     private DateTimeOffset? _readRun;
     private bool _followsRun;
     private Task? _endedRunRead;
+    private (DateTimeOffset Due, DateTimeOffset Since)? _lateStart;
+    private int _taskReadFailures;
+    private bool _isReadingRefusedTask;
 
     /// <summary>Raised when the Versions box must be brought into view.</summary>
     public event EventHandler? VersionsRequested;
@@ -93,7 +99,18 @@ public sealed partial class MainViewModel
         ? UiStrings.FormatHomeDate(at, Clock())
         : UiStrings.ValueUnknown;
 
-    private DateTimeOffset? LastUsableUpdate => Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt;
+    // A report that says "never" wins over the runs Companion still remembers: the index is gone.
+    private DateTimeOffset? LastUsableUpdate => Report?.State == CortexIndexState.Never
+        ? null
+        : Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt;
+
+    // The automatic update under way, as long as the task can still be read.
+    private bool IsScheduledRunUnderWay => _taskReadFailures < MaximumFailedReadings &&
+        Scheduling.TaskSnapshot is { IsOwned: true, IsRunning: true };
+
+    // An update that is seen running, or that was said to run when this window was refused.
+    private bool IsSeenRunning => Sync.IsSyncRunning || IsScheduledRunUnderWay ||
+        Report is { UpdateInProgress: true } || _updateFlow.Stage == UpdateStage.OtherUpdateRunning;
 
     /// <summary>Gets everything that deserves a look and that the banner does not already show.</summary>
     public IReadOnlyList<AttentionItem> Attention => _attention;
@@ -261,8 +278,7 @@ public sealed partial class MainViewModel
         {
             Report = Report,
             SettingsUnreadable = Settings.IsFolderUnreadable,
-            UpdateRunning = _updateFlow.IsRunning || Sync.IsSyncRunning || IsReadingEndedRun || Report is { UpdateInProgress: true } ||
-                _updateFlow.Stage == UpdateStage.OtherUpdateRunning,
+            UpdateRunning = _updateFlow.IsRunning || IsReadingEndedRun || IsSeenRunning,
             Stage = _updateFlow.Stage,
             LastRun = Sync.LastRun,
             LastRunSucceeded = Sync.LastRunSucceeded,
@@ -366,7 +382,47 @@ public sealed partial class MainViewModel
         {
             _observedStage = _updateFlow.Stage;
             _stageSetAt = Clock();
+            if (_observedStage == UpdateStage.OtherUpdateRunning) { _ = ReadRefusedTaskAsync(); }
         }
+    }
+
+    // The other update may be the automatic one: the task is read before the refusal can be forgotten.
+    private async Task ReadRefusedTaskAsync()
+    {
+        _isReadingRefusedTask = true;
+        try
+        {
+            await ReadTaskAsync();
+        }
+        catch (Exception exception)
+        {
+            Logging.FileLogger.Error("The automatic update could not be read after a refusal", exception);
+        }
+        finally
+        {
+            _isReadingRefusedTask = false;
+        }
+    }
+
+    private async Task<bool> ReadTaskAsync()
+    {
+        bool read = await Scheduling.ReadQuietlyAsync();
+        _taskReadFailures = read ? 0 : _taskReadFailures + 1;
+        return read;
+    }
+
+    // A run that is due and did not start yet may be one that Windows missed and starts late.
+    private bool MayStillStart(DateTimeOffset due)
+    {
+        if (Scheduling.TaskSnapshot is not { Exists: true, IsOwned: true, IsEnabled: true, IsRunning: false } task ||
+            task.LastRunTime >= due)
+        {
+            return false;
+        }
+
+        DateTimeOffset since = _lateStart is { } late && late.Due == due ? late.Since : Clock();
+        _lateStart = (due, since);
+        return Clock() - since < LateStartLimit;
     }
 
     // A failure ends when something later shows that its step works again.
@@ -385,6 +441,7 @@ public sealed partial class MainViewModel
             UpdateStage.DownloadFailed or UpdateStage.DownloadUnavailable =>
                 HasSucceededSince(SyncRunKind.Confluence) || Sync.LastHealth?.LastSuccessAt > _stageSetAt,
             UpdateStage.OtherUpdateRunning => !Sync.IsSyncRunning && _failedReadings == 0 &&
+                !IsScheduledRunUnderWay && !_isReadingRefusedTask &&
                 _lastReadingAt >= _stageSetAt + OtherUpdateInterval && Report is { UpdateInProgress: false },
             _ => false,
         };
@@ -536,6 +593,8 @@ public sealed partial class MainViewModel
         _awaitedRun = null;
         _readRun = null;
         _followsRun = false;
+        _lateStart = null;
+        _taskReadFailures = 0;
     }
 
     private async Task FollowAsync(CancellationTokenSource source)
@@ -554,12 +613,27 @@ public sealed partial class MainViewModel
                     if (due is not null || cancellationToken.IsCancellationRequested) { continue; }
                 }
 
-                bool read = await Scheduling.ReadQuietlyAsync();
+                bool wasUnderWay = IsScheduledRunUnderWay;
+                bool read = await ReadTaskAsync();
                 if (cancellationToken.IsCancellationRequested) { return; }
+                // A task that cannot be read any more is not said to run: the documents are read again.
+                if (wasUnderWay && !read && !IsScheduledRunUnderWay)
+                {
+                    if (_status is not null) { await _status.ReadInBackgroundAsync(CancellationToken.None); }
+                    if (cancellationToken.IsCancellationRequested) { return; }
+                    RefreshOverview();
+                }
+
                 if (due is not null)
                 {
                     // Not read, for instance while the schedule is saved: the time stays due.
                     if (!read)
+                    {
+                        await Delay(OtherUpdateInterval, cancellationToken);
+                        continue;
+                    }
+
+                    if (MayStillStart(due.Value))
                     {
                         await Delay(OtherUpdateInterval, cancellationToken);
                         continue;

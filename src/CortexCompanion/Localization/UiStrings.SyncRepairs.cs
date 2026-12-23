@@ -8,4 +8,7 @@ public static partial class UiStrings
 {
     /// <summary>Gets the resource SyncStepStopped.</summary>
     public static string SyncStepStopped => GetString("SyncStepStopped");
+
+    /// <summary>Gets the resource SyncStepRefused.</summary>
+    public static string SyncStepRefused => GetString("SyncStepRefused");
 }

@@ -69,11 +69,12 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets whether the result of the latest run is shown under the card.</summary>
     /// <remarks>
-    /// An older run stays in History. A refused update is worth saying only while the other one runs, and
-    /// any other result says nothing while documents are being updated.
+    /// An older run stays in History. A refused update is worth saying while the other one is seen running,
+    /// a refused step also when nothing is, and any other result says nothing while documents are being updated.
     /// </remarks>
-    public bool ShowsResultLine => !IsUpdateInProgress && Sync.ShowsRunResult && Sync.IsResultOfThisWindow &&
-        Sync.LastRunWasLocked == (DocumentsState == DocumentsState.Updating) && !BannerSaysTheResult;
+    public bool ShowsResultLine => !IsUpdateInProgress && (IsStepRefused ||
+        Sync.ShowsRunResult && Sync.IsResultOfThisWindow && !BannerSaysTheResult &&
+        (Sync.LastRunWasLocked ? IsSeenRunning : DocumentsState != DocumentsState.Updating));
 
     /// <summary>Gets when the documents were last updated, and what that update did when known.</summary>
     public string LastUpdateLine
@@ -143,6 +144,7 @@ public sealed partial class MainViewModel
         {
             if (e.PropertyName == nameof(CurrentPage) && _attentionCommands is not null)
             {
+                if (!IsLocalKnowledgeBaseVisible) { _refusedStep = null; }
                 RaiseUpdateSteps();
             }
         };
@@ -150,6 +152,9 @@ public sealed partial class MainViewModel
 
     private void RaiseUpdateSteps()
     {
+        // Once something is seen running, the page follows it and the refusal has been said.
+        if (_updateFlow.IsRunning || IsSeenRunning) { _refusedStep = null; }
+
         // The same list is kept while its steps are equal, so that the focus stays on "Stop".
         IReadOnlyList<UpdateStep> steps = UpdateStepRules.Steps(Facts);
         if (!steps.SequenceEqual(_updateSteps))

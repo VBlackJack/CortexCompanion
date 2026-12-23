@@ -279,6 +279,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _initializationFailed = false;
         ForgetFollow();
         Sync.PropertyChanged -= OnOverviewChanged;
+        Sync.StartRefused -= OnStartRefused;
         Scheduling.PropertyChanged -= OnOverviewChanged;
         Pages.PropertyChanged -= OnSourceOverviewChanged;
         IgnoreFailures(Pages, Sync, Scheduling, Search);
@@ -303,6 +304,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Updates.CortexVersion = runtime.Handshake.DetectedVersion?.ToString() ?? UiStrings.ValueUnknown;
         History.UpdateRuntime(runtime.CliPath, !IsReadOnly, TimeSpan.FromSeconds(Settings.CliTimeoutSeconds));
         Sync.PropertyChanged += OnOverviewChanged;
+        Sync.StartRefused += OnStartRefused;
         Scheduling.PropertyChanged += OnOverviewChanged;
         EvaluateFollow();
         RefreshOverview();

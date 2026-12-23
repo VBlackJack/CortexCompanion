@@ -103,7 +103,8 @@ public sealed class DocumentsUpdateFlowTests
         await first.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.AreEqual(1, harness.Runs.Collections);
-        Assert.AreEqual(UpdateStage.DownloadFailed, harness.Flow.Stage);
+        // The download goes on, followed by the screen that replaced the first one: it did not fail.
+        Assert.AreEqual(UpdateStage.OtherUpdateRunning, harness.Flow.Stage);
         Assert.AreEqual(0, harness.Runs.Indexes);
     }
 

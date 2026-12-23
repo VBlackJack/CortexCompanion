@@ -778,6 +778,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HomeAddPages" xml:space="preserve"><value>Add Confluence pages</value></data>
   <data name="HomeAutomate" xml:space="preserve"><value>Update automatically</value></data>
   <data name="FlowOtherUpdate" xml:space="preserve"><value>Another update is already running. When it ends, Companion will say whether one more is needed.</value></data>
+  <data name="SyncStepRefused" xml:space="preserve"><value>This step did not start: another update was running. Try again in a few minutes.</value></data>
   <data name="StatusChecking" xml:space="preserve"><value>Checking...</value></data>
   <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Your settings could not be refreshed. The last values are shown.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>A connection or source needs your attention.</value></data>

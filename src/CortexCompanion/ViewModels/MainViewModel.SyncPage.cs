@@ -1,6 +1,9 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using CortexCompanion.Commands;
+using CortexCompanion.Localization;
+using CortexCompanion.Logging;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
 
@@ -11,6 +14,8 @@ public sealed partial class MainViewModel
 {
     private string? _syncBannerTitle;
     private string _syncBannerAnnouncement = string.Empty;
+    private (SyncViewModel Screen, int Start)? _refusedStep;
+    private bool _isLookingAfterRefusal;
 
     /// <summary>Gets the facts of the banner without the date, which the line below the banner gives.</summary>
     public string SyncBannerDetail =>
@@ -28,21 +33,74 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets the sentence of the latest update.</summary>
     /// <remarks>
-    /// A failed download keeps its sentence after the documents step, whose success would replace it. It is
-    /// empty while that step ends, so that the success is neither shown nor announced.
+    /// A failed download keeps its sentence after the documents step, whose success would replace it, until
+    /// something else is started or seen. The line is empty while the result at hand is an older one, and
+    /// nothing says that an update runs when none is seen running.
     /// </remarks>
-    public string ResultLine => _updateFlow.IsRunning
-        ? _updateFlow.DownloadFailure is not null &&
-            Sync.LastRun is { IsRunning: false, Handle.RunKind: SyncRunKind.LocalDocuments }
-            ? string.Empty
-            : Sync.RunResult
-        : _updateFlow.Stage switch
+    public string ResultLine => IsStepRefused ? UiStrings.SyncStepRefused
+        : Sync.IsAwaitingRunState || _isLookingAfterRefusal && !IsSeenRunning ||
+            !IsSeenRunning && Sync.RunResultSaysLocked ? string.Empty
+        : _updateFlow.IsRunning
+            ? _updateFlow.HasNoRunOfItsOwn || _updateFlow.DownloadFailure is not null &&
+                Sync.LastRun is { IsRunning: false, Handle.RunKind: SyncRunKind.LocalDocuments }
+                ? string.Empty
+                : Sync.RunResult
+            : _updateFlow.Stage switch
+            {
+                UpdateStage.DownloadFailed when _updateFlow.IsStillTheLastStart =>
+                    _updateFlow.DownloadFailureSentence ?? DocumentsStateRules.Describe(_updateFlow.Stage),
+                UpdateStage.DownloadUnavailable when _updateFlow.IsStillTheLastStart =>
+                    DocumentsStateRules.Describe(_updateFlow.Stage),
+                _ => Sync.RunResult,
+            };
+
+    // A single step refused while nothing is seen running, until the next start or until the page is left.
+    private bool IsStepRefused => _refusedStep is { } refused && ReferenceEquals(refused.Screen, Sync) &&
+        refused.Start == Sync.StartCount;
+
+    // The update started here reports its own refusals.
+    private void OnStartRefused(object? sender, EventArgs eventArgs)
+    {
+        if (!_updateFlow.IsRunning && sender is SyncViewModel screen)
         {
-            UpdateStage.DownloadFailed =>
-                _updateFlow.DownloadFailureSentence ?? DocumentsStateRules.Describe(_updateFlow.Stage),
-            UpdateStage.DownloadUnavailable => DocumentsStateRules.Describe(_updateFlow.Stage),
-            _ => Sync.RunResult,
-        };
+            _ = FollowRefusedStepAsync(screen);
+        }
+    }
+
+    // Looks at everything that may run, so that the page follows it or says that the step did not start.
+    private async Task FollowRefusedStepAsync(SyncViewModel screen)
+    {
+        int start = screen.StartCount;
+        // What these readings find of older runs is not the answer to this step.
+        _isLookingAfterRefusal = true;
+        try
+        {
+            await ReadTaskAsync();
+            if (screen.RefreshCommand.CanExecute(null))
+            {
+                await ((AsyncRelayCommand)screen.RefreshCommand).ExecuteAsync(null);
+            }
+
+            if (_status is { } status)
+            {
+                await status.ReadAfterChangeAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            // The step was refused whatever stopped these readings.
+            FileLogger.Error("What runs could not be read after a refused step", exception);
+        }
+
+        _isLookingAfterRefusal = false;
+        if (ReferenceEquals(screen, Sync) && screen.StartCount == start && IsLocalKnowledgeBaseVisible &&
+            !_updateFlow.IsRunning && !IsSeenRunning)
+        {
+            _refusedStep = (screen, start);
+        }
+
+        RaiseUpdateSteps();
+    }
 
     // The same rule as Search, on the page that exists to update.
     private bool OffersUpdateHere => DocumentsState == DocumentsState.Unconfirmed &&

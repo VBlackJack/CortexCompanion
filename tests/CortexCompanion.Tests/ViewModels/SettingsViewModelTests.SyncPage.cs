@@ -490,7 +490,9 @@ public sealed partial class SettingsViewModelTests
 
         public SyncRunSnapshot? Latest { get; set; }
 
-        public bool Refuses { get; init; }
+        public bool Refuses { get; set; }
+
+        public bool FailsToStart { get; set; }
 
         public Func<SyncRunHandle, SyncRunSnapshot> Answer { get; set; } = handle => Ended(handle, 0);
 
@@ -516,8 +518,9 @@ public sealed partial class SettingsViewModelTests
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        private Task<SyncRunHandle> Start(SyncRunKind kind) => Refuses
-            ? Task.FromException<SyncRunHandle>(new SyncRunAlreadyActiveException())
+        private Task<SyncRunHandle> Start(SyncRunKind kind) =>
+            FailsToStart ? Task.FromException<SyncRunHandle>(new SyncWorkerLaunchException("test", new IOException()))
+            : Refuses ? Task.FromException<SyncRunHandle>(new SyncRunAlreadyActiveException())
             : Task.FromResult(Handle($"started-{++_started}", kind));
     }
 }

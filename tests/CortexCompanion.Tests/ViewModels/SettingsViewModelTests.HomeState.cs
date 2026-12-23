@@ -337,7 +337,7 @@ public sealed partial class SettingsViewModelTests
         follow.Now = due.AddDays(2);
         // The answer announces another time that is past too.
         DateTimeOffset past = due.AddDays(1).AddHours(1);
-        follow.Scheduler.Snapshot = TaskAt(past) with { LastTaskResult = 0 };
+        follow.Scheduler.Snapshot = TaskAt(past) with { LastTaskResult = 0, LastRunTime = due.AddDays(1) };
         int before = follow.Scheduler.Reads;
         follow.Pauses.End();
         Assert.IsFalse(main.Banner.Detail.Contains(UiStrings.FormatHomeNextUpdate(
@@ -514,9 +514,12 @@ public sealed partial class SettingsViewModelTests
 
         public int Reads { get; private set; }
 
+        public Action? OnRead { get; set; }
+
         public Task<ScheduledTaskSnapshot> ReadAsync(ScheduledTaskContract? expectedContract, CancellationToken cancellationToken)
         {
             Reads++;
+            OnRead?.Invoke();
             return Fails
                 ? Task.FromException<ScheduledTaskSnapshot>(new TaskSchedulerCollisionException())
                 : Task.FromResult(Snapshot);
@@ -548,10 +551,11 @@ public sealed partial class SettingsViewModelTests
 
         public DateTimeOffset Now { get; set; } = DateTimeOffset.Now;
 
-        public static async Task<Follow> CreateAsync(TemporaryDirectory temporary)
+        public static async Task<Follow> CreateAsync(TemporaryDirectory temporary, SyncViewModel? sync = null)
         {
             StatusStub status = new(new(CortexIndexState.Current) { Documents = 1 });
-            TestContext context = await CreateInitializedContextAsync(temporary, temporary.CreateFakeCli(), status: status);
+            TestContext context = await CreateInitializedContextAsync(
+                temporary, temporary.CreateFakeCli(), sync, status: status);
             FollowScheduler scheduler = new();
             SchedulingViewModel scheduling = new(scheduler, new NoConfirmation(),
                 new ScheduledRunPersistence(Path.Combine(temporary.Path, "scheduled-runs")), null, []);

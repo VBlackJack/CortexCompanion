@@ -33,8 +33,7 @@ public sealed partial class MainViewModel
     private DocumentsState EvaluateDocumentsState() => DocumentsStateRules.Evaluate(
         IsChecking,
         Settings.IsCliReady,
-        _updateFlow.IsRunning || Sync.IsSyncRunning || IsReadingEndedRun || Report is { UpdateInProgress: true } ||
-            _updateFlow.Stage == UpdateStage.OtherUpdateRunning,
+        _updateFlow.IsRunning || IsReadingEndedRun || IsSeenRunning,
         Report?.State,
         Settings.HasNoSavedFolder,
         BuildAttention().Any(item => item.IsBlocking),
@@ -148,6 +147,7 @@ public sealed partial class MainViewModel
         CollectSourceCommand = collect;
         Settings.PropertyChanged += OnOverviewChanged;
         Sync.PropertyChanged += OnOverviewChanged;
+        Sync.StartRefused += OnStartRefused;
         ContinueSetupCommand = CreateReportedCommand(ContinueAsync, () =>
             Banner.Action != HomeAction.Update || _updateDocuments.CanExecute(null));
         // The last change of an update is raised while its command still runs: only the command says when it ended.

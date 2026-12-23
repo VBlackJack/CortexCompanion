@@ -23,6 +23,10 @@ public sealed class DocumentsUpdateFlow(
     private UpdateStage _stage;
     private bool _isRunning;
     private bool _isFinishing;
+    private int _startsBefore;
+    private string? _runBefore;
+    private int _startsAtEnd;
+    private string? _runAtEnd;
 
     /// <summary>Raised when <see cref="Stage"/>, <see cref="IsRunning"/> or <see cref="IsFinishing"/> changes.</summary>
     public event EventHandler? Changed;
@@ -68,6 +72,14 @@ public sealed class DocumentsUpdateFlow(
             }
         }
     }
+
+    /// <summary>Gets whether no run of the update under way has given a state yet.</summary>
+    public bool HasNoRunOfItsOwn => sync().StartCount == _startsBefore || LastRunId == _runBefore;
+
+    /// <summary>Gets whether nothing was started or seen since the latest update ended.</summary>
+    public bool IsStillTheLastStart => sync().StartCount == _startsAtEnd && LastRunId == _runAtEnd;
+
+    private string? LastRunId => sync().LastRun?.Handle.RunId;
 
     /// <summary>Gets how the download of the latest update ended, waiting when it never did.</summary>
     public UpdateStepState DownloadState { get; private set; }
@@ -118,6 +130,8 @@ public sealed class DocumentsUpdateFlow(
             return;
         }
 
+        _startsBefore = sync().StartCount;
+        _runBefore = LastRunId;
         DownloadFailure = null;
         DownloadFailureSentence = null;
         DownloadState = UpdateStepState.Waiting;
@@ -145,6 +159,8 @@ public sealed class DocumentsUpdateFlow(
         {
             // Told by the change of IsRunning: nothing may see a running update that is finishing no more.
             _isFinishing = false;
+            _startsAtEnd = sync().StartCount;
+            _runAtEnd = LastRunId;
             IsRunning = false;
         }
     }
@@ -169,6 +185,8 @@ public sealed class DocumentsUpdateFlow(
         SyncViewModel runtime = sync();
         showProgress();
         await ((AsyncRelayCommand)runtime.RefreshCommand).ExecuteAsync(null);
+        // A run this first reading found is older than the update too.
+        _runBefore = LastRunId;
         if (!ReferenceEquals(runtime, sync()))
         {
             await FinishAsync(() => UpdateStage.IndexFailed);
@@ -201,10 +219,10 @@ public sealed class DocumentsUpdateFlow(
             {
                 Stage = UpdateStage.Downloading;
                 await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
+                // The download goes on, followed by the screen that replaced this one.
                 if (!ReferenceEquals(runtime, sync()))
                 {
-                    DownloadState = UpdateStepState.Failed;
-                    await FinishAsync(() => UpdateStage.DownloadFailed);
+                    await FinishAsync(() => UpdateStage.OtherUpdateRunning);
                     return;
                 }
 
