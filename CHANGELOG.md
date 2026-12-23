@@ -5,24 +5,24 @@
 ### Added
 
 - Search from Home, and see under "To look at" what needs you, each line with its own button.
-- Update all documents automatically, not only Confluence: the schedule now downloads new Confluence pages when Confluence is set up, then adds new and changed documents of your folder to the search, and it works without Confluence. Existing schedules gain this without being recreated. Confluence is read about once a day, and sooner after a change of your sources.
-- Follow an update on Synchronization: its two steps with their progress, what the last update did, and what closing the window would cost.
+- Update all documents automatically, not only Confluence: the schedule now downloads new Confluence pages when Confluence is set up, then adds new and changed documents of your folder to the search, and it works without Confluence. Existing schedules gain this without being recreated. Each run now reads your whole documents folder: with an hourly schedule and a large folder, prefer once a day. Confluence is read about once a day, and sooner after a change of your sources.
+- Follow an update on Synchronization: its steps with their progress, what the last update did, and what closing the window would cost.
 - Show unexpected failures in a red banner above every page, with a button that opens the log folder.
 
 ### Changed
 
 - Home says in one banner how your documents are, with one useful action, and follows updates started by the automatic update or another program: while one runs, Home and Synchronization say so instead of asking for one. The five-step guide is now two first steps, shown until they are done.
-- The schedule page is named "Schedule". It says whether the automatic update is on, when it runs next and how the last one ended; the details of the Windows task are folded away. An automatic update cut by Windows is said to be interrupted. The proposed start time is 12:30.
+- The schedule page is named "Schedule". It says whether the automatic update is on, when it runs next and how the last one ended; the details of the Windows task are folded away. Home says when an automatic update was cut by Windows while it read your documents. The proposed start time is 12:30.
 - Search keeps the results on screen while the question is edited and says which question they answer. Filters sit behind one "Filters" header that counts the active ones, the methods have plain names, the section filter appears only when chosen sections are indexed, and each result shows its title, path, date and a readable excerpt.
 - In shared mode, or after a first answer, Companion starts the shared service in the background so that the next searches answer faster.
 - One update at a time runs, from Home and from My sources alike: Confluence download when set up, then the documents folder. A failed download no longer stops the documents folder from being updated.
 - Closing the window asks a question only when a step would be lost.
-- History says in words what each update did and names the files that could not be read and why. Only the newest update offers an action, a failed download keeps its own button even when the documents were updated, a scheduled update and its indexing are one line, and 30 updates of each kind are kept.
-- My sources shows the documents folder first, then Confluence. The add form opens only when asked, and a wrong link is reported under its field.
-- Settings offers saving the folder only when it changed, and stops offering to connect AI tools once a check found them all connected. The token, shared service, team settings and connection sections are folded.
-- Plain words everywhere: "access token" instead of "PAT", "shared service", "team settings", "AI tools". Internal codes and messages are only under the technical details.
+- History says in words what each update did and names the files that could not be read and why. Only the newest update offers an action, a failed download keeps its own button even when the documents were updated, and a scheduled update and its indexing are one line. The last 30 automatic updates are kept, and the last 30 downloads and document updates together.
+- My sources asks for the documents folder first when none is chosen. The add form opens only when asked, and a wrong link is reported under its field.
+- Settings offers saving the folder only when it changed, and stops offering to connect AI tools once a check found them all connected.
+- Plain words everywhere: "access token" instead of "PAT", "shared service", "team settings", "AI tools". Most internal codes and messages moved under the technical details.
 - The same quiet frame on every page: one page header, one button style, one banner style, icons in the navigation, and dialogs that fit small screens and follow the theme.
-- The first page shows the true state of the documents at start and does not report a problem before it knows one. Going back to a page reads again only when the last read is old.
+- The first page shows the true state of the documents at start and does not report a problem before it knows one. Going back to Home or Settings asks Cortex again only when the last read is old.
 
 ### Fixed
 
