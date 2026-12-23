@@ -253,8 +253,8 @@ public sealed partial class SettingsViewModelTests
 
         Assert.AreEqual(UiStrings.FlowStopped, main.SourceProgress);
         Assert.IsFalse(main.Pages.HasSourceError);
-        Assert.AreEqual(UiStrings.FlowStopped, main.Pages.StateMessage);
-        Assert.IsTrue(main.Pages.RetrySourceCommand.CanExecute(null));
+        Assert.AreEqual(SourceNotice.UpdateFailed, main.Pages.Notice);
+        Assert.AreEqual(UiStrings.FlowStopped, main.Pages.NoticeText);
         Assert.AreNotEqual(DocumentsState.NeedsAttention, main.DocumentsState);
         Assert.IsFalse(main.NeedsDocumentsAttention);
     }

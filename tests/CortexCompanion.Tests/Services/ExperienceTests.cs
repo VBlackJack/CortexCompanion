@@ -165,7 +165,7 @@ public sealed class ExperienceTests
         await ((AsyncRelayCommand)search.CopyCommand).ExecuteAsync(null);
         Assert.AreEqual(string.Join(Environment.NewLine + Environment.NewLine,
             "An excerpt", "Title", "https://example.org/source"), copied);
-        Assert.AreEqual(UiStrings.SearchCopied, search.Status);
+        Assert.AreEqual(UiStrings.SearchCopied, search.ActionNotice);
         search.Selected = null;
         Assert.IsFalse(search.CopyCommand.CanExecute(null));
     }
@@ -176,7 +176,7 @@ public sealed class ExperienceTests
         SearchViewModel search = new(null, copyText: _ => throw new InvalidOperationException("Clipboard is busy."));
         search.Selected = new("id", "Title", "Text", "path", "", "note", "", null);
         await ((AsyncRelayCommand)search.CopyCommand).ExecuteAsync(null);
-        Assert.AreEqual(UiStrings.SearchCopyFailed, search.Status);
+        Assert.AreEqual(UiStrings.SearchCopyFailed, search.ActionNotice);
         Assert.IsTrue(search.CopyCommand.CanExecute(null));
     }
 

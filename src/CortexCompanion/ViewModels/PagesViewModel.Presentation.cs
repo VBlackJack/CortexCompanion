@@ -74,7 +74,9 @@ public sealed partial class PagesViewModel
                 return SourceNotice.None;
             }
 
-            if (IsUpdateRetryPending && (HasSourceError || _indexEvidence?.LatestLocalRunSucceeded != true))
+            // A failure stays until it is over; a stop or a wait only while nothing has succeeded since.
+            if (_updateProblem is { } problem &&
+                (problem.Kind == UpdateProblemKind.Failed || _indexEvidence?.LatestLocalRunSucceeded != true))
             {
                 return SourceNotice.UpdateFailed;
             }
@@ -82,7 +84,7 @@ public sealed partial class PagesViewModel
             bool indexedElsewhere = _sourceStatus?.GenerationId is { } published &&
                 _indexEvidence is { State: not IndexFreshnessState.Unknown } evidence &&
                 evidence.Indexed != published;
-            if (_sourceStatus is { SelectionCurrent: false } || SourceAdded && _sourceStatus is null || indexedElsewhere)
+            if (HasUncollectedSources || indexedElsewhere)
             {
                 return SourceNotice.SourcesChanged;
             }
@@ -94,7 +96,7 @@ public sealed partial class PagesViewModel
     /// <summary>Gets the sentence of the banner.</summary>
     public string NoticeText => Notice switch
     {
-        SourceNotice.UpdateFailed => StateMessage,
+        SourceNotice.UpdateFailed => _updateProblem!.Sentence,
         SourceNotice.SourcesChanged => UiStrings.SourcesChangedNotice,
         SourceNotice.AccessSaved => UiStrings.SourcesAccessSavedNotice,
         _ => string.Empty,
@@ -153,21 +155,20 @@ public sealed partial class PagesViewModel
         (ReadinessState != SourceReadinessState.Pending || HasNotice);
 
     /// <summary>Gets the message line under the header; empty when it would only repeat the page.</summary>
-    public string ShownStateMessage =>
-        _isStateQuiet || Notice == SourceNotice.UpdateFailed ? string.Empty : StateMessage;
+    public string ShownStateMessage => _isStateQuiet ? string.Empty : StateMessage;
 
     /// <summary>Gets whether the message line has something to say.</summary>
     public bool HasShownStateMessage => ShownStateMessage.Length > 0;
 
     /// <summary>Gets whether the source of the current failure is named.</summary>
-    public bool ShowErrorContext => HasSourceError && ErrorContext.Length > 0;
+    public bool ShowErrorContext => _hasOwnError && ErrorContext.Length > 0;
 
     /// <summary>Gets whether the failed action can be tried again from here.</summary>
-    public bool CanOfferRetry => HasSourceError && _retryAction is not null && !_tokenRefused && !IsUpdateRetryPending;
+    public bool CanOfferRetry => _hasOwnError && _retryAction is not null && !_tokenRefused;
 
     /// <summary>Gets whether a new access token may be what the failure needs.</summary>
-    public bool CanOfferReconnect => HasSourceError &&
-        (_tokenRefused || IsUpdateRetryPending && HasConfluenceConfiguration);
+    public bool CanOfferReconnect => _hasOwnError && _tokenRefused ||
+        HasFailedUpdate && HasConfluenceConfiguration;
 
     /// <summary>Gets why the pasted link cannot be used, shown under its field.</summary>
     public string LinkError
@@ -221,11 +222,13 @@ public sealed partial class PagesViewModel
     /// <param name="token">The token as typed, possibly empty.</param>
     /// <param name="canStore">Whether a place to store the token is known.</param>
     /// <param name="storeAsync">Stores the token and tells whether it was accepted.</param>
+    /// <param name="whyNot">Says why no place to store the token is known; Cortex not connected by default.</param>
     /// <returns>Whether the access of an existing source was saved.</returns>
     public async Task<bool> SubmitSourceCredentialAsync(
         SecureString token,
         bool canStore,
-        Func<SecureString, Task<bool>> storeAsync)
+        Func<SecureString, Task<bool>> storeAsync,
+        Func<string>? whyNot = null)
     {
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(storeAsync);
@@ -252,7 +255,7 @@ public sealed partial class PagesViewModel
 
             if (!canStore)
             {
-                StateMessage = UiStrings.SettingsConfluenceCredentialUnavailable;
+                StateMessage = whyNot?.Invoke() ?? UiStrings.SettingsConfluenceCredentialUnavailable;
                 return false;
             }
 
@@ -268,8 +271,18 @@ public sealed partial class PagesViewModel
         return reconnecting && !_reconnectingExisting;
     }
 
-    // Read from the retry itself: a failed update is the only thing restarted by this delegate.
-    private bool IsUpdateRetryPending => _retryAction is not null && _retryAction == ApplySourcesAsync;
+    /// <summary>Says why Settings cannot take a token right now, from what it shows publicly.</summary>
+    internal static string DescribeStoreRefusal(SettingsViewModel settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.IsBusy || settings.IsRefreshing || settings.IsFolderPending)
+        {
+            return UiStrings.PagesCortexBusy;
+        }
+
+        // Cortex answers and nothing runs: the place of the token could not be read from the settings.
+        return settings.IsCliReady ? UiStrings.PagesConfigInvalid : UiStrings.SettingsConfluenceCredentialUnavailable;
+    }
 
     private Task RefreshFromButtonAsync()
     {

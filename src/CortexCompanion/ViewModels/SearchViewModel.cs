@@ -42,6 +42,7 @@ public sealed class SearchViewModel : ViewModelBase
     private bool _isStale;
     private string _answeredQuery = string.Empty;
     private string _degradedNote = string.Empty;
+    private string _actionNotice = string.Empty;
     private string _query = string.Empty;
     private string _section = string.Empty;
     private string _status = UiStrings.SearchReady;
@@ -74,11 +75,13 @@ public sealed class SearchViewModel : ViewModelBase
             {
                 _copyText(string.Join(Environment.NewLine + Environment.NewLine,
                     hit.Excerpt, hit.Title, hit.OpenTarget ?? hit.Path));
-                SetStatus(UiStrings.SearchCopied);
+                // Cleared first: a second copy is announced again.
+                ActionNotice = string.Empty;
+                ActionNotice = UiStrings.SearchCopied;
             }
             return Task.CompletedTask;
         }, () => Selected is not null);
-        _copy.ExecutionFailed += (_, _) => SetStatus(UiStrings.SearchCopyFailed);
+        _copy.ExecutionFailed += (_, _) => ActionNotice = UiStrings.SearchCopyFailed;
         _status = client is not null ? UiStrings.SearchReady :
             isChecking ? UiStrings.StatusChecking : UiStrings.SearchUnavailable;
         _search = new AsyncRelayCommand(() => _runningSearch = SearchAsync(),
@@ -167,11 +170,30 @@ public sealed class SearchViewModel : ViewModelBase
     public SearchHit? Selected
     {
         get => _selected;
-        set { if (SetProperty(ref _selected, value)) { _open.RaiseCanExecuteChanged(); _copy.RaiseCanExecuteChanged(); OnPropertyChanged(nameof(OpenStatus)); } }
+        set { if (SetProperty(ref _selected, value)) { ActionNotice = string.Empty; _open.RaiseCanExecuteChanged(); _copy.RaiseCanExecuteChanged(); OnPropertyChanged(nameof(OpenStatus)); } }
     }
 
     /// <summary>Gets the accessible operation status.</summary>
     public string Status { get => _status; private set { if (SetProperty(ref _status, value)) { OnPropertyChanged(nameof(HasNoResults)); } } }
+
+    /// <summary>Gets what the latest action on the selected result did, empty when there is nothing to say.</summary>
+    public string ActionNotice
+    {
+        get => _actionNotice;
+        private set
+        {
+            if (_actionNotice != value)
+            {
+                _actionNotice = value;
+                // The line is shown before its text is announced.
+                OnPropertyChanged(nameof(HasActionNotice));
+                OnPropertyChanged(nameof(ActionNotice));
+            }
+        }
+    }
+
+    /// <summary>Gets whether the line about the latest action is shown.</summary>
+    public bool HasActionNotice => ActionNotice.Length > 0;
 
     /// <summary>Gets whether the status says that the results answer an earlier question.</summary>
     public bool IsStale { get => _isStale; private set => SetProperty(ref _isStale, value); }
@@ -321,6 +343,7 @@ public sealed class SearchViewModel : ViewModelBase
     private void CriteriaChanged()
     {
         _criteriaRevision++;
+        ActionNotice = string.Empty;
         if (!_hasExecuted || IsSearching) { return; }
         if (Results.Count > 0)
         {
@@ -364,6 +387,7 @@ public sealed class SearchViewModel : ViewModelBase
     {
         _lastSearchSucceeded = false;
         _hasExecuted = true;
+        ActionNotice = string.Empty;
         SetStatus(UiStrings.SearchRunning);
         OnPropertyChanged(nameof(HasNoResults));
         long revision = _criteriaRevision;
@@ -450,7 +474,7 @@ public sealed class SearchViewModel : ViewModelBase
             catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
             {
                 FileLogger.Error("Search source could not be opened", exception);
-                SetStatus(UiStrings.SearchOpenFailed);
+                ActionNotice = UiStrings.SearchOpenFailed;
             }
         }
 

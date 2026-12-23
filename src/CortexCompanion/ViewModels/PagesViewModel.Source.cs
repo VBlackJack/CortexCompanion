@@ -115,20 +115,24 @@ public sealed partial class PagesViewModel
                 return;
             }
             IsBusy = true;
+            _sourceWork++;
             StateMessage = UiStrings.FlowInspecting;
             bool added = await _sourceService.AddAsync(new(SourceUrl,
                 analysis.InferredSpaceKey ?? SetupSpaceKey,
                 SetupExpiryDate is DateTime date ? ToEndOfLocalDay(date) : default,
                 SetupConverterPath, SelectedClassification.Code), IsReadOnly, CancellationToken.None);
-            await RefreshAsync();
+            // Set before the read: a report saying that nothing waits for an update takes it back.
             SourceAdded = SourceAdded || added;
+            await RefreshAsync();
             if (added) { NeedsCredential = false; ShowAddSource = false; apply = _sourceService.LastSaveRequestsUpdate; }
-            StateMessage = !added ? UiStrings.FlowCancelled
-                : _sourceService.LastSaveMerged ? UiStrings.FlowMerged : UiStrings.FlowAdded;
+            ShowChangeOutcome(
+                !added ? UiStrings.FlowCancelled
+                    : _sourceService.LastSaveMerged ? UiStrings.FlowMerged : UiStrings.FlowAdded,
+                added);
         }
         catch (ConfluenceCliOperationException exception)
         {
-            HasSourceError = true;
+            SetOwnError(true);
             NeedsCredential = exception.ExitCode == CortexExitCode.Auth;
             StateMessage = NeedsCredential ? UiStrings.FlowAuthenticationRequired :
                 FormatCliFailure(exception.ExitCode, exception.Message, exception.TimedOut, null);
@@ -145,7 +149,6 @@ public sealed partial class PagesViewModel
             {
                 // The page is already followed: that is an answer, not a failure.
                 StateMessage = DescribeFailure(exception);
-                SourceAdded = true;
             }
             else
             {
@@ -154,6 +157,7 @@ public sealed partial class PagesViewModel
         }
         finally { IsBusy = false; }
         NotifySourceState();
+        ReadNewGenerationIfNeeded();
         await ApplySavedChangesAsync(apply);
     }
 }

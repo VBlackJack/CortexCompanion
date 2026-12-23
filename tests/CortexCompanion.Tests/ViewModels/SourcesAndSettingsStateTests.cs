@@ -169,7 +169,7 @@ public sealed partial class SourcesAndSettingsStateTests
         using TemporaryDirectory temporary = new();
         (PagesViewModel model, _, _) = await SourcesStubs.PagesAsync(temporary.Path);
         await SourcesStubs.ExecuteAsync(model.OpenPageCommand, new ConfiguredPageViewModel("NOPE", "1", "Elsewhere", null));
-        Assert.AreEqual("Elsewhere", model.ErrorContext);
+        Assert.AreEqual(string.Empty, model.ErrorContext);
 
         model.BeginSourceUpdate();
         await model.EndSourceUpdateAsync(UpdateStage.IndexFailed);
@@ -192,7 +192,7 @@ public sealed partial class SourcesAndSettingsStateTests
     }
 
     [TestMethod]
-    public async Task AFailedUpdateWithoutConfigurationLeavesNoErrorAfterARefresh()
+    public async Task AFailedUpdateWithoutConfigurationStaysAfterARefresh()
     {
         using TemporaryDirectory temporary = new();
         (PagesViewModel model, _, _) = await SourcesStubs.PagesAsync(temporary.Path, configured: false);
@@ -201,7 +201,8 @@ public sealed partial class SourcesAndSettingsStateTests
 
         await SourcesStubs.ExecuteAsync(model.RefreshCommand);
 
-        Assert.IsFalse(model.HasSourceError);
+        Assert.IsTrue(model.HasSourceError);
+        Assert.AreEqual(SourceNotice.UpdateFailed, model.Notice);
     }
 
     [TestMethod]

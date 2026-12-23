@@ -191,7 +191,8 @@ public static partial class ExcerptText
     [GeneratedRegex(@"\s+#+\s*$", RegexOptions.None, MatchTimeoutMilliseconds)]
     private static partial Regex ClosingHashes();
 
-    [GeneratedRegex(@"^(?<indent>\s*)[*+]\s+", RegexOptions.None, MatchTimeoutMilliseconds)]
+    // A plus before a figure is a sign of that figure, not a list mark.
+    [GeneratedRegex(@"^(?<indent>\s*)(\*|\+(?!\s+\d))\s+", RegexOptions.None, MatchTimeoutMilliseconds)]
     private static partial Regex Bullet();
 
     [GeneratedRegex(@"(?<!`)(?<ticks>`+)(?!`) ?(?<code>.+?) ?(?<!`)\k<ticks>(?!`)", RegexOptions.None, MatchTimeoutMilliseconds)]

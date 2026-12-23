@@ -368,6 +368,8 @@ Copies kept: {1:N0}.</value></data>
   <data name="SourcesOpenSettings" xml:space="preserve"><value>Open Settings</value></data>
   <data name="SourcesShowPages" xml:space="preserve"><value>Show the {0} pages</value></data>
   <data name="SourcesChangedNotice" xml:space="preserve"><value>Your sources changed since the last update. Update your documents to apply the changes.</value></data>
+  <data name="PagesCortexBusy" xml:space="preserve"><value>Cortex is busy. Wait a moment, then try again.</value></data>
+  <data name="SchedulingEnvironmentDiffersFormat" xml:space="preserve"><value>This window and the automatic update would not use the same value for: {0}. Close Companion, open it from the Start menu, then try again.</value></data>
   <data name="SourcesAccessSavedNotice" xml:space="preserve"><value>Your Confluence access is saved. Update your documents to get the latest pages.</value></data>
   <data name="SourcesFolderNeededNotice" xml:space="preserve"><value>Choose your documents folder first.</value></data>
   <data name="SourcesReconnectHelp" xml:space="preserve"><value>Enter your new access token and its expiry date. To correct only the date, leave the token empty.</value></data>

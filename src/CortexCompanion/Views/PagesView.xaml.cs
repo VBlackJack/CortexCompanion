@@ -146,7 +146,8 @@ public partial class PagesView : UserControl
                 bool saved = await main.Settings.StoreConfluenceCredentialAsync(typed);
                 if (saved) { SourcePatInput.Clear(); }
                 return saved;
-            });
+            },
+            () => PagesViewModel.DescribeStoreRefusal(main.Settings));
         if (reconnected)
         {
             // The connection state read by the other pages follows the new expiry date.

@@ -368,6 +368,8 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SourcesOpenSettings" xml:space="preserve"><value>Ouvrir les réglages</value></data>
   <data name="SourcesShowPages" xml:space="preserve"><value>Afficher les {0} pages</value></data>
   <data name="SourcesChangedNotice" xml:space="preserve"><value>Vos sources ont changé depuis la dernière mise à jour. Mettez à jour vos documents pour appliquer ces changements.</value></data>
+  <data name="PagesCortexBusy" xml:space="preserve"><value>Cortex est occupé. Patientez un instant, puis réessayez.</value></data>
+  <data name="SchedulingEnvironmentDiffersFormat" xml:space="preserve"><value>Cette fenêtre et la mise à jour automatique n'utiliseraient pas la même valeur pour : {0}. Fermez Companion, ouvrez-le depuis le menu Démarrer, puis réessayez.</value></data>
   <data name="SourcesAccessSavedNotice" xml:space="preserve"><value>Votre accès à Confluence est enregistré. Mettez à jour vos documents pour recevoir les dernières pages.</value></data>
   <data name="SourcesFolderNeededNotice" xml:space="preserve"><value>Choisissez d'abord votre dossier de documents.</value></data>
   <data name="SourcesReconnectHelp" xml:space="preserve"><value>Saisissez votre nouveau jeton d'accès et sa date d'expiration. Pour corriger seulement la date, laissez le jeton vide.</value></data>

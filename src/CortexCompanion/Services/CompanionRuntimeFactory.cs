@@ -46,7 +46,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             new SchedulingConfirmationService(),
             new ScheduledRunPersistence(_paths.ScheduledRunsDirectory),
             null,
-            SchedulingEnvironmentInspector.GetActiveVariableNames());
+            SchedulingEnvironmentInspector.GetActiveVariableNames(),
+            SchedulingEnvironmentInspector.GetDifferingVariableNames());
         return new CompanionRuntime(
             pages,
             sync,
@@ -106,7 +107,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                 new ConfluenceSourceService(configStore, setup,
                     previewPath => new ConfluenceCliClient(_processRunner, cliValidation.AbsolutePath,
                         previewPath, settings.EffectiveCliTimeout),
-                    new PageMutationConfirmationService()));
+                    new PageMutationConfirmationService()),
+                isRefused: handshake.IsReadOnly);
         }
         else
         {
@@ -157,7 +159,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             new SchedulingConfirmationService(),
             new ScheduledRunPersistence(_paths.ScheduledRunsDirectory),
             scheduledTaskContract,
-            SchedulingEnvironmentInspector.GetActiveVariableNames());
+            SchedulingEnvironmentInspector.GetActiveVariableNames(),
+            SchedulingEnvironmentInspector.GetDifferingVariableNames());
 
         CompanionRuntimeStatus? status = !handshake.IsReadOnly && cliValidation.AbsolutePath is not null
             ? new CompanionRuntimeStatus(new CortexStatusClient(_processRunner), cliValidation.AbsolutePath)

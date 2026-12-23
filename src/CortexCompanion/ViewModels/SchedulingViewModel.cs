@@ -62,7 +62,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         ISchedulingConfirmationService confirmation,
         ScheduledRunPersistence runPersistence,
         ScheduledTaskContract? contract,
-        IReadOnlyList<string> blockedEnvironmentNames)
+        IReadOnlyList<string> blockedEnvironmentNames,
+        IReadOnlyList<string>? differingEnvironmentNames = null)
     {
         _taskScheduler = taskScheduler ?? throw new ArgumentNullException(nameof(taskScheduler));
         _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
@@ -77,9 +78,18 @@ public sealed class SchedulingViewModel : ViewModelBase
         _selectedPreset = Presets[0];
         _presetBaseline = _selectedPreset.Value;
         BlockedEnvironmentNames = new ReadOnlyCollection<string>(blockedEnvironmentNames.ToArray());
-        EnvironmentBlockMessage = BlockedEnvironmentNames.Count == 0
-            ? string.Empty
-            : UiStrings.FormatSchedulingEnvironmentBlocked(string.Join(", ", BlockedEnvironmentNames));
+        List<string> refusals = [];
+        if (BlockedEnvironmentNames.Count > 0)
+        {
+            refusals.Add(UiStrings.FormatSchedulingEnvironmentBlocked(string.Join(", ", BlockedEnvironmentNames)));
+        }
+
+        if (differingEnvironmentNames is { Count: > 0 })
+        {
+            refusals.Add(UiStrings.FormatSchedulingEnvironmentDiffers(string.Join(", ", differingEnvironmentNames)));
+        }
+
+        EnvironmentBlockMessage = string.Join(Environment.NewLine, refusals);
         _refreshCommand = CreateReportedCommand(RefreshAsync, () => !IsBusy);
         _createOrUpdateCommand = CreateReportedCommand(
             CreateOrUpdateAsync,
@@ -123,7 +133,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     public IReadOnlyList<string> BlockedEnvironmentNames { get; }
 
     /// <summary>Gets whether the broad environment fail-closed gate is active.</summary>
-    public bool HasEnvironmentBlock => BlockedEnvironmentNames.Count > 0;
+    public bool HasEnvironmentBlock => EnvironmentBlockMessage.Length > 0;
 
     /// <summary>Gets the actionable environment refusal without any variable value.</summary>
     public string EnvironmentBlockMessage { get; }

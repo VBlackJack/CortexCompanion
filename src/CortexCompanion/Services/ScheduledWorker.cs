@@ -198,6 +198,12 @@ public sealed class ScheduledWorker
             FileLogger.Error("Scheduled indexing could not be started", exception);
             return (AppConstants.CliExitError, "IndexLaunch");
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Ending here, the caller still records why the download failed.
+            FileLogger.Error("Scheduled indexing could not be prepared", exception);
+            return (AppConstants.CliExitError, "IndexLaunch");
+        }
 
         try
         {

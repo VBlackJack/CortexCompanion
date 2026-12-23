@@ -262,6 +262,12 @@
                                 controls:Icon.Glyph="{StaticResource GlyphCopy}" Command="{Binding CopyCommand}"
                                 AutomationProperties.Name="{x:Static localization:UiStrings.SearchCopy}" />
                     </controls:ActionRow>
+                    <TextBlock Text="{Binding ActionNotice}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginLabelBottom}"
+                               Visibility="{Binding HasActionNotice, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               AutomationProperties.LiveSetting="Polite"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding ActionNotice}" />
                     <TextBlock Text="{Binding OpenStatus}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}"

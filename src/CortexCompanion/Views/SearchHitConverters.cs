@@ -52,6 +52,7 @@ public sealed class SearchHitConverter : IValueConverter
 
     private const string NameSeparator = ", ";
     private const string DateSeparator = " - ";
+    private const string MarkdownExtension = ".md";
 
     /// <summary>Gets or sets the piece shown.</summary>
     public SearchHitPart Part { get; set; }
@@ -69,7 +70,7 @@ public sealed class SearchHitConverter : IValueConverter
             SearchHitPart.FileAndDate => Join(DateSeparator, hit.Path[cut..], date),
             SearchHitPart.PathAndDate => Join(DateSeparator, hit.Path, date),
             SearchHitPart.ListExcerpt => ListExcerpt(hit),
-            SearchHitPart.PreviewExcerpt => ExcerptText.ToPlain(hit.Excerpt),
+            SearchHitPart.PreviewExcerpt => Excerpt(hit),
             _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
         };
     }
@@ -84,7 +85,7 @@ public sealed class SearchHitConverter : IValueConverter
 
     private static string ListExcerpt(SearchHit hit)
     {
-        IEnumerable<string> lines = ExcerptText.ToPlain(hit.Excerpt)
+        IEnumerable<string> lines = Excerpt(hit)
             .Split('\n')
             .Select(line => line.Trim())
             .Where(line => line.Length > 0);
@@ -95,6 +96,12 @@ public sealed class SearchHitConverter : IValueConverter
 
         return string.Join(' ', lines);
     }
+
+    // Only a Markdown note holds signs to remove: any other file is shown as it is.
+    private static string Excerpt(SearchHit hit) =>
+        hit.Path.EndsWith(MarkdownExtension, StringComparison.OrdinalIgnoreCase)
+            ? ExcerptText.ToPlain(hit.Excerpt)
+            : hit.Excerpt;
 
     private static string Join(string separator, params string[] values) =>
         string.Join(separator, values.Where(value => value.Length > 0));

@@ -137,6 +137,29 @@ public sealed class ScheduledWorkerTests
     }
 
     [TestMethod]
+    public async Task AFullDiskAfterAFailedDownloadKeepsTheDownloadReason()
+    {
+        using TemporaryDirectory temporary = new();
+        QueueProcessRunner runner = new([ScheduledProcessResult.Completed(5)]);
+        FakeCoordinator coordinator = new() { StartException = new IOException("disk full") };
+
+        Assert.AreEqual(1, await CreateWorker(temporary, runner, coordinator).ExecuteAsync(CreateArguments(temporary)));
+
+        Assert.AreEqual("SyncExit5", (await ReadResultAsync(temporary)).FailureKind);
+    }
+
+    [TestMethod]
+    public async Task ADocumentsStepThatCannotBePreparedIsALaunchFailure()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeCoordinator coordinator = new() { StartException = new UnauthorizedAccessException("denied") };
+
+        Assert.AreEqual(1, await CreateWorker(temporary, NotDue(), coordinator).ExecuteAsync(CreateArguments(temporary)));
+
+        Assert.AreEqual("IndexLaunch", (await ReadResultAsync(temporary)).FailureKind);
+    }
+
+    [TestMethod]
     public async Task AFailedDownloadStaysAFailureWhenTheDocumentsStepIsSkipped()
     {
         using TemporaryDirectory temporary = new();

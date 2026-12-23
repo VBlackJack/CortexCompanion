@@ -15,7 +15,8 @@ public sealed partial class PagesViewModel
     private bool _showAddSource;
     private bool _isApplyingSources;
     private bool _runtimeBusy;
-    private bool _hasSourceError;
+    private bool _hasOwnError;
+    private UpdateProblem? _updateProblem;
     private string _errorContext = string.Empty;
     private SourceStatusContract? _sourceStatus;
     private IndexFreshness? _indexEvidence;
@@ -41,7 +42,8 @@ public sealed partial class PagesViewModel
     /// <summary>Distinguishes an unsuccessful search from an initially empty source list.</summary>
     public bool NoMatchingSources => !string.IsNullOrWhiteSpace(SourceSearch) && !VisibleSpaces.Any();
     /// <summary>Gets whether a saved source selection was never downloaded.</summary>
-    public bool HasUncollectedSources => SourceAdded || _sourceStatus is { SelectionCurrent: false };
+    /// <remarks>What Cortex reports wins; the saved change of this session only counts without a report.</remarks>
+    public bool HasUncollectedSources => _sourceStatus is null ? SourceAdded : !_sourceStatus.SelectionCurrent;
     /// <summary>Gets whether the configured source list is empty.</summary>
     public bool HasNoSources => _sourcesRead && Spaces.Count == 0;
     /// <summary>Gets whether at least one Confluence space is configured.</summary>
@@ -50,8 +52,8 @@ public sealed partial class PagesViewModel
     public bool ShowAddSource { get => _showAddSource; set { if (SetProperty(ref _showAddSource, value)) { OnSourceFormToggled(value); } } }
     /// <summary>Combines this workflow with observed background activity to prevent concurrent edits.</summary>
     public bool IsApplyingSources { get => _isApplyingSources || _runtimeBusy; private set { if (SetProperty(ref _isApplyingSources, value)) { NotifyCommandAvailability(); NotifySourceState(); } } }
-    /// <summary>Keeps actionable error feedback visible until recovery succeeds.</summary>
-    public bool HasSourceError { get => _hasSourceError; private set { if (!value) { _tokenRefused = false; } if (SetProperty(ref _hasSourceError, value)) { NotifySourceState(); } } }
+    /// <summary>Gets whether the page has an error of its own, or the latest update failed.</summary>
+    public bool HasSourceError => _hasOwnError || HasFailedUpdate;
     /// <summary>Identifies the source associated with the current action.</summary>
     public string ErrorContext { get => _errorContext; private set { if (SetProperty(ref _errorContext, value)) { NotifyPresentation(); } } }
     /// <summary>Allows a session undo only while mutations are enabled; CAS is rechecked on use.</summary>
@@ -85,39 +87,44 @@ public sealed partial class PagesViewModel
         _showAddSourceCommand = CreateReportedCommand(() => { _reconnectingExisting = false; NotifyReconnect(); ShowAddSource = true; return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
         _reconnectSourceCommand = CreateReportedCommand(() => { BeginReconnect(); return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
         Spaces.CollectionChanged += (_, _) => NotifySourceList();
-        _applyPendingSourcesCommand.ExecutionFailed += (_, _) => { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); };
+        _applyPendingSourcesCommand.ExecutionFailed += (_, _) => RecordFailedUpdate();
         _undoRemovalCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
         _retrySourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
     }
 
     private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); NotifyPresentation(); }
     private void NotifySourceState() { OnPropertyChanged(nameof(ReadinessState)); OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); NotifyPresentation(); }
-    private void SetSourceError(string message) { _errorFromUpdate = false; HasSourceError = true; StateMessage = message; NotifySourceState(); }
-    private void ClearSourceError() { _errorFromUpdate = false; HasSourceError = false; }
-    private bool _errorFromUpdate;
-    private string _messageBeforeOutcome = string.Empty;
-    private bool _quietBeforeOutcome;
-    private bool _readFailedBeforeOutcome;
-    /// <summary>Removes what an update wrote on the page once that failure or wait has ended.</summary>
+    private void SetSourceError(string message) { SetOwnError(true); StateMessage = message; NotifySourceState(); }
+    private void ClearSourceError() => SetOwnError(false);
+
+    // The error of the page itself: a form, a removal or a read. A failed update is kept apart.
+    private void SetOwnError(bool failed)
+    {
+        if (!failed) { _tokenRefused = false; }
+        bool before = HasSourceError;
+        _hasOwnError = failed;
+        if (before != HasSourceError) { OnPropertyChanged(nameof(HasSourceError)); }
+        NotifySourceState();
+    }
+
+    private void SetUpdateProblem(UpdateProblem? problem)
+    {
+        bool before = HasSourceError;
+        _updateProblem = problem;
+        if (before != HasSourceError) { OnPropertyChanged(nameof(HasSourceError)); }
+        NotifySourceState();
+    }
+
+    private bool HasFailedUpdate => _updateProblem is { Kind: UpdateProblemKind.Failed };
+
+    private void RecordFailedUpdate() =>
+        SetUpdateProblem(new(UpdateProblemKind.Failed, UiStrings.SourcesSyncFailure));
+
+    /// <summary>Drops a failed or waiting update once it has ended; a stop stays until the next read.</summary>
     public void ForgetUpdateFailure()
     {
-        if (!_errorFromUpdate) { return; }
-        if (_readFailedBeforeOutcome)
-        {
-            // The sources could not be read either: that failure is not over because the update is.
-            _errorFromUpdate = false;
-            _retryAction = RefreshAsync;
-        }
-        else
-        {
-            ClearSourceError();
-            // The banner must not go on offering an update that is over.
-            if (IsUpdateRetryPending) { _retryAction = null; }
-        }
-
-        StateMessage = _messageBeforeOutcome;
-        _isStateQuiet = _quietBeforeOutcome;
-        NotifySourceState();
+        if (_updateProblem is null or { Kind: UpdateProblemKind.Stopped }) { return; }
+        SetUpdateProblem(null);
     }
 
     /// <summary>Refreshes readiness from durable indexing evidence observed by the shell.</summary>
@@ -128,38 +135,47 @@ public sealed partial class PagesViewModel
         OnPropertyChanged(nameof(IsApplyingSources));
         NotifyCommandAvailability();
         NotifySourceState();
+        if (!busy) { ReadNewGenerationIfNeeded(); }
     }
-    public void SetIndexEvidence(IndexFreshness evidence) { _indexEvidence = evidence; NotifySourceState(); }
+    public void SetIndexEvidence(IndexFreshness evidence) { _indexEvidence = evidence; NotifySourceState(); ReadNewGenerationIfNeeded(); }
     /// <summary>Locks source mutation for the complete collection/indexing operation.</summary>
-    public void BeginSourceUpdate() { ClearSourceError(); ErrorContext = string.Empty; _accessSaved = false; IsApplyingSources = true; }
+    public void BeginSourceUpdate() { _sourceWork++; ClearSourceError(); SetUpdateProblem(null); ErrorContext = string.Empty; _accessSaved = false; IsApplyingSources = true; }
     /// <summary>Reloads publication evidence after the shell finishes, preserving pending work after failure.</summary>
     public async Task EndSourceUpdateAsync(UpdateStage outcome)
     {
         IsApplyingSources = false;
         await RefreshAsync();
-        _messageBeforeOutcome = StateMessage;
-        _quietBeforeOutcome = _isStateQuiet;
-        _readFailedBeforeOutcome = HasSourceError;
         if (outcome == UpdateStage.Done)
         {
-            if (_sourceStatus?.SelectionCurrent == true) { SourceAdded = false; ClearSourceError(); }
+            SetUpdateProblem(null);
         }
         else if (outcome is UpdateStage.Stopped or UpdateStage.OtherUpdateRunning)
         {
             // A stop or another update is no failure. One found while reading the sources stays shown.
-            if (!HasSourceError)
+            if (!_hasOwnError)
             {
-                _retryAction = ApplySourcesAsync;
-                StateMessage = DocumentsStateRules.Describe(outcome);
-                _errorFromUpdate = outcome == UpdateStage.OtherUpdateRunning;
+                SetUpdateProblem(new(
+                    outcome == UpdateStage.Stopped ? UpdateProblemKind.Stopped : UpdateProblemKind.Waiting,
+                    DocumentsStateRules.Describe(outcome)));
             }
         }
-        else { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); _errorFromUpdate = true; }
+        else { RecordFailedUpdate(); }
         NotifySourceState();
+        ReadNewGenerationIfNeeded();
     }
 
     private async Task ApplySavedChangesAsync(bool requested)
     {
         if (requested && ApplySourcesAsync is not null) { await ApplySourcesAsync(); }
     }
+
+    private enum UpdateProblemKind
+    {
+        Failed,
+        Stopped,
+        Waiting,
+    }
+
+    // What the latest update left behind, apart from the message line and the retry of the page.
+    private sealed record UpdateProblem(UpdateProblemKind Kind, string Sentence);
 }

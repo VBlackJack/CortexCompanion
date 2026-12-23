@@ -92,6 +92,7 @@ public sealed class IndexFreshnessReader(string runsDirectory, IngestionPathReso
             completed?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown, state)
         {
             LatestLocalRunSucceeded = latestSucceeded,
+            HasPublishedGeneration = published is not null,
             SkippedSourceCount = skippedSources,
             UnavailableSectionCount = unavailableSections,
             LocalContext = localContext,
@@ -110,6 +111,9 @@ public sealed record IndexFreshness(string Published, string Indexed, string Las
         IndexFreshnessState.Pending => UiStrings.FreshnessPending,
         _ => UiStrings.FreshnessUnknown,
     };
+
+    /// <summary>Gets whether <see cref="Published"/> names a generation rather than saying that none is known.</summary>
+    public bool HasPublishedGeneration { get; init; } = true;
 
     /// <summary>Gets when the last usable run ended, the date behind <see cref="LastIndex"/>.</summary>
     public DateTimeOffset? LastIndexAt { get; init; }

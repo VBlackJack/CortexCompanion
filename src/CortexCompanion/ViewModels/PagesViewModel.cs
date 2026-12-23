@@ -56,8 +56,11 @@ public sealed partial class PagesViewModel : ViewModelBase
         ConfluenceConfigPathResolution? pathResolution,
         IReadOnlyList<ConfluenceEnvironmentOverride> overrides,
         ConfluenceSourceService? sourceService = null,
-        bool isChecking = false)
+        bool isChecking = false,
+        bool isRefused = false)
     {
+        // A refused Cortex is never read: nothing is awaited from it.
+        _firstReadEnded = isRefused;
         _isChecking = isChecking;
         _cliClient = cliClient;
         _mutations = mutations;
@@ -337,6 +340,7 @@ public sealed partial class PagesViewModel : ViewModelBase
             if (SetProperty(ref _hasConfluenceConfiguration, value))
             {
                 OnPropertyChanged(nameof(NeedsConfluenceConfiguration));
+                OnPropertyChanged(nameof(IsFirstSourceReadPending));
                 OnPropertyChanged(nameof(CanInitializeConfluence));
                 OnPropertyChanged(nameof(CanBrowseConverter));
                 NotifyCommandAvailability();
@@ -374,12 +378,14 @@ public sealed partial class PagesViewModel : ViewModelBase
         if (_cliClient is null)
         {
             StateMessage = UiStrings.PagesNotConfigured;
+            EndFirstRead();
             return;
         }
 
         if (isReadOnly)
         {
             StateMessage = UiStrings.PagesReadOnly;
+            EndFirstRead();
             return;
         }
 
@@ -387,19 +393,34 @@ public sealed partial class PagesViewModel : ViewModelBase
     }
 
     // The reload that ends an update must not run into the first read of the screen.
-    private async Task RefreshAsync() => await _reads.RunAsync(async () =>
+    private async Task RefreshAsync()
     {
+        _fullReads++;
+        _sourceWork++;
         try
         {
-            IsLoading = true;
-            await ReadSourcesAsync();
-            return true;
+            _ = await _reads.RunAsync(async () =>
+            {
+                try
+                {
+                    IsLoading = true;
+                    await ReadSourcesAsync();
+                    return true;
+                }
+                finally
+                {
+                    IsLoading = false;
+                }
+            });
         }
         finally
         {
-            IsLoading = false;
+            _fullReads--;
+            EndFirstRead();
         }
-    });
+
+        ReadNewGenerationIfNeeded();
+    }
 
     private async Task ReadSourcesAsync()
     {
@@ -408,11 +429,10 @@ public sealed partial class PagesViewModel : ViewModelBase
             return;
         }
 
-        // A failed update is not offered again once the sources have been read anew.
-        if (IsUpdateRetryPending)
+        // A stop or a wait is old news once the sources are read anew; a failure is not.
+        if (_updateProblem is { Kind: not UpdateProblemKind.Failed })
         {
-            _retryAction = null;
-            NotifySourceState();
+            SetUpdateProblem(null);
         }
 
         HasConfluenceConfiguration =
@@ -465,9 +485,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         Project(result.Value);
         MarkSourcesRead();
         ConfluenceCliResult<SourceStatusContract> status = await _cliClient.GetSourceStatusAsync(CancellationToken.None);
-        _sourceStatus = status.IsSuccess ? status.Value : null;
-        if (_sourceStatus?.SelectionCurrent == false) { SourceAdded = true; }
-        NotifySourceState();
+        TakeSourceStatus(status.IsSuccess ? status.Value : null);
         SetQuietState(Spaces.Count == 0 ? UiStrings.PagesNoSpaces : UiStrings.PagesReady);
     }
 
@@ -687,20 +705,23 @@ public sealed partial class PagesViewModel : ViewModelBase
         return RunMutationAsync(() => _mutations!.RemovePageAsync(page.SpaceKey, page.PageId, page.Title, IsReadOnly, CancellationToken.None));
     }
 
-    private async Task RunMutationAsync(
+    private async Task<MutationOutcome> RunMutationAsync(
         Func<Task<bool>> action,
-        Func<ConfluenceCliOperationException, string?>? cliFailureOverride = null)
+        Func<ConfluenceCliOperationException, string?>? cliFailureOverride = null,
+        bool changesSources = true)
     {
-        _retryAction = () => RunMutationAsync(action, cliFailureOverride);
+        _sourceWork++;
+        _retryAction = () => RunMutationAsync(action, cliFailureOverride, changesSources);
         ClearSourceError();
         IsBusy = true;
         string terminalMessage;
         bool failed = false;
         bool tokenRefused = false;
+        bool changed = false;
         try
         {
-            bool changed = await action();
-            SourceAdded = SourceAdded || changed;
+            changed = await action();
+            SourceAdded = SourceAdded || changed && changesSources;
             terminalMessage = changed ? UiStrings.PagesMutationCommitted : UiStrings.PagesMutationCancelled;
         }
         catch (ConfluenceConfigRefreshRequiredException)
@@ -730,10 +751,40 @@ public sealed partial class PagesViewModel : ViewModelBase
         }
 
         await RefreshAsync();
-        StateMessage = terminalMessage;
-        HasSourceError = failed || HasSourceError;
+        if (failed)
+        {
+            StateMessage = terminalMessage;
+            SetOwnError(true);
+        }
+        else
+        {
+            ShowChangeOutcome(terminalMessage, changed);
+        }
+
         if (tokenRefused) { MarkTokenRefused(true); }
         NotifySourceState();
+        ReadNewGenerationIfNeeded();
+        return failed ? MutationOutcome.Failed : changed ? MutationOutcome.Saved : MutationOutcome.Unchanged;
+    }
+
+    // The read that follows a change may fail: what was saved and why the list is missing are both said.
+    private void ShowChangeOutcome(string sentence, bool saved)
+    {
+        if (!_hasOwnError)
+        {
+            StateMessage = sentence;
+        }
+        else if (saved)
+        {
+            StateMessage = $"{sentence} {StateMessage}";
+        }
+    }
+
+    private enum MutationOutcome
+    {
+        Failed,
+        Saved,
+        Unchanged,
     }
 
     private void Project(PagesContract contract)

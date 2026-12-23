@@ -20,7 +20,7 @@ public sealed partial class PagesViewModel
     {
         _reconnectingExisting = HasConfluenceConfiguration;
         // Only a failure that is still shown is restarted; a past success is never repeated.
-        _retryAfterReconnect = HasSourceError ? _retryAction : null;
+        _retryAfterReconnect = HasFailedUpdate ? ApplySourcesAsync : _hasOwnError ? _retryAction : null;
         NeedsCredential = true;
         ShowAddSource = true;
         NotifyReconnect();
@@ -54,12 +54,17 @@ public sealed partial class PagesViewModel
         if (!_reconnectingExisting) { await InspectSourceAsync(); return; }
         if (SetupExpiryDate is not DateTime date || _mutations is null) { StateMessage = UiStrings.FlowConnectFirst; return; }
         Func<Task>? resume = _retryAfterReconnect;
-        await RunMutationAsync(() => _mutations.UpdateCredentialExpiryAsync(ToEndOfLocalDay(date), IsReadOnly, CancellationToken.None));
-        if (HasSourceError) { return; }
+        MutationOutcome outcome = await RunMutationAsync(
+            () => _mutations.UpdateCredentialExpiryAsync(ToEndOfLocalDay(date), IsReadOnly, CancellationToken.None),
+            changesSources: false);
+        if (outcome == MutationOutcome.Failed) { return; }
+        bool readFailed = _hasOwnError;
         _reconnectingExisting = false;
         NeedsCredential = false;
         ShowAddSource = false;
         NotifyReconnect();
+        // The date is saved, but the sources could not be read: nothing long is started on that access.
+        if (readFailed) { return; }
         if (resume is not null) { await resume(); return; }
         _accessSaved = true;
         NotifySourceState();
