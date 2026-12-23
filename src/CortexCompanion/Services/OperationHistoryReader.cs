@@ -19,6 +19,8 @@ public sealed class OperationHistoryReader(AppPaths paths)
     private const int ExitSkipped = 3;
 
     private const string DownloadFailurePrefix = "SyncExit";
+    private const string IndexKindPrefix = "Index";
+    private const string UnreadPagesCode = "partial_failure";
     private const string IndexFailurePrefix = "IndexExit";
     private const string IndexCancelledKind = "IndexCancelled";
     private const string IndexActiveKind = "IndexAlreadyActive";
@@ -41,7 +43,10 @@ public sealed class OperationHistoryReader(AppPaths paths)
         ReportEvidence Report,
         int? ExitCode,
         string? LaunchError,
-        bool IndexUsable);
+        bool IndexUsable)
+    {
+        public int? PagesNotRead { get; init; }
+    }
 
     /// <summary>Loads both worker stores so one corrupt record cannot hide the remaining records.</summary>
     /// <remarks>
@@ -149,19 +154,38 @@ public sealed class OperationHistoryReader(AppPaths paths)
             result.ExitCode == AppConstants.CliExitLocked ? HistoryOutcome.Locked : HistoryOutcome.Failed;
         string output = await ReadTextAsync(directory, SyncRunPersistence.StandardOutputFileName, token);
         ReportEvidence report = result is { Cancelled: false }
-            ? ReadReport(output, success, state.RunId)
+            ? ReadReport(output, success, result.LaunchError is null ? result.ExitCode : null, state.RunId)
             : ReportEvidence.None;
         bool usable = result is { LaunchError: null, Cancelled: false } &&
             (success || SyncReportOutcome.TryReadUsable(output, result.ExitCode, out _));
+        outcome = report.Outcome ?? outcome;
+        int? pagesNotRead = null;
+        if (state.RunKind == SyncRunKind.Confluence && result is { LaunchError: null, Cancelled: false })
+        {
+            // Older downloads ended like this when nothing was due.
+            if (ConfluenceCliClient.MapExitCode(result.ExitCode) == CortexExitCode.NotDue)
+            {
+                outcome = HistoryOutcome.Succeeded;
+            }
+            else if (result.ExitCode == AppConstants.CliExitSuccess)
+            {
+                pagesNotRead = ReadPagesNotRead(output);
+                outcome = pagesNotRead is null ? outcome : HistoryOutcome.Partial;
+            }
+        }
+
         return new(
             state.WorkerStartedAt,
             result?.CompletedAt,
             state.RunKind,
-            report.Outcome ?? outcome,
+            outcome,
             report,
             result?.ExitCode,
             result?.LaunchError,
-            usable);
+            usable)
+        {
+            PagesNotRead = pagesNotRead,
+        };
     }
 
     private static OperationHistoryEntry Describe(string id, RunEvidence run)
@@ -174,7 +198,9 @@ public sealed class OperationHistoryReader(AppPaths paths)
             Counts = run.Report.Counts,
             ErrorCount = run.Report.ErrorCount,
             Problems = run.Report.Problems,
-            DownloadExitCode = failed && confluence ? run.ExitCode : null,
+            PagesNotRead = run.PagesNotRead,
+            // A download that ended well has no failure to explain, only its unread pages.
+            DownloadExitCode = failed && confluence && run.PagesNotRead is null ? run.ExitCode : null,
             DocumentsExitCode = failed && !confluence ? run.ExitCode : null,
             LaunchError = run.LaunchError,
         };
@@ -218,6 +244,7 @@ public sealed class OperationHistoryReader(AppPaths paths)
                 report = ReadReport(
                     await ReadTextAsync(directory, ScheduledRunPersistence.SyncStandardOutputFileName, token),
                     success,
+                    result.ExitCode,
                     id);
                 if (result.ExitCode != ExitSkipped) { outcome = report.Outcome ?? outcome; }
             }
@@ -233,9 +260,20 @@ public sealed class OperationHistoryReader(AppPaths paths)
                     outcome = success ? run.Evidence.Outcome :
                         result.ExitCode != AppConstants.CliExitError ? HistoryOutcome.Failed :
                         run.Evidence.IndexUsable ? HistoryOutcome.Partial :
-                        run.Evidence.Outcome == HistoryOutcome.Locked ? HistoryOutcome.Locked : HistoryOutcome.Failed;
+                        // A failed download stays a failure, even when indexing was refused.
+                        run.Evidence.Outcome == HistoryOutcome.Locked &&
+                        result.FailureKind?.StartsWith(IndexKindPrefix, StringComparison.Ordinal) == true
+                            ? HistoryOutcome.Locked
+                            : HistoryOutcome.Failed;
                 }
             }
+        }
+
+        int? pagesNotRead = null;
+        if (outcome == HistoryOutcome.Succeeded)
+        {
+            pagesNotRead = ReadPagesNotRead(await ReadDownloadOutputAsync(directory, token));
+            outcome = pagesNotRead is null ? outcome : HistoryOutcome.Partial;
         }
 
         bool failed = outcome is HistoryOutcome.Failed or HistoryOutcome.Partial;
@@ -248,6 +286,7 @@ public sealed class OperationHistoryReader(AppPaths paths)
             Counts = report.Counts,
             ErrorCount = report.ErrorCount,
             Problems = report.Problems,
+            PagesNotRead = pagesNotRead,
             DownloadExitCode = download,
             DocumentsExitCode = documents,
             FailureKind = result?.FailureKind,
@@ -261,7 +300,40 @@ public sealed class OperationHistoryReader(AppPaths paths)
             ? code
             : null;
 
-    private static ReportEvidence ReadReport(string output, bool success, string id)
+    // The pages are a detail of a run that ended well: an output that cannot be read must not hide the run.
+    private static async Task<string> ReadDownloadOutputAsync(string directory, CancellationToken token)
+    {
+        try
+        {
+            return await ReadTextAsync(directory, ScheduledRunPersistence.SyncStandardOutputFileName, token);
+        }
+        catch (Exception exception) when (IsUnreadable(exception))
+        {
+            FileLogger.Error("The output of a scheduled download could not be read", exception);
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Reads how many pages a published download could not read, null when its output does not say so.
+    /// The download prints the result of its attempt, which is not a versioned sync report.
+    /// </summary>
+    private static int? ReadPagesNotRead(string output)
+    {
+        using JsonDocument? document = SyncReportOutcome.TryParse(output);
+        return document is not null && document.RootElement.ValueKind == JsonValueKind.Object &&
+            document.RootElement.TryGetProperty("health", out JsonElement health) &&
+            health.ValueKind == JsonValueKind.Object &&
+            health.TryGetProperty("error_code", out JsonElement code) &&
+            code.ValueKind == JsonValueKind.String && code.GetString() == UnreadPagesCode &&
+            health.TryGetProperty("counts", out JsonElement counts) && counts.ValueKind == JsonValueKind.Object &&
+            counts.TryGetProperty("failed", out JsonElement failed) && failed.ValueKind == JsonValueKind.Number &&
+            failed.TryGetInt32(out int pages) && pages >= 0
+                ? pages
+                : null;
+    }
+
+    private static ReportEvidence ReadReport(string output, bool success, int? exitCode, string id)
     {
         if (!output.TrimStart().StartsWith('{')) { return ReportEvidence.None; }
         using JsonDocument document = JsonDocument.Parse(output);
@@ -282,8 +354,9 @@ public sealed class OperationHistoryReader(AppPaths paths)
         };
         (HistoryCounts? counts, int? errors) = ReadCounts(report, id);
 
-        // A run that added, removed, kept and left out nothing did nothing: the folder was not read.
-        if (outcome == HistoryOutcome.Partial && counts is { Published: 0, Removed: 0, Skipped: 0, Empty: 0 })
+        // The rule of Synchronization, Home and the schedule: a partial run that did not leave
+        // a usable search failed.
+        if (outcome == HistoryOutcome.Partial && !SyncReportOutcome.TryReadUsable(output, exitCode, out _))
         {
             outcome = HistoryOutcome.Failed;
         }
@@ -410,6 +483,9 @@ public sealed record OperationHistoryEntry(string Id, DateTimeOffset? StartedAt,
 
     /// <summary>Gets the problems listed by the documents report.</summary>
     public IReadOnlyList<HistoryProblem> Problems { get; init; } = [];
+
+    /// <summary>Gets how many pages a download that ended well could not read, null when it read them all.</summary>
+    public int? PagesNotRead { get; init; }
 
     /// <summary>Gets the exit code of a failed download.</summary>
     public int? DownloadExitCode { get; init; }

@@ -115,8 +115,8 @@ public sealed class UpdateAndHistoryTests
     [DataRow("invalid_configuration", nameof(UiStrings.HistoryReasonInvalidSettings))]
     [DataRow("invalid_section", nameof(UiStrings.HistoryReasonInvalidSettings))]
     [DataRow("chroma_publication_failed", nameof(UiStrings.HistoryReasonNotSaved))]
-    [DataRow("lexical_publication_failed", nameof(UiStrings.HistoryReasonNotSaved))]
-    [DataRow("lexical_preparation_failed", nameof(UiStrings.HistoryReasonNotSaved))]
+    [DataRow("lexical_publication_failed", nameof(UiStrings.HistoryReasonWordSearch))]
+    [DataRow("lexical_preparation_failed", nameof(UiStrings.HistoryReasonWordSearch))]
     [DataRow("incompatible_index", nameof(UiStrings.HistoryReasonIncompatibleIndex))]
     [DataRow("inconsistent_generation", nameof(UiStrings.HistoryReasonInconsistentGeneration))]
     [DataRow("unexpected_error", nameof(UiStrings.HistoryReasonUnexpected))]
@@ -136,9 +136,14 @@ public sealed class UpdateAndHistoryTests
         Assert.AreEqual(
             Sentence(
                 UiStrings.FormatHistoryCountChanged(3), UiStrings.FormatHistoryCountRemoved(2),
-                UiStrings.FormatHistoryCountCurrent(5), UiStrings.FormatHistoryCountLeftOut(2),
-                UiStrings.FormatHistoryCountProblem(4)),
+                UiStrings.FormatHistoryCountLeftOut(2), UiStrings.FormatHistoryCountProblem(4)),
             HistoryText.CountsSentence(new(3, 2, 7, 2, 4), false));
+        Assert.AreEqual(
+            Sentence(UiStrings.FormatHistoryCountRemoved(2), UiStrings.FormatHistoryCountCurrent(7)),
+            HistoryText.CountsSentence(new(0, 2, 7, 0, 0), true));
+        Assert.AreEqual(
+            Sentence(UiStrings.FormatHistoryCountCurrent(5), UiStrings.FormatHistoryCountLeftOut(2)),
+            HistoryText.CountsSentence(new(0, 0, 7, 2, 0), true));
         // A document that became empty is counted as removed, never as up to date.
         Assert.AreEqual(
             Sentence(UiStrings.FormatHistoryCountRemoved(1), UiStrings.FormatHistoryCountLeftOut(1)),
@@ -275,12 +280,12 @@ public sealed class UpdateAndHistoryTests
     }
 
     [TestMethod]
-    [DataRow("\"published_files\":0,\"removed_files\":0,\"skipped_files\":0,\"empty_files\":0", HistoryOutcome.Failed)]
+    [DataRow("\"published_files\":0,\"removed_files\":0,\"skipped_files\":0,\"empty_files\":0", HistoryOutcome.Partial)]
     [DataRow("\"published_files\":1,\"removed_files\":0,\"skipped_files\":0,\"empty_files\":0", HistoryOutcome.Partial)]
     [DataRow("\"published_files\":0,\"removed_files\":1,\"skipped_files\":0,\"empty_files\":0", HistoryOutcome.Partial)]
     [DataRow("\"published_files\":0,\"removed_files\":0,\"skipped_files\":1,\"empty_files\":0", HistoryOutcome.Partial)]
     [DataRow("\"published_files\":0,\"removed_files\":0,\"skipped_files\":0,\"empty_files\":1", HistoryOutcome.Partial)]
-    public async Task APartialReportThatDidNothingIsAFailure(string counters, HistoryOutcome expected)
+    public async Task APartialReportOfDamagedFilesIsNotAFailureWhateverItsCounters(string counters, HistoryOutcome expected)
     {
         using TemporaryDirectory temporary = new();
         AppPaths paths = new(temporary.Path);
@@ -294,7 +299,8 @@ public sealed class UpdateAndHistoryTests
             Path.Combine(directory, "stdout.log"),
             "{\"contract_version\":1,\"operation\":\"sync\",\"status\":\"partial\",\"counters\":{" + counters +
             ",\"errors\":1},\"errors\":[{\"code\":\"extraction_failed\",\"phase\":\"extract\",\"path\":\"a.pdf\"}]," +
-            "\"errors_truncated\":false,\"recommendation\":\"check_sources\"}");
+            "\"errors_truncated\":false,\"recommendation\":\"check_sources\"," +
+            "\"indexes\":{\"chroma\":\"ok\",\"lexical\":\"ok\"}}");
         await SyncRunPersistence.WriteJsonAtomicAsync(
             Path.Combine(directory, "result.json"),
             new SyncWorkerResult { ExitCode = 1, CompletedAt = DateTimeOffset.UtcNow },

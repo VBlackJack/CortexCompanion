@@ -21,19 +21,34 @@ public sealed record HistoryLine(string? Name, string Reason, string? Path)
 }
 
 /// <summary>Says one retained operation in words and offers the one action that still makes sense.</summary>
-public sealed class HistoryRow
+public sealed class HistoryRow : ViewModelBase
 {
     private const int ShownProblems = 20;
     private const string IndexFileName = "lexical.db";
     private const string PagesFolderName = "markdown";
     private const string PageExtension = ".md";
     private const string TechnicalSeparator = " | ";
+    private const string IndexKindPrefix = "Index";
+    private const string HandshakeKindPrefix = "Handshake";
+    private const string CliMissingKindPrefix = "CliMissing";
+    private const string IndexNotSavedKind = "IndexOutputPersistenceFailed";
+    private const string IndexVanishedKind = "IndexVanished";
+    private const string IndexUnreadableKind = "IndexUnreadable";
+    private string _copyNotice = string.Empty;
 
     /// <summary>Initializes the texts of one record.</summary>
     /// <param name="entry">The record.</param>
     /// <param name="isNewest">Only the newest record offers an action: an older problem may be solved.</param>
     /// <param name="now">The current time, for the date said in words.</param>
-    public HistoryRow(OperationHistoryEntry entry, bool isNewest, DateTimeOffset now)
+    /// <param name="followsNewestDocumentsRun">
+    /// Whether this record is directly under a newest record of kind documents: the same update may
+    /// have failed its download first, which only a new access token repairs.
+    /// </param>
+    public HistoryRow(
+        OperationHistoryEntry entry,
+        bool isNewest,
+        DateTimeOffset now,
+        bool followsNewestDocumentsRun = false)
     {
         ArgumentNullException.ThrowIfNull(entry);
         Entry = entry;
@@ -71,7 +86,14 @@ public sealed class HistoryRow
         {
             ChooseAction(entry);
         }
+        else if (followsNewestDocumentsRun && entry.Kind == HistoryKind.Confluence && IsTokenRefused(entry))
+        {
+            OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
+        }
     }
+
+    /// <summary>Gets or sets what the last copy of the technical details did, empty when none is shown.</summary>
+    public string CopyNotice { get => _copyNotice; set => SetProperty(ref _copyNotice, value); }
 
     /// <summary>Gets the record behind this row.</summary>
     public OperationHistoryEntry Entry { get; }
@@ -132,8 +154,19 @@ public sealed class HistoryRow
             lines.Add(Sentence(SyncViewModel.FormatExitCode(SyncRunKind.Confluence, download, entry.LaunchError)));
         }
 
+        bool downloadNotDone = IsDownloadNotDone(entry);
+        if (downloadNotDone)
+        {
+            lines.Add(Sentence(UiStrings.SyncDownloadFailed));
+        }
+
+        if (entry.PagesNotRead is { } pages)
+        {
+            lines.Add(new(UiStrings.HomePagesNotReadTitle, UiStrings.FormatHomePagesNotReadDetail(pages), null));
+        }
+
         HistoryProblem[] problems = [.. entry.Problems.Where(problem => problem.Code != HistoryText.LockUnavailable)];
-        lines.AddRange(problems.Take(ShownProblems).Select(Describe));
+        lines.AddRange(problems.Take(ShownProblems).Select(problem => Describe(problem, entry.Counts)));
         string more = string.Empty;
         if (problems.Length > 0)
         {
@@ -151,9 +184,14 @@ public sealed class HistoryRow
             {
                 lines.Add(Sentence(SyncViewModel.FormatExitCode(SyncRunKind.LocalDocuments, null, launch)));
             }
-            else if (entry.HasOtherFailure)
+            else if (entry.HasOtherFailure && !downloadNotDone)
             {
-                lines.Add(Sentence(UiStrings.SyncLaunchFailed));
+                lines.Add(Sentence(entry.FailureKind switch
+                {
+                    IndexNotSavedKind => UiStrings.SyncOutputPersistenceFailed,
+                    IndexVanishedKind or IndexUnreadableKind => UiStrings.HistoryInspect,
+                    _ => UiStrings.SyncLaunchFailed,
+                }));
             }
         }
 
@@ -167,9 +205,19 @@ public sealed class HistoryRow
 
     private static HistoryLine Sentence(string reason) => new(null, reason, null);
 
-    private static HistoryLine Describe(HistoryProblem problem)
+    // A failure outside the two steps that is not about indexing or the program is the download's.
+    private static bool IsDownloadNotDone(OperationHistoryEntry entry) =>
+        entry is { HasOtherFailure: true, FailureKind: { } kind } &&
+        !kind.StartsWith(IndexKindPrefix, StringComparison.Ordinal) &&
+        !kind.StartsWith(HandshakeKindPrefix, StringComparison.Ordinal) &&
+        !kind.StartsWith(CliMissingKindPrefix, StringComparison.Ordinal);
+
+    private static bool IsTokenRefused(OperationHistoryEntry entry) =>
+        entry.DownloadExitCode is { } code && ConfluenceCliClient.MapExitCode(code) == CortexExitCode.Auth;
+
+    private static HistoryLine Describe(HistoryProblem problem, HistoryCounts? counts)
     {
-        string reason = HistoryText.Reason(problem.Code);
+        string reason = HistoryText.Reason(problem.Code, counts);
         if (string.IsNullOrWhiteSpace(problem.Path) || problem.Code is HistoryText.InconsistentGeneration or
             HistoryText.LexicalPreparationFailed or HistoryText.UnexpectedError or HistoryText.DataMigrationRequired)
         {
@@ -225,11 +273,21 @@ public sealed class HistoryRow
     {
         bool Has(params string[] codes) => entry.Problems.Any(problem => codes.Contains(problem.Code));
 
+        // No page of Companion holds these settings, and another try reads them again.
+        if (entry.Problems.Any(problem => HistoryText.ConcernsDownloadedPages(problem.Code, entry.Counts)))
+        {
+            return;
+        }
+
         if (entry.Outcome == HistoryOutcome.Partial)
         {
             if (Has(HistoryText.SectionUnavailable))
             {
                 OpenSection(PageSection.Sections, UiStrings.HomeOpenSettings);
+            }
+            else if (IsTokenRefused(entry))
+            {
+                OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
             }
 
             return;
@@ -240,11 +298,16 @@ public sealed class HistoryRow
         {
             OpenSection(PageSection.DocumentsFolder, UiStrings.HomeOpenSettings);
         }
-        else if (entry.DownloadExitCode is { } code && ConfluenceCliClient.MapExitCode(code) == CortexExitCode.Auth)
+        else if (IsTokenRefused(entry))
         {
             OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
         }
-        else if (!Has(HistoryText.IncompatibleIndex))
+        else if (entry.DownloadExitCode is { } code &&
+            ConfluenceCliClient.MapExitCode(code) == CortexExitCode.InvalidInput)
+        {
+            OpenSection(PageSection.AddConfluencePages, UiStrings.HomeOpenSources);
+        }
+        else if (!Has(HistoryText.IncompatibleIndex, HistoryText.DataMigrationRequired))
         {
             ShowsRetry = true;
         }

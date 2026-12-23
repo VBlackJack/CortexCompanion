@@ -175,11 +175,11 @@ Copies kept: {1:N0}.</value></data>
   <data name="SyncDownloadFailed" xml:space="preserve"><value>The download failed. Try again. If it continues, open the technical details of Synchronization.</value></data>
   <data name="SyncDownloadSettingsUnreadable" xml:space="preserve"><value>The Confluence settings cannot be read. Open My sources to see what is wrong.</value></data>
   <data name="ExperienceUpdateHelpLocal" xml:space="preserve"><value>Adds new and changed documents of your folder to the search.</value></data>
-  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document could not be read: see the history.</value></data>
+  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document or folder could not be read: see the history.</value></data>
   <data name="ExperienceSectionsUnavailableOne" xml:space="preserve"><value>1 section folder cannot be found. Its documents stay searchable but are no longer updated.</value></data>
   <data name="HistoryRefreshName" xml:space="preserve"><value>Refresh the history</value></data>
   <data name="HistoryStatsRefreshName" xml:space="preserve"><value>Refresh the statistics</value></data>
-  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex could not read it: damaged, protected by a password, or not a real document.</value></data>
+  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex could not read it: in use by another program, access refused, damaged, protected by a password, or a text not saved in UTF-8.</value></data>
   <data name="HistoryReasonFolderUnreadable" xml:space="preserve"><value>This folder could not be opened. Check its access rights. Its documents stay searchable.</value></data>
   <data name="HistoryReasonVaultEmpty" xml:space="preserve"><value>The documents folder was empty, so nothing was removed from the search. Is the drive connected?</value></data>
   <data name="HistoryReasonVaultUnavailable" xml:space="preserve"><value>The documents folder was not found.</value></data>
@@ -195,6 +195,9 @@ Copies kept: {1:N0}.</value></data>
   <data name="HistoryMoreOne" xml:space="preserve"><value>and 1 more</value></data>
   <data name="HistoryMoreMany" xml:space="preserve"><value>and {0} more</value></data>
   <data name="HistoryCopy" xml:space="preserve"><value>Copy the technical details</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>Technical details copied.</value></data>
+  <data name="HistoryReasonIngestionSettings" xml:space="preserve"><value>The settings of the downloaded Confluence pages (ingestion.toml) are not valid: these pages were not checked.</value></data>
+  <data name="HistoryReasonWordSearch" xml:space="preserve"><value>The search by words could not be updated. Update your documents again.</value></data>
   <data name="HistoryCountChangedOne" xml:space="preserve"><value>{0} added or changed</value></data>
   <data name="HistoryCountChangedMany" xml:space="preserve"><value>{0} added or changed</value></data>
   <data name="HistoryCountRemovedOne" xml:space="preserve"><value>{0} removed</value></data>
@@ -206,7 +209,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HistoryCountProblemOne" xml:space="preserve"><value>{0} with a problem</value></data>
   <data name="HistoryCountProblemMany" xml:space="preserve"><value>{0} with a problem</value></data>
   <data name="HistoryCountSentence" xml:space="preserve"><value>{0}.</value></data>
-  <data name="HistoryCountNothing" xml:space="preserve"><value>Nothing had changed.</value></data>
+  <data name="HistoryCountNothing" xml:space="preserve"><value>No Markdown or PDF document was found.</value></data>
   <data name="HistoryStatsSurfaceMcp" xml:space="preserve"><value>AI tools</value></data>
   <data name="HistoryStatsSurfaceDesktop" xml:space="preserve"><value>Companion</value></data>
   <data name="HistoryStatsSurfaceCli" xml:space="preserve"><value>Command line</value></data>
@@ -539,7 +542,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HistoryFailed" xml:space="preserve"><value>Failed</value></data>
   <data name="HistoryPartial" xml:space="preserve"><value>Done, with something to check</value></data>
   <data name="HistoryLocked" xml:space="preserve"><value>Not started: another update was running</value></data>
-  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents could not be read: see the history.</value></data>
+  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents or folders could not be read: see the history.</value></data>
   <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} section folders cannot be found. Their documents stay searchable but are no longer updated.</value></data>
   <data name="HistoryReadFailed" xml:space="preserve"><value>The history could not be read. Refresh to try again.</value></data>
   <data name="HistoryLoading" xml:space="preserve"><value>Loading history...</value></data>

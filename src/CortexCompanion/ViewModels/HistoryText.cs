@@ -27,17 +27,26 @@ internal static class HistoryText
     // Reported when another update holds the lock: the result of the run already says it.
     internal const string LockUnavailable = "lock_unavailable";
 
+    /// <summary>Gets whether a problem is about the settings of the downloaded Confluence pages.</summary>
+    /// <remarks>Invalid main settings stop the run before any file: a counted file means the other settings.</remarks>
+    internal static bool ConcernsDownloadedPages(string code, HistoryCounts? counts) =>
+        code == InvalidConfiguration &&
+        (counts is { Published: > 0 } or { Removed: > 0 } or { Skipped: > 0 } or { Empty: > 0 });
+
     /// <summary>Gives the reason behind one error code of a report.</summary>
-    internal static string Reason(string code) => code switch
+    /// <param name="code">The code of the report.</param>
+    /// <param name="counts">The counters of the same report, when known.</param>
+    internal static string Reason(string code, HistoryCounts? counts = null) => code switch
     {
+        _ when ConcernsDownloadedPages(code, counts) => UiStrings.HistoryReasonIngestionSettings,
         ExtractionFailed => UiStrings.HistoryReasonExtraction,
         FolderUnreadable => UiStrings.HistoryReasonFolderUnreadable,
         VaultEmpty => UiStrings.HistoryReasonVaultEmpty,
         VaultUnavailable => UiStrings.HistoryReasonVaultUnavailable,
         SectionUnavailable => UiStrings.HistoryReasonSectionUnavailable,
         InvalidConfiguration or InvalidSection => UiStrings.HistoryReasonInvalidSettings,
-        ChromaPublicationFailed or LexicalPublicationFailed or LexicalPreparationFailed =>
-            UiStrings.HistoryReasonNotSaved,
+        ChromaPublicationFailed => UiStrings.HistoryReasonNotSaved,
+        LexicalPublicationFailed or LexicalPreparationFailed => UiStrings.HistoryReasonWordSearch,
         IncompatibleIndex => UiStrings.HistoryReasonIncompatibleIndex,
         InconsistentGeneration => UiStrings.HistoryReasonInconsistentGeneration,
         UnexpectedError => UiStrings.HistoryReasonUnexpected,
@@ -62,11 +71,13 @@ internal static class HistoryText
         }
 
         // A document that became empty counts in "empty" and in "removed", not in "skipped".
+        // The report does not say how many did, so the current ones are then not counted.
+        int current = counts is { Removed: > 0, Empty: > 0 } ? 0 : Math.Max(0, counts.Skipped - counts.Empty);
         (int Count, Func<int, string> Format)[] parts =
         [
             (counts.Published, UiStrings.FormatHistoryCountChanged),
             (counts.Removed, UiStrings.FormatHistoryCountRemoved),
-            (Math.Max(0, counts.Skipped - counts.Empty), UiStrings.FormatHistoryCountCurrent),
+            (current, UiStrings.FormatHistoryCountCurrent),
             (counts.Empty, UiStrings.FormatHistoryCountLeftOut),
             (counts.Errors, UiStrings.FormatHistoryCountProblem),
         ];

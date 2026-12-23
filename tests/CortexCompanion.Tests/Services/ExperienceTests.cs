@@ -22,7 +22,8 @@ public sealed class ExperienceTests
         {"contract_version":1,"operation":"sync","status":"partial",
         "counters":{"published_files":3,"removed_files":1,"skipped_files":7,"empty_files":2,"errors":1},
         "errors":[{"path":"notes/locked.md","code":"read_failed","phase":"read"}],
-        "errors_truncated":true,"recommendation":"retry_sync"}
+        "errors_truncated":true,"recommendation":"check_sources",
+        "indexes":{"chroma":"ok","lexical":"ok"}}
         """;
 
     /// <summary>A Cortex sync report where only an unreadable source failed and both indexes stayed healthy.</summary>

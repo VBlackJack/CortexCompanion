@@ -175,11 +175,11 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SyncDownloadFailed" xml:space="preserve"><value>Le téléchargement a échoué. Réessayez. Si cela continue, ouvrez les détails techniques de Synchronisation.</value></data>
   <data name="SyncDownloadSettingsUnreadable" xml:space="preserve"><value>Les réglages Confluence sont illisibles. Ouvrez Mes sources pour voir ce qui ne va pas.</value></data>
   <data name="ExperienceUpdateHelpLocal" xml:space="preserve"><value>Ajoute à la recherche les documents nouveaux ou modifiés de votre dossier.</value></data>
-  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document n'a pas pu être lu : voir l'historique.</value></data>
+  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document ou dossier n'a pas pu être lu : voir l'historique.</value></data>
   <data name="ExperienceSectionsUnavailableOne" xml:space="preserve"><value>1 dossier de section est introuvable. Ses documents restent consultables mais ne sont plus mis à jour.</value></data>
   <data name="HistoryRefreshName" xml:space="preserve"><value>Actualiser l'historique</value></data>
   <data name="HistoryStatsRefreshName" xml:space="preserve"><value>Actualiser les statistiques</value></data>
-  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex n'a pas pu le lire : abîmé, protégé par un mot de passe ou document non valide.</value></data>
+  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex n'a pas pu le lire : utilisé par un autre programme, accès refusé, abîmé, protégé par un mot de passe, ou texte non enregistré en UTF-8.</value></data>
   <data name="HistoryReasonFolderUnreadable" xml:space="preserve"><value>Ce dossier n'a pas pu être ouvert. Vérifiez ses droits d'accès. Ses documents restent consultables.</value></data>
   <data name="HistoryReasonVaultEmpty" xml:space="preserve"><value>Le dossier de documents était vide : rien n'a été retiré de la recherche. Le lecteur est-il branché ?</value></data>
   <data name="HistoryReasonVaultUnavailable" xml:space="preserve"><value>Le dossier de documents est introuvable.</value></data>
@@ -195,6 +195,9 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HistoryMoreOne" xml:space="preserve"><value>et 1 autre</value></data>
   <data name="HistoryMoreMany" xml:space="preserve"><value>et {0} autres</value></data>
   <data name="HistoryCopy" xml:space="preserve"><value>Copier les détails techniques</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>Détails techniques copiés.</value></data>
+  <data name="HistoryReasonIngestionSettings" xml:space="preserve"><value>Les réglages des pages Confluence téléchargées (ingestion.toml) ne sont pas valides : ces pages n'ont pas été vérifiées.</value></data>
+  <data name="HistoryReasonWordSearch" xml:space="preserve"><value>La recherche par les mots n'a pas pu être mise à jour. Relancez la mise à jour.</value></data>
   <data name="HistoryCountChangedOne" xml:space="preserve"><value>{0} ajouté ou modifié</value></data>
   <data name="HistoryCountChangedMany" xml:space="preserve"><value>{0} ajoutés ou modifiés</value></data>
   <data name="HistoryCountRemovedOne" xml:space="preserve"><value>{0} retiré</value></data>
@@ -206,7 +209,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HistoryCountProblemOne" xml:space="preserve"><value>{0} en erreur</value></data>
   <data name="HistoryCountProblemMany" xml:space="preserve"><value>{0} en erreur</value></data>
   <data name="HistoryCountSentence" xml:space="preserve"><value>{0}.</value></data>
-  <data name="HistoryCountNothing" xml:space="preserve"><value>Rien n'avait changé.</value></data>
+  <data name="HistoryCountNothing" xml:space="preserve"><value>Aucun document Markdown ou PDF n'a été trouvé.</value></data>
   <data name="HistoryStatsSurfaceMcp" xml:space="preserve"><value>Outils d'IA</value></data>
   <data name="HistoryStatsSurfaceDesktop" xml:space="preserve"><value>Companion</value></data>
   <data name="HistoryStatsSurfaceCli" xml:space="preserve"><value>Ligne de commande</value></data>
@@ -539,7 +542,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HistoryFailed" xml:space="preserve"><value>Échec</value></data>
   <data name="HistoryPartial" xml:space="preserve"><value>Terminée, avec des points à vérifier</value></data>
   <data name="HistoryLocked" xml:space="preserve"><value>Non lancée : une autre mise à jour était en cours</value></data>
-  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents n'ont pas pu être lus : voir l'historique.</value></data>
+  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents ou dossiers n'ont pas pu être lus : voir l'historique.</value></data>
   <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} dossiers de section sont introuvables. Leurs documents restent consultables mais ne sont plus mis à jour.</value></data>
   <data name="HistoryReadFailed" xml:space="preserve"><value>Impossible de lire l'historique. Actualisez pour réessayer.</value></data>
   <data name="HistoryLoading" xml:space="preserve"><value>Chargement de l'historique...</value></data>

@@ -4,6 +4,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
 using CortexCompanion.Commands;
 using CortexCompanion.Constants;
@@ -32,6 +33,7 @@ public sealed class HistoryViewModel : ViewModelBase
     private bool _isStatsBusy;
     private bool _hasStatsDetails;
     private bool _isLoaded;
+    private DateTime _shownOn;
     private string _status = string.Empty;
     private string _statsStatusText = UiStrings.HistoryStatsUnavailable;
     private string _statsLatencyText = string.Empty;
@@ -47,7 +49,7 @@ public sealed class HistoryViewModel : ViewModelBase
         IClipboardService copier = clipboard ?? new WpfClipboardService();
         CopyCommand = CreateReportedCommand<HistoryRow>(row =>
         {
-            copier.SetText(row.TechnicalDetails);
+            Copy(copier, row);
             return Task.CompletedTask;
         });
         Entries.CollectionChanged += OnEntriesChanged;
@@ -86,17 +88,73 @@ public sealed class HistoryViewModel : ViewModelBase
     internal Task<OperationHistoryEntry?> ReadNewestDocumentsRunAsync(CancellationToken cancellationToken) =>
         _reader.ReadNewestDocumentsRunAsync(cancellationToken);
 
+    private void Copy(IClipboardService copier, HistoryRow row)
+    {
+        ClearCopyNotices();
+        try
+        {
+            copier.SetText(row.TechnicalDetails);
+            row.CopyNotice = UiStrings.HistoryCopied;
+        }
+        catch (Exception exception) when (exception is ExternalException or InvalidOperationException)
+        {
+            FileLogger.Error("The technical details could not be copied", exception);
+            row.CopyNotice = UiStrings.SearchCopyFailed;
+        }
+    }
+
+    // Emptied first, also on the same row: a second copy is announced again.
+    private void ClearCopyNotices()
+    {
+        foreach (HistoryRow row in Rows) { row.CopyNotice = string.Empty; }
+    }
+
+    private HistoryRow CreateRow(OperationHistoryEntry entry, int index) =>
+        new(entry, index == 0, Clock(), index == 1 && Entries[0].Kind == HistoryKind.Documents);
+
+    // What a row says of one record. The problems are an array, compared by reference, so only counted.
+    private static (HistoryOutcome, DateTimeOffset?, DateTimeOffset?, int, int?, HistoryCounts?, int?) ContentOf(
+        OperationHistoryEntry entry) =>
+        (entry.Outcome, entry.StartedAt, entry.CompletedAt, entry.Problems.Count, entry.ErrorCount,
+            entry.Counts, entry.PagesNotRead);
+
+    // Rows stay when they can: an open "What happened" stays open and the focus stays where it is.
+    private void Show(IReadOnlyList<OperationHistoryEntry> entries)
+    {
+        ClearCopyNotices();
+        DateTime today = Clock().Date;
+        // The dates are said in words, so another day rewrites them all.
+        bool sameRuns = today == _shownOn && entries.Count == Entries.Count &&
+            entries.Zip(Entries).All(pair => pair.First.Id == pair.Second.Id && pair.First.Kind == pair.Second.Kind);
+        _shownOn = today;
+        if (!sameRuns)
+        {
+            Entries.Clear();
+            foreach (OperationHistoryEntry entry in entries) { Entries.Add(entry); }
+            return;
+        }
+
+        for (int index = 0; index < entries.Count; index++)
+        {
+            if (ContentOf(entries[index]) != ContentOf(Entries[index])) { Entries[index] = entries[index]; }
+        }
+    }
+
     private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
     {
         if (eventArgs is { Action: NotifyCollectionChangedAction.Add, NewItems: [OperationHistoryEntry added] } &&
             eventArgs.NewStartingIndex == Rows.Count)
         {
-            Rows.Add(new HistoryRow(added, Rows.Count == 0, Clock()));
+            Rows.Add(CreateRow(added, Rows.Count));
+        }
+        else if (eventArgs is { Action: NotifyCollectionChangedAction.Replace, NewItems: [OperationHistoryEntry changed] })
+        {
+            Rows[eventArgs.NewStartingIndex] = CreateRow(changed, eventArgs.NewStartingIndex);
         }
         else
         {
             Rows.Clear();
-            foreach (OperationHistoryEntry entry in Entries) { Rows.Add(new HistoryRow(entry, Rows.Count == 0, Clock())); }
+            foreach (OperationHistoryEntry entry in Entries) { Rows.Add(CreateRow(entry, Rows.Count)); }
         }
 
         OnPropertyChanged(nameof(IsEmpty));
@@ -187,8 +245,7 @@ public sealed class HistoryViewModel : ViewModelBase
     {
         Status = UiStrings.HistoryLoading;
         IReadOnlyList<OperationHistoryEntry> entries = await _reader.ReadAsync(CancellationToken.None);
-        Entries.Clear();
-        foreach (OperationHistoryEntry entry in entries) { Entries.Add(entry); }
+        Show(entries);
         _isLoaded = true;
         OnPropertyChanged(nameof(IsEmpty));
         Status = entries.Count == 0 ? UiStrings.HistoryEmpty : string.Empty;

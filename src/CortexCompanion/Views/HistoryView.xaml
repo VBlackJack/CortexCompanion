@@ -81,13 +81,18 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <TextBlock Text="{Binding MoreText}" Style="{StaticResource CollapsedWhenEmptyTextStyle}" Margin="{StaticResource MarginStackItem}" />
-                                            <Button Content="{x:Static localization:UiStrings.HistoryCopy}"
-                                                    AutomationProperties.Name="{Binding CopyAccessibleName}"
-                                                    Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    controls:Icon.Glyph="{StaticResource GlyphCopy}"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    HorizontalAlignment="Left" />
+                                            <controls:ActionRow>
+                                                <Button Content="{x:Static localization:UiStrings.HistoryCopy}"
+                                                        AutomationProperties.Name="{Binding CopyAccessibleName}"
+                                                        Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        controls:Icon.Glyph="{StaticResource GlyphCopy}"
+                                                        Style="{StaticResource SecondaryButtonStyle}" />
+                                                <TextBlock Text="{Binding CopyNotice}"
+                                                           AutomationProperties.LiveSetting="Polite"
+                                                           accessibility:LiveRegionBehavior.Announcement="{Binding CopyNotice}"
+                                                           Style="{StaticResource CollapsedWhenEmptyTextStyle}" />
+                                            </controls:ActionRow>
                                         </StackPanel>
                                     </Expander>
                                     <controls:ActionRow>
