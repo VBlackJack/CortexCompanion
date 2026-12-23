@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+### Added
+
+- Search from Home, and see under "To look at" what needs you, each line with its own button.
+- Update all documents automatically, not only Confluence: the schedule now downloads new Confluence pages when Confluence is set up, then adds new and changed documents of your folder to the search, and it works without Confluence. Existing schedules gain this without being recreated. Confluence is read about once a day, and sooner after a change of your sources.
+- Follow an update on Synchronization: its two steps with their progress, what the last update did, and what closing the window would cost.
+- Show unexpected failures in a red banner above every page, with a button that opens the log folder.
+
+### Changed
+
+- Home says in one banner how your documents are, with one useful action, and follows updates started by the automatic update or another program. The five-step guide is now two first steps, shown until they are done.
+- The schedule page is named "Schedule". It says whether the automatic update is on, when it runs next and how the last one ended; the details of the Windows task are folded away. The proposed start time is 12:30.
+- Search keeps the results on screen while the question is edited and says which question they answer. Filters sit behind one "Filters" header that counts the active ones, the methods have plain names, the section filter appears only when chosen sections are indexed, and each result shows its title, path, date and a readable excerpt.
+- In shared mode, or after a first answer, Companion starts the shared service in the background so that the next searches answer faster.
+- One update at a time runs, from Home and from My sources alike: Confluence download when set up, then the documents folder. A failed download no longer stops the documents folder from being updated.
+- Closing the window asks a question only when a step would be lost.
+- History says in words what each update did and names the files that could not be read and why. Only the newest result offers an action (a refused download keeps its "Reconnect"), a scheduled update and its indexing are one line, and 30 updates of each kind are kept.
+- My sources shows the documents folder first, then Confluence. The add form opens only when asked, and a wrong link is reported under its field.
+- Settings offers saving the folder or connecting AI tools only when there is something to do. The token, shared service, team settings and connection sections are folded.
+- Plain words everywhere: "access token" instead of "PAT", "shared service", "team settings", "AI tools". Internal codes and messages are only under the technical details.
+- The same quiet frame on every page: one page header, one button style, one banner style, icons in the navigation, and dialogs that fit small screens and follow the theme.
+- The first page shows the true state of the documents at start and does not report a problem before it knows one. Going back to a page reads again only when the last read is old.
+
+### Fixed
+
+- Say when an action failed instead of only writing it to the log, and explain an unexpected error before the application closes. A failed save can no longer look like a success.
+- Stopping an update ends the whole update and is not reported as a failure.
+- A run cut by a shutdown no longer stays in the history storage for ever.
+- A download that could not read some pages is no longer reported as done, and says how many.
+- The schedule can be turned off without Cortex.
+- The question asked before stopping the shared service uses its current state, and an unknown state is never called idle.
+- Programs opened from Companion no longer keep its folder in use.
+
 ## [2026.1205.00] - 2026-12-05
 
 ### Changed
@@ -134,6 +166,9 @@
 
 ### Added
 
+- The documents folder card on My sources shows the saved path, never an unsaved one, and Home keeps the update times under its detailed status.
+- One document update reads the Confluence sources then indexes, or indexes local documents directly without Confluence; a failed download stops it.
+- Runs recorded before the folder and configuration were kept stay unconfirmed until a successful update, and an unreadable or changed configuration produces no readiness evidence.
 - Unified local and Confluence source inventory with a guided document update action.
 - Readiness-based home guidance, a persistent source-selection summary, and a resizable search preview with empty-result recovery actions.
 - Progressive settings with a direct connection shortcut when Cortex is unavailable.
@@ -170,6 +205,7 @@
 
 ### Added
 
+- Widening a source that tracks single pages to a page and its subtree makes every listed page a root; the review shows what that adds before anything is written.
 - Offer to merge a page the source already collects instead of refusing it. The scope
   window says up front that the source collects the page, and once the scope is chosen a
   review shows the two merges side by side: widen the source, keeping everything it
@@ -273,6 +309,7 @@
 - Carry the timeout fact on the CLI operation error, so the four places that present
   it no longer pass a hardcoded false and can reach the message that names the cause.
 - Keep machine progress records out of the sentence read aloud in the live region.
+- The paired Cortex measures a Confluence scope with indexed counts, so adding a source in a large space answers in about a second.
 
 ## [2026.0906.02] - 2026-09-06
 
@@ -288,6 +325,8 @@
 - Collect/index follow-up for saved changes and a useful route for already covered pages.
 - Preserve the distinction between a missing allowlist and an explicitly emptied
   allowlist, including last-source removal. Requires the paired Cortex change.
+- The page tree is limited to 10,000 pages and a partial read is never shown as complete.
+- Removing a source never deletes the originals in Confluence, and reconnecting resumes the failed action without adding the source twice.
 
 ## [2026.0906.01] - 2026-09-06
 
@@ -306,6 +345,7 @@
 - Retained manual and scheduled operation history with explicit partial,
   cancelled, unconfirmed and unreadable outcomes, exact available counters,
   error samples and recovery navigation.
+- History keeps ten completed runs of each kind and reads at most 100 run folders of each; published files count additions and modifications together.
 - On-demand stable release checks showing both installed versions and the
   available version, with navigation to the official combined installer.
 - Search preview and explicit excerpt/reference copying; advanced filters
