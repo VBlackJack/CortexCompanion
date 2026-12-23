@@ -321,8 +321,11 @@ public static class AppConstants
     public static readonly TimeSpan ConfluenceConfigLockRetryDelay = TimeSpan.FromMilliseconds(50);
 
     /// <summary>Gets the floor under the timeout of a doctor run.</summary>
-    /// <remarks>Doctor runs read-only MCP handshake warmup and client probes.</remarks>
-    public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(30);
+    /// <remarks>
+    /// Doctor runs read-only MCP handshake warmup and client probes: about 22 s on a busy computer,
+    /// plus the start of Cortex, plus up to 10 s when the shared service stays silent.
+    /// </remarks>
+    public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(45);
 
     /// <summary>Gets the bounded wait of the Confluence converter capability probe.</summary>
     public static readonly TimeSpan ConfluenceConverterProbeTimeout = TimeSpan.FromSeconds(5);

@@ -59,10 +59,10 @@
                     </controls:ActionRow>
                     <TextBlock Text="{Binding OperationMessage}"
                                accessibility:LiveRegionBehavior.Announcement="{Binding OperationMessage}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginSectionTop}">
+                               TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="{StaticResource MarginSectionTop}" />
                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
                                 <Style.Triggers>
@@ -70,6 +70,11 @@
                                         <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                         <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
                                     </DataTrigger>
+                                    <!-- Takes no room without a message, and stays visible to be announced from. -->
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Height" Value="0" />
+                                        <Setter Property="Margin" Value="{StaticResource MarginNone}" />
+                                    </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>

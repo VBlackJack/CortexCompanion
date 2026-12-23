@@ -69,9 +69,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized HistoryUnreadable text.</summary>
     public static string HistoryUnreadable => GetString(nameof(HistoryUnreadable));
 
-    /// <summary>Gets the localized HistoryNoCounters text.</summary>
-    public static string HistoryNoCounters => GetString(nameof(HistoryNoCounters));
-
     /// <summary>Gets the localized HistoryInspect text.</summary>
     public static string HistoryInspect => GetString(nameof(HistoryInspect));
 
@@ -93,24 +90,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized HistoryLocked text.</summary>
     public static string HistoryLocked => GetString(nameof(HistoryLocked));
 
-    /// <summary>Gets the localized HistoryNoAction text.</summary>
-    public static string HistoryNoAction => GetString(nameof(HistoryNoAction));
-
-    /// <summary>Gets the localized HistoryRetry text.</summary>
-    public static string HistoryRetry => GetString(nameof(HistoryRetry));
-
-    /// <summary>Gets the localized HistoryRepair text.</summary>
-    public static string HistoryRepair => GetString(nameof(HistoryRepair));
-
-    /// <summary>Gets the localized HistoryCheckSources text.</summary>
-    public static string HistoryCheckSources => GetString(nameof(HistoryCheckSources));
-
-    /// <summary>Gets the localized HistoryFixConfiguration text.</summary>
-    public static string HistoryFixConfiguration => GetString(nameof(HistoryFixConfiguration));
-
-    /// <summary>Gets the localized HistoryErrorsTruncated text.</summary>
-    public static string HistoryErrorsTruncated => GetString(nameof(HistoryErrorsTruncated));
-
     /// <summary>Gets the localized HistoryReadFailed text.</summary>
     public static string HistoryReadFailed => GetString(nameof(HistoryReadFailed));
 
@@ -119,9 +98,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the localized HistoryEmpty text.</summary>
     public static string HistoryEmpty => GetString(nameof(HistoryEmpty));
-
-    /// <summary>Gets the localized HistoryOpen text.</summary>
-    public static string HistoryOpen => GetString(nameof(HistoryOpen));
 
     /// <summary>Gets the localized HistoryDetails text.</summary>
     public static string HistoryDetails => GetString(nameof(HistoryDetails));
@@ -189,21 +165,20 @@ public static partial class UiStrings
     /// <summary>Gets the localized SearchPreview text.</summary>
     public static string SearchPreview => GetString(nameof(SearchPreview));
 
-    private static readonly CompositeFormat HistoryCountersFormat = CompositeFormat.Parse(GetString("HistoryCounters"));
-
-    /// <summary>Formats the exact counters from the versioned sync report.</summary>
-    public static string FormatHistoryCounters(int published, int removed, int skipped, int empty, int errors) =>
-        string.Format(CultureInfo.CurrentCulture, HistoryCountersFormat, published, removed, skipped, empty, errors);
 
     private static readonly CompositeFormat ExperienceSourcesSkippedFormat = CompositeFormat.Parse(GetString("ExperienceSourcesSkipped"));
 
     /// <summary>Formats the count of sources a usable update could not read.</summary>
     public static string FormatExperienceSourcesSkipped(int count) =>
-        string.Format(CultureInfo.CurrentCulture, ExperienceSourcesSkippedFormat, count);
+        count == 1
+            ? ExperienceSourcesSkippedOne
+            : string.Format(CultureInfo.CurrentCulture, ExperienceSourcesSkippedFormat, count);
 
     private static readonly CompositeFormat ExperienceSectionsUnavailableFormat = CompositeFormat.Parse(GetString("ExperienceSectionsUnavailable"));
 
     /// <summary>Formats the count of configured sections a usable update could not reach.</summary>
     public static string FormatExperienceSectionsUnavailable(int count) =>
-        string.Format(CultureInfo.CurrentCulture, ExperienceSectionsUnavailableFormat, count);
+        count == 1
+            ? ExperienceSectionsUnavailableOne
+            : string.Format(CultureInfo.CurrentCulture, ExperienceSectionsUnavailableFormat, count);
 }

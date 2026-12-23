@@ -128,6 +128,7 @@ public sealed partial class MainViewModel
                 !Settings.IsBusy && !Sync.IsSyncRunning &&
                 !Pages.IsApplyingSources && !Pages.IsBusy && !_updateFlow.IsRunning);
         _updateDocuments.ExecutionFailed += (_, _) => _updateFlow.ReportFailure(UpdateStage.IndexFailed);
+        InitializeUpdateSteps();
         ConfigureSourceExperience();
         AsyncRelayCommand collect = CreateReportedCommand(() => _updateFlow.RunAsync(requireDownload: true));
         collect.ExecutionFailed += (_, _) => _updateFlow.ReportFailure(UpdateStage.DownloadFailed);
@@ -277,6 +278,7 @@ public sealed partial class MainViewModel
         {
             RefreshHome();
             Search.DocumentsState = DocumentsState;
+            RaiseUpdateSteps();
             (ContinueSetupCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
     }

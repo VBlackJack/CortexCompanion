@@ -149,16 +149,16 @@ public sealed class SyncViewModelTests
     }
 
     [TestMethod]
-    [DataRow(0, "Synchronisation terminée")]
-    [DataRow(1, "code 1")]
-    [DataRow(2, "déjà en cours ailleurs")]
-    [DataRow(3, "code 3")]
-    [DataRow(4, "code 4")]
-    [DataRow(5, "code 5")]
-    [DataRow(6, "code non nominal 6")]
-    [DataRow(7, "code non nominal 7")]
-    [DataRow(8, "code non nominal 8")]
-    public async Task LatestRunMapsCompleteFrozenExitTable(int exitCode, string expectedText)
+    [DataRow(0, nameof(UiStrings.SyncDownloadSucceeded))]
+    [DataRow(1, nameof(UiStrings.SyncDownloadFailed))]
+    [DataRow(2, nameof(UiStrings.SyncLocked))]
+    [DataRow(3, nameof(UiStrings.SyncNotDue))]
+    [DataRow(4, nameof(UiStrings.SyncAuthFailed))]
+    [DataRow(5, nameof(UiStrings.SyncRemoteFailed))]
+    [DataRow(6, nameof(UiStrings.SyncDownloadSettingsUnreadable))]
+    [DataRow(7, "SyncUnexpectedExit")]
+    [DataRow(8, "SyncUnexpectedExit")]
+    public async Task LatestRunMapsCompleteFrozenExitTable(int exitCode, string resource)
     {
         using TemporaryDirectory temporary = new();
         string cliPath = temporary.CreateFakeCli();
@@ -181,7 +181,10 @@ public sealed class SyncViewModelTests
 
         await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
 
-        StringAssert.Contains(viewModel.RunResult, expectedText);
+        string expected = resource == "SyncUnexpectedExit"
+            ? UiStrings.FormatSyncUnexpectedExit(exitCode)
+            : (string)typeof(UiStrings).GetProperty(resource)!.GetValue(null)!;
+        Assert.AreEqual(expected, viewModel.RunResult);
         Assert.AreEqual(exitCode == 0, viewModel.LastRunSucceeded);
         Assert.AreEqual(UiStrings.ConfluenceSyncRunTitle, viewModel.RunTitle);
     }
@@ -549,6 +552,11 @@ public sealed class SyncViewModelTests
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
             Task.FromException<bool>(new AssertFailedException("Unexpected cancellation."));
     }
+
+    internal static SyncViewModel CreateForSnapshot(TemporaryDirectory temporary, SyncRunSnapshot snapshot) =>
+        CreateViewModel(
+            temporary.CreateFakeCli(), CreateConfig(temporary),
+            Path.Combine(temporary.Path, "source-health.json"), new LatestRunCoordinator(snapshot));
 
     private static SyncViewModel CreateViewModel(
         string cliPath,

@@ -4,7 +4,6 @@
 using System.Globalization;
 using System.Text.Json;
 using CortexCompanion.Constants;
-using CortexCompanion.Localization;
 using CortexCompanion.Logging;
 using CortexCompanion.Models;
 
@@ -19,27 +18,29 @@ public sealed class OperationHistoryReader(AppPaths paths)
     // Exit code of a scheduled update that did not run to its end for a normal reason.
     private const int ExitSkipped = 3;
 
-    private enum HistoryOutcome
-    {
-        Succeeded,
-        Partial,
-        Locked,
-        Skipped,
-        Cancelled,
-        Unconfirmed,
-        Failed,
-    }
+    private const string DownloadFailurePrefix = "SyncExit";
+    private const string IndexFailurePrefix = "IndexExit";
+    private const string IndexCancelledKind = "IndexCancelled";
+    private const string IndexActiveKind = "IndexAlreadyActive";
+    private const string IndexLockedKind = "IndexLocked";
 
-    private sealed record ReportEvidence(HistoryOutcome? Outcome, string Counters, string Details, string? Recommendation)
+    private sealed record ReportEvidence(
+        HistoryOutcome? Outcome,
+        HistoryCounts? Counts,
+        int? ErrorCount,
+        IReadOnlyList<HistoryProblem> Problems)
     {
-        public static ReportEvidence None => new(null, UiStrings.HistoryNoCounters, string.Empty, null);
+        public static ReportEvidence None { get; } = new(null, null, null, []);
     }
 
     private sealed record RunEvidence(
         DateTimeOffset StartedAt,
-        string Kind,
+        DateTimeOffset? CompletedAt,
+        SyncRunKind Kind,
         HistoryOutcome Outcome,
         ReportEvidence Report,
+        int? ExitCode,
+        string? LaunchError,
         bool IndexUsable);
 
     /// <summary>Loads both worker stores so one corrupt record cannot hide the remaining records.</summary>
@@ -62,7 +63,7 @@ public sealed class OperationHistoryReader(AppPaths paths)
             }
             catch (Exception exception) when (IsUnreadable(exception))
             {
-                runs[id] = (Unreadable(id, UiStrings.HistoryManual, exception), null);
+                runs[id] = (Unreadable(id, HistoryKind.Unknown, exception), null);
             }
         }
 
@@ -77,12 +78,35 @@ public sealed class OperationHistoryReader(AppPaths paths)
             }
             catch (Exception exception) when (IsUnreadable(exception))
             {
-                entries.Add(Unreadable(Path.GetFileName(directory), UiStrings.HistoryScheduled, exception));
+                entries.Add(Unreadable(Path.GetFileName(directory), HistoryKind.Automatic, exception));
             }
         }
 
         entries.AddRange(runs.Where(run => !reported.Contains(run.Key)).Select(run => run.Value.Entry));
         return entries.OrderByDescending(entry => entry.StartedAt).ToArray();
+    }
+
+    /// <summary>Reads the newest documents run started by Companion, or null without a readable one.</summary>
+    public async Task<OperationHistoryEntry?> ReadNewestDocumentsRunAsync(CancellationToken cancellationToken)
+    {
+        foreach (string directory in EnumerateRuns(paths.SyncRunsDirectory))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                RunEvidence evidence = await ReadRunAsync(directory, cancellationToken);
+                if (evidence.Kind == SyncRunKind.LocalDocuments)
+                {
+                    return Describe(Path.GetFileName(directory), evidence);
+                }
+            }
+            catch (Exception exception) when (IsUnreadable(exception))
+            {
+                FileLogger.Error("A retained documents run could not be read", exception);
+            }
+        }
+
+        return null;
     }
 
     private static IEnumerable<string> EnumerateRuns(string root)
@@ -96,11 +120,10 @@ public sealed class OperationHistoryReader(AppPaths paths)
     private static bool IsUnreadable(Exception exception) => exception is IOException or InvalidDataException or
         UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException;
 
-    private static OperationHistoryEntry Unreadable(string id, string kind, Exception exception)
+    private static OperationHistoryEntry Unreadable(string id, HistoryKind kind, Exception exception)
     {
         FileLogger.Error("A retained operation could not be read", exception);
-        return new(id, null, kind, UiStrings.HistoryUnreadable, UiStrings.HistoryNoCounters, UiStrings.HistoryInspect,
-            string.Empty, NavigationPage.LocalKnowledgeBase);
+        return new(id, null, kind, HistoryOutcome.Unreadable);
     }
 
     private static void RejectLinkedRun(string directory)
@@ -122,7 +145,8 @@ public sealed class OperationHistoryReader(AppPaths paths)
         bool success = result is { ExitCode: 0, LaunchError: null, Cancelled: false };
         HistoryOutcome outcome = result?.Cancelled == true ? HistoryOutcome.Cancelled :
             result is null ? HistoryOutcome.Unconfirmed :
-            success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed;
+            success ? HistoryOutcome.Succeeded :
+            result.ExitCode == AppConstants.CliExitLocked ? HistoryOutcome.Locked : HistoryOutcome.Failed;
         string output = await ReadTextAsync(directory, SyncRunPersistence.StandardOutputFileName, token);
         ReportEvidence report = result is { Cancelled: false }
             ? ReadReport(output, success, state.RunId)
@@ -131,21 +155,30 @@ public sealed class OperationHistoryReader(AppPaths paths)
             (success || SyncReportOutcome.TryReadUsable(output, result.ExitCode, out _));
         return new(
             state.WorkerStartedAt,
-            state.RunKind == SyncRunKind.LocalDocuments ? UiStrings.HistoryLocal : UiStrings.HistoryConfluence,
+            result?.CompletedAt,
+            state.RunKind,
             report.Outcome ?? outcome,
             report,
+            result?.ExitCode,
+            result?.LaunchError,
             usable);
     }
 
-    private static OperationHistoryEntry Describe(string id, RunEvidence run) => new(
-        id,
-        run.StartedAt,
-        run.Kind,
-        DescribeOutcome(run.Outcome),
-        run.Report.Counters,
-        DescribeAction(run.Outcome, run.Report.Recommendation),
-        run.Report.Details,
-        NavigationPage.LocalKnowledgeBase);
+    private static OperationHistoryEntry Describe(string id, RunEvidence run)
+    {
+        bool failed = run.Outcome is HistoryOutcome.Failed or HistoryOutcome.Partial;
+        bool confluence = run.Kind == SyncRunKind.Confluence;
+        return new(id, run.StartedAt, confluence ? HistoryKind.Confluence : HistoryKind.Documents, run.Outcome)
+        {
+            CompletedAt = run.CompletedAt,
+            Counts = run.Report.Counts,
+            ErrorCount = run.Report.ErrorCount,
+            Problems = run.Report.Problems,
+            DownloadExitCode = failed && confluence ? run.ExitCode : null,
+            DocumentsExitCode = failed && !confluence ? run.ExitCode : null,
+            LaunchError = run.LaunchError,
+        };
+    }
 
     private static async Task<OperationHistoryEntry> ReadScheduledAsync(
         string directory,
@@ -165,9 +198,17 @@ public sealed class OperationHistoryReader(AppPaths paths)
         }
 
         bool success = result is { ExitCode: 0, FailureKind: null };
-        HistoryOutcome outcome = result is null ? HistoryOutcome.Unconfirmed :
-            result.ExitCode == ExitSkipped ? HistoryOutcome.Skipped :
-            success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed;
+        HistoryOutcome outcome = result switch
+        {
+            null => HistoryOutcome.Unconfirmed,
+            { FailureKind: IndexCancelledKind } => HistoryOutcome.Cancelled,
+            { FailureKind: IndexActiveKind or IndexLockedKind } => HistoryOutcome.Skipped,
+            // An older run that ended like this had nothing new to download.
+            { ExitCode: ExitSkipped } => result.FailureKind is null && state.IndexRunId is null
+                ? HistoryOutcome.Succeeded
+                : HistoryOutcome.Skipped,
+            _ => success ? HistoryOutcome.Succeeded : HistoryOutcome.Failed,
+        };
         ReportEvidence report = ReportEvidence.None;
         if (state.IndexRunId is null)
         {
@@ -197,10 +238,28 @@ public sealed class OperationHistoryReader(AppPaths paths)
             }
         }
 
-        return new(id, state.StartedAt, UiStrings.HistoryScheduled, DescribeOutcome(outcome), report.Counters,
-            DescribeAction(outcome, outcome == HistoryOutcome.Skipped ? null : report.Recommendation),
-            report.Details, NavigationPage.ConfluenceScheduling);
+        bool failed = outcome is HistoryOutcome.Failed or HistoryOutcome.Partial;
+        string? kind = failed ? result?.FailureKind : null;
+        int? download = ExitCodeOf(kind, DownloadFailurePrefix);
+        int? documents = ExitCodeOf(kind, IndexFailurePrefix);
+        return new(id, state.StartedAt, HistoryKind.Automatic, outcome)
+        {
+            CompletedAt = result?.CompletedAt,
+            Counts = report.Counts,
+            ErrorCount = report.ErrorCount,
+            Problems = report.Problems,
+            DownloadExitCode = download,
+            DocumentsExitCode = documents,
+            FailureKind = result?.FailureKind,
+            HasOtherFailure = kind is not null && download is null && documents is null,
+        };
     }
+
+    private static int? ExitCodeOf(string? failureKind, string prefix) =>
+        failureKind?.StartsWith(prefix, StringComparison.Ordinal) == true &&
+        int.TryParse(failureKind.AsSpan(prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int code)
+            ? code
+            : null;
 
     private static ReportEvidence ReadReport(string output, bool success, string id)
     {
@@ -221,47 +280,32 @@ public sealed class OperationHistoryReader(AppPaths paths)
             "failed" => HistoryOutcome.Failed,
             _ => throw new InvalidDataException("Unsupported sync status."),
         };
-        string counters = DescribeCounters(report, id);
-        string details = string.Join(Environment.NewLine, report.GetProperty("errors").EnumerateArray().Select(error =>
-            string.Join(" \u00b7 ", new[] { error.GetProperty("path").GetString(), error.GetProperty("code").GetString(),
-                error.GetProperty("phase").GetString() }.Where(value => !string.IsNullOrWhiteSpace(value)))));
-        if (report.GetProperty("errors_truncated").GetBoolean()) { details += Environment.NewLine + UiStrings.HistoryErrorsTruncated; }
-        return new(outcome, counters, details, report.GetProperty("recommendation").GetString());
+        (HistoryCounts? counts, int? errors) = ReadCounts(report, id);
+
+        // A run that added, removed, kept and left out nothing did nothing: the folder was not read.
+        if (outcome == HistoryOutcome.Partial && counts is { Published: 0, Removed: 0, Skipped: 0, Empty: 0 })
+        {
+            outcome = HistoryOutcome.Failed;
+        }
+
+        HistoryProblem[] problems = [.. report.GetProperty("errors").EnumerateArray().Select(error => new HistoryProblem(
+            error.GetProperty("path").GetString(),
+            error.GetProperty("code").GetString() ?? string.Empty,
+            error.GetProperty("phase").GetString()))];
+        return new(outcome, counts, errors, problems);
     }
 
-    private static string DescribeOutcome(HistoryOutcome outcome) => outcome switch
-    {
-        HistoryOutcome.Succeeded => UiStrings.HistorySucceeded,
-        HistoryOutcome.Partial => UiStrings.HistoryPartial,
-        HistoryOutcome.Locked => UiStrings.HistoryLocked,
-        HistoryOutcome.Skipped => UiStrings.HistorySkipped,
-        HistoryOutcome.Cancelled => UiStrings.HistoryCancelled,
-        HistoryOutcome.Unconfirmed => UiStrings.HistoryUnconfirmed,
-        _ => UiStrings.HistoryFailed,
-    };
-
-    private static string DescribeAction(HistoryOutcome outcome, string? recommendation) => recommendation switch
-    {
-        "retry_sync" => UiStrings.HistoryRetry,
-        "repair_lexical" => UiStrings.HistoryRepair,
-        SyncReportOutcome.CheckSourcesRecommendation => UiStrings.HistoryCheckSources,
-        SyncReportOutcome.FixConfigurationRecommendation => UiStrings.HistoryFixConfiguration,
-        _ => outcome is HistoryOutcome.Succeeded or HistoryOutcome.Skipped
-            ? UiStrings.HistoryNoAction
-            : UiStrings.HistoryInspect,
-    };
-
     /// <summary>
-    /// Formats the five counters, or says they are unavailable when the report lacks one.
+    /// Reads the five counters, none of them when the report lacks one.
     /// A report written by an older Cortex may omit a counter; that must not hide the run
     /// behind an unreadable entry, because its status and errors are still trustworthy.
     /// </summary>
-    private static string DescribeCounters(JsonElement report, string id)
+    private static (HistoryCounts? Counts, int? Errors) ReadCounts(JsonElement report, string id)
     {
         if (!report.TryGetProperty("counters", out JsonElement counts) || counts.ValueKind != JsonValueKind.Object)
         {
             FileLogger.Warn($"Run {id} carries no counters block; listed without counters");
-            return UiStrings.HistoryNoCounters;
+            return (null, null);
         }
         int? published = Counter(counts, "published_files");
         int? removed = Counter(counts, "removed_files");
@@ -271,9 +315,9 @@ public sealed class OperationHistoryReader(AppPaths paths)
         if (published is null || removed is null || skipped is null || empty is null || errors is null)
         {
             FileLogger.Warn($"Run {id} carries an incomplete counters block; listed without counters");
-            return UiStrings.HistoryNoCounters;
+            return (null, errors);
         }
-        return UiStrings.FormatHistoryCounters(published.Value, removed.Value, skipped.Value, empty.Value, errors.Value);
+        return (new(published.Value, removed.Value, skipped.Value, empty.Value, errors.Value), errors);
     }
 
     /// <summary>Reads one counter, null when the report does not carry it.</summary>
@@ -302,13 +346,83 @@ public sealed class OperationHistoryReader(AppPaths paths)
     }
 }
 
-/// <summary>Contains only one operation's own durable observations.</summary>
-public sealed record OperationHistoryEntry(string Id, DateTimeOffset? StartedAt, string Kind, string Status,
-    string Counters, string Action, string Details, NavigationPage Destination)
+/// <summary>Names how one retained operation ended.</summary>
+public enum HistoryOutcome
 {
-    /// <summary>Gets the accessible name of the action that opens the status page of this entry.</summary>
-    public string OpenAccessibleName => UiStrings.FormatHistoryOpenAccessibleName(Kind, StartedText);
+    /// <summary>The operation ended well.</summary>
+    Succeeded,
 
-    /// <summary>Gets a local timestamp, explicitly unknown when evidence is corrupt.</summary>
-    public string StartedText => StartedAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown;
+    /// <summary>The operation ended, with something to check.</summary>
+    Partial,
+
+    /// <summary>The operation was refused because another one was running.</summary>
+    Locked,
+
+    /// <summary>The operation did not run to its end for a normal reason.</summary>
+    Skipped,
+
+    /// <summary>The operation was stopped.</summary>
+    Cancelled,
+
+    /// <summary>The operation has no result: it runs, or ended without one.</summary>
+    Unconfirmed,
+
+    /// <summary>The operation failed.</summary>
+    Failed,
+
+    /// <summary>The record cannot be read.</summary>
+    Unreadable,
+}
+
+/// <summary>Names what one retained operation did.</summary>
+public enum HistoryKind
+{
+    /// <summary>The documents were added to the search.</summary>
+    Documents,
+
+    /// <summary>Confluence pages were downloaded.</summary>
+    Confluence,
+
+    /// <summary>Windows started a download and an update of the documents.</summary>
+    Automatic,
+
+    /// <summary>The record cannot be read well enough to say.</summary>
+    Unknown,
+}
+
+/// <summary>Holds the file counters of one documents report.</summary>
+public sealed record HistoryCounts(int Published, int Removed, int Skipped, int Empty, int Errors);
+
+/// <summary>Holds one problem of a documents report, as the report gives it.</summary>
+public sealed record HistoryProblem(string? Path, string Code, string? Phase);
+
+/// <summary>Contains only one operation's own durable observations.</summary>
+public sealed record OperationHistoryEntry(string Id, DateTimeOffset? StartedAt, HistoryKind Kind, HistoryOutcome Outcome)
+{
+    /// <summary>Gets when the operation ended, when known.</summary>
+    public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>Gets the file counters, null without a complete documents report.</summary>
+    public HistoryCounts? Counts { get; init; }
+
+    /// <summary>Gets the number of problems the report counted, which may exceed the listed ones.</summary>
+    public int? ErrorCount { get; init; }
+
+    /// <summary>Gets the problems listed by the documents report.</summary>
+    public IReadOnlyList<HistoryProblem> Problems { get; init; } = [];
+
+    /// <summary>Gets the exit code of a failed download.</summary>
+    public int? DownloadExitCode { get; init; }
+
+    /// <summary>Gets the exit code of a failed update of the documents.</summary>
+    public int? DocumentsExitCode { get; init; }
+
+    /// <summary>Gets the name of the launch failure of a run.</summary>
+    public string? LaunchError { get; init; }
+
+    /// <summary>Gets the failure name of an automatic update, for the technical details.</summary>
+    public string? FailureKind { get; init; }
+
+    /// <summary>Gets whether an automatic update failed outside its two steps.</summary>
+    public bool HasOtherFailure { get; init; }
 }

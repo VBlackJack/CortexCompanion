@@ -9,6 +9,7 @@ using CortexCompanion.Localization;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
 using CortexCompanion.Tests.TestSupport;
+using CortexCompanion.ViewModels;
 
 namespace CortexCompanion.Tests.Services;
 
@@ -142,15 +143,12 @@ public sealed class AutomaticUpdateRecordTests
 
         OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
 
-        Assert.AreEqual(UiStrings.HistoryScheduled, entry.Kind);
-        Assert.AreEqual(expected == "succeeded" ? UiStrings.HistorySucceeded : UiStrings.HistoryPartial, entry.Status);
+        Assert.AreEqual(HistoryKind.Automatic, entry.Kind);
+        Assert.AreEqual(expected == "succeeded" ? HistoryOutcome.Succeeded : HistoryOutcome.Partial, entry.Outcome);
         Assert.AreEqual(
-            indexExit == 0
-                ? UiStrings.FormatHistoryCounters(4, 1, 2, 0, 0)
-                : UiStrings.FormatHistoryCounters(3, 0, 0, 0, 1),
-            entry.Counters);
-        Assert.AreEqual(indexExit == 1, entry.Details.Contains("knowledge/bad.pdf", StringComparison.Ordinal));
-        Assert.AreEqual(NavigationPage.ConfluenceScheduling, entry.Destination);
+            indexExit == 0 ? new HistoryCounts(4, 1, 2, 0, 0) : new HistoryCounts(3, 0, 0, 0, 1),
+            entry.Counts);
+        Assert.AreEqual(indexExit == 1, entry.Problems.Any(problem => problem.Path == "knowledge/bad.pdf"));
     }
 
     [TestMethod]
@@ -161,16 +159,35 @@ public sealed class AutomaticUpdateRecordTests
         await WriteRunAsync(paths, "broken", SyncRunKind.LocalDocuments, 1, string.Empty);
         await WriteScheduledAsync(paths, 1, "broken");
         OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
-        Assert.AreEqual(UiStrings.HistoryFailed, entry.Status);
-        Assert.AreEqual(UiStrings.HistoryInspect, entry.Action);
+        Assert.AreEqual(HistoryOutcome.Failed, entry.Outcome);
+        HistoryRow row = new(entry, isNewest: true, DateTimeOffset.Now);
+        Assert.AreEqual(UiStrings.HistoryInspect, row.Lines.Single().Text);
+        Assert.IsTrue(row.ShowsRetry);
 
         using TemporaryDirectory skipped = new();
         AppPaths skippedPaths = new(skipped.Path);
         await WriteRunAsync(skippedPaths, "locked", SyncRunKind.LocalDocuments, 2, string.Empty);
         await WriteScheduledAsync(skippedPaths, 3, "locked");
         entry = (await ReadHistoryAsync(skippedPaths)).Single();
-        Assert.AreEqual(UiStrings.HistorySkipped, entry.Status);
-        Assert.AreEqual(UiStrings.HistoryNoAction, entry.Action);
+        Assert.AreEqual(HistoryOutcome.Skipped, entry.Outcome);
+        row = new(entry, isNewest: true, DateTimeOffset.Now);
+        Assert.IsFalse(row.HasDetails);
+        Assert.IsFalse(row.ShowsRetry);
+        Assert.IsFalse(row.HasSectionAction);
+    }
+
+    [TestMethod]
+    [DataRow("IndexAlreadyActive")]
+    [DataRow("AnotherKind")]
+    public async Task AScheduledRunThatFoundAnotherIndexingUnderWayIsSkipped(string failureKind)
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        ScheduledRunPersistence persistence = new(paths.ScheduledRunsDirectory);
+        ScheduledRunHandle run = await persistence.CreateAsync();
+        await persistence.CompleteAsync(run, new ScheduledWorkerResult(3, DateTimeOffset.UtcNow, failureKind));
+
+        Assert.AreEqual(HistoryOutcome.Skipped, (await ReadHistoryAsync(paths)).Single().Outcome);
     }
 
     [TestMethod]
@@ -183,14 +200,14 @@ public sealed class AutomaticUpdateRecordTests
         AppPaths paths = new(temporary.Path);
         await WriteScheduledAsync(paths, exitCode, "gone");
         OperationHistoryEntry entry = (await ReadHistoryAsync(paths)).Single();
-        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Status);
-        Assert.AreEqual(UiStrings.HistoryNoCounters, entry.Counters);
+        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Outcome);
+        Assert.IsNull(entry.Counts);
 
         string broken = await WriteRunAsync(paths, "gone", SyncRunKind.LocalDocuments, 0, SucceededReport);
         await File.WriteAllTextAsync(Path.Combine(broken, "result.json"), "{");
         entry = (await ReadHistoryAsync(paths)).Single();
-        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Status);
-        Assert.AreEqual(UiStrings.HistoryNoCounters, entry.Counters);
+        Assert.AreEqual(ExpectedWithoutReport(exitCode), entry.Outcome);
+        Assert.IsNull(entry.Counts);
     }
 
     [TestMethod]
@@ -211,7 +228,10 @@ public sealed class AutomaticUpdateRecordTests
         IReadOnlyList<OperationHistoryEntry> entries = await ReadHistoryAsync(paths);
 
         Assert.HasCount(2, entries);
-        Assert.AreEqual(ExpectedWithoutReport(exitCode), entries.Single(entry => entry.Id == run.RunId).Status);
+        // An older result with exit 3 and no failure kind is a download that found nothing due.
+        Assert.AreEqual(
+            exitCode == 1 ? HistoryOutcome.Failed : HistoryOutcome.Succeeded,
+            entries.Single(entry => entry.Id == run.RunId).Outcome);
     }
 
     [TestMethod]
@@ -232,9 +252,9 @@ public sealed class AutomaticUpdateRecordTests
         IReadOnlyList<OperationHistoryEntry> entries = await ReadHistoryAsync(paths);
 
         Assert.HasCount(30, entries);
-        Assert.IsTrue(entries.All(entry => entry.Kind == UiStrings.HistoryScheduled));
+        Assert.IsTrue(entries.All(entry => entry.Kind == HistoryKind.Automatic));
         Assert.IsTrue(
-            entries.All(entry => entry.Counters != UiStrings.HistoryNoCounters),
+            entries.All(entry => entry.Counts is not null),
             "Each kept automatic update still has the report of its indexing.");
     }
 
@@ -344,11 +364,11 @@ public sealed class AutomaticUpdateRecordTests
         return Directory.CreateDirectory(Path.Combine(root, name)).FullName;
     }
 
-    private static string ExpectedWithoutReport(int exitCode) => exitCode switch
+    private static HistoryOutcome ExpectedWithoutReport(int exitCode) => exitCode switch
     {
-        0 => UiStrings.HistorySucceeded,
-        1 => UiStrings.HistoryFailed,
-        _ => UiStrings.HistorySkipped,
+        0 => HistoryOutcome.Succeeded,
+        1 => HistoryOutcome.Failed,
+        _ => HistoryOutcome.Skipped,
     };
 
     private static Task<IReadOnlyList<OperationHistoryEntry>> ReadHistoryAsync(AppPaths paths) =>

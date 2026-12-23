@@ -36,6 +36,8 @@ public sealed class ExperienceTests
         "errors_truncated":false,"restart_required":false,"recommendation":"check_sources"}
         """;
 
+    private static HistoryRow Row(OperationHistoryEntry entry) => new(entry, isNewest: true, DateTimeOffset.Now);
+
     [TestMethod]
     public async Task HistoryAsksToCheckSourcesWhenOnlySourcesFailed()
     {
@@ -49,9 +51,11 @@ public sealed class ExperienceTests
         await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), SourceOnlyPartialReport);
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
         Assert.HasCount(1, entries);
-        Assert.AreEqual(UiStrings.HistoryPartial, entries[0].Status);
-        Assert.Contains("knowledge/bad.pdf", entries[0].Details, StringComparison.Ordinal);
-        Assert.AreEqual(UiStrings.HistoryCheckSources, entries[0].Action);
+        HistoryRow row = Row(entries[0]);
+        Assert.AreEqual(UiStrings.HistoryPartial, row.ResultText);
+        Assert.AreEqual("knowledge/bad.pdf", row.Lines.Single().Path);
+        Assert.IsFalse(row.HasSectionAction);
+        Assert.IsFalse(row.ShowsRetry);
     }
 
     [TestMethod]
@@ -69,8 +73,10 @@ public sealed class ExperienceTests
             CliFixtures.Read("Sync", "sync-partial-fix-configuration.json"));
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
         Assert.HasCount(1, entries);
-        Assert.AreEqual(UiStrings.HistoryPartial, entries[0].Status);
-        Assert.AreEqual(UiStrings.HistoryFixConfiguration, entries[0].Action);
+        HistoryRow row = Row(entries[0]);
+        Assert.AreEqual(UiStrings.HistoryPartial, row.ResultText);
+        Assert.AreEqual(PageSection.Sections, row.Section);
+        Assert.AreEqual(UiStrings.HomeOpenSettings, row.SectionActionLabel);
     }
 
     [TestMethod]
@@ -86,11 +92,9 @@ public sealed class ExperienceTests
         await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), PartialReport);
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
         Assert.HasCount(1, entries);
-        Assert.AreEqual(UiStrings.HistoryPartial, entries[0].Status);
-        Assert.AreEqual(UiStrings.FormatHistoryCounters(3, 1, 7, 2, 1), entries[0].Counters);
-        Assert.Contains("notes/locked.md", entries[0].Details, StringComparison.Ordinal);
-        Assert.Contains(UiStrings.HistoryErrorsTruncated, entries[0].Details, StringComparison.Ordinal);
-        Assert.AreEqual(UiStrings.HistoryRetry, entries[0].Action);
+        Assert.AreEqual(HistoryOutcome.Partial, entries[0].Outcome);
+        Assert.AreEqual(new HistoryCounts(3, 1, 7, 2, 1), entries[0].Counts);
+        Assert.AreEqual("notes/locked.md", Row(entries[0]).Lines.Single().Path);
     }
 
     [TestMethod]
@@ -107,10 +111,10 @@ public sealed class ExperienceTests
         await File.WriteAllTextAsync(Path.Combine(directory, "stdout.log"), olderReport);
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
         Assert.HasCount(1, entries);
-        Assert.AreEqual(UiStrings.HistoryPartial, entries[0].Status);
-        Assert.AreEqual(UiStrings.HistoryNoCounters, entries[0].Counters);
-        Assert.Contains("notes/locked.md", entries[0].Details, StringComparison.Ordinal);
-        Assert.AreEqual(UiStrings.HistoryRetry, entries[0].Action);
+        Assert.AreEqual(HistoryOutcome.Partial, entries[0].Outcome);
+        Assert.IsNull(entries[0].Counts);
+        Assert.AreEqual(string.Empty, Row(entries[0]).CountsText);
+        Assert.AreEqual("notes/locked.md", Row(entries[0]).Lines.Single().Path);
     }
 
     [TestMethod]
@@ -130,9 +134,9 @@ public sealed class ExperienceTests
         await File.WriteAllTextAsync(Path.Combine(corrupt, "result.json"), "{");
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
         Assert.HasCount(3, entries);
-        Assert.AreEqual(UiStrings.HistoryUnconfirmed, entries.Single(entry => entry.Id == "pending").Status);
-        Assert.AreEqual(UiStrings.HistoryCancelled, entries.Single(entry => entry.Id == "cancelled").Status);
-        Assert.AreEqual(UiStrings.HistoryUnreadable, entries.Single(entry => entry.Id == "corrupt").Status);
+        Assert.AreEqual(HistoryOutcome.Unconfirmed, entries.Single(entry => entry.Id == "pending").Outcome);
+        Assert.AreEqual(HistoryOutcome.Cancelled, entries.Single(entry => entry.Id == "cancelled").Outcome);
+        Assert.AreEqual(HistoryOutcome.Unreadable, entries.Single(entry => entry.Id == "corrupt").Outcome);
     }
 
     [TestMethod]
@@ -144,11 +148,11 @@ public sealed class ExperienceTests
         ScheduledRunHandle run = await persistence.CreateAsync();
         await persistence.CompleteAsync(run, new ScheduledWorkerResult(0, DateTimeOffset.UtcNow, null));
         IReadOnlyList<OperationHistoryEntry> entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
-        Assert.AreEqual(UiStrings.HistoryScheduled, entries.Single().Kind);
-        Assert.AreEqual(UiStrings.HistorySucceeded, entries.Single().Status);
+        Assert.AreEqual(HistoryKind.Automatic, entries.Single().Kind);
+        Assert.AreEqual(HistoryOutcome.Succeeded, entries.Single().Outcome);
         await File.WriteAllTextAsync(Path.Combine(run.RunDirectory, "result.json"), "{}");
         entries = await new OperationHistoryReader(paths).ReadAsync(CancellationToken.None);
-        Assert.AreEqual(UiStrings.HistoryUnreadable, entries.Single().Status);
+        Assert.AreEqual(HistoryOutcome.Unreadable, entries.Single().Outcome);
     }
 
     [TestMethod]

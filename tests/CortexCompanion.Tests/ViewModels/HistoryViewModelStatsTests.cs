@@ -40,7 +40,7 @@ public sealed class HistoryViewModelStatsTests
         Assert.AreEqual(30, statsClient.LastDays);
         Assert.IsTrue(viewModel.HasStatsDetails);
         Assert.IsTrue(viewModel.ResetStatsCommand.CanExecute(null));
-        Assert.Contains(UiStrings.FormatLabelledValue("hybrid", "4"), viewModel.StatsBreakdownText, StringComparison.Ordinal);
+        Assert.Contains(UiStrings.FormatLabelledValue(UiStrings.HistoryStatsModeHybrid, "4"), viewModel.StatsBreakdownText, StringComparison.Ordinal);
 
         viewModel.SelectedStatsWindow = viewModel.StatsWindowOptions.First(option => option.AllTime);
         await Task.Delay(50);

@@ -158,6 +158,61 @@ Copies kept: {1:N0}.</value></data>
   <data name="SyncTitle" xml:space="preserve">
     <value>Synchronization</value>
   </data>
+  <data name="SyncStepDownload" xml:space="preserve"><value>Download from Confluence</value></data>
+  <data name="SyncStepIndex" xml:space="preserve"><value>Add the documents to the search</value></data>
+  <data name="SyncStepNumbered" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="SyncStepWaiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="SyncStepInProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="SyncStepDone" xml:space="preserve"><value>Done</value></data>
+  <data name="SyncStepFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="SyncClosingLosesStep" xml:space="preserve"><value>If you close Companion now, the download finishes but the documents are not added to the search.</value></data>
+  <data name="SyncSeeHistory" xml:space="preserve"><value>See the history</value></data>
+  <data name="SyncSearchDocuments" xml:space="preserve"><value>Search my documents</value></data>
+  <data name="SyncLastUpdateWithCounts" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="SyncNowHelp" xml:space="preserve"><value>Adds new and changed documents, and the Confluence pages already downloaded, to the search.</value></data>
+  <data name="ConfluenceSyncNowHelp" xml:space="preserve"><value>Downloads the pages now. Add the documents to the search afterwards to find them.</value></data>
+  <data name="SyncDownloadSucceeded" xml:space="preserve"><value>Download finished.</value></data>
+  <data name="SyncDownloadFailed" xml:space="preserve"><value>The download failed. Try again. If it continues, open the technical details of Synchronization.</value></data>
+  <data name="SyncDownloadSettingsUnreadable" xml:space="preserve"><value>The Confluence settings cannot be read. Open My sources to see what is wrong.</value></data>
+  <data name="ExperienceUpdateHelpLocal" xml:space="preserve"><value>Adds new and changed documents of your folder to the search.</value></data>
+  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document could not be read: see the history.</value></data>
+  <data name="ExperienceSectionsUnavailableOne" xml:space="preserve"><value>1 section folder cannot be found. Its documents stay searchable but are no longer updated.</value></data>
+  <data name="HistoryRefreshName" xml:space="preserve"><value>Refresh the history</value></data>
+  <data name="HistoryStatsRefreshName" xml:space="preserve"><value>Refresh the statistics</value></data>
+  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex could not read it: damaged, protected by a password, or not a real document.</value></data>
+  <data name="HistoryReasonFolderUnreadable" xml:space="preserve"><value>This folder could not be opened. Check its access rights. Its documents stay searchable.</value></data>
+  <data name="HistoryReasonVaultEmpty" xml:space="preserve"><value>The documents folder was empty, so nothing was removed from the search. Is the drive connected?</value></data>
+  <data name="HistoryReasonVaultUnavailable" xml:space="preserve"><value>The documents folder was not found.</value></data>
+  <data name="HistoryReasonSectionUnavailable" xml:space="preserve"><value>This section folder was not found. Its documents stay searchable but are no longer updated.</value></data>
+  <data name="HistoryReasonInvalidSettings" xml:space="preserve"><value>A setting is not valid. Check Settings.</value></data>
+  <data name="HistoryReasonNotSaved" xml:space="preserve"><value>It could not be saved in the search. Update your documents again.</value></data>
+  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>The search index was built by another version of Cortex. Updating again does not repair it: it must be deleted and built again, see "Start from scratch" in the user guide.</value></data>
+  <data name="HistoryReasonInconsistentGeneration" xml:space="preserve"><value>The downloaded Confluence pages are incomplete. Update your documents again.</value></data>
+  <data name="HistoryReasonUnexpected" xml:space="preserve"><value>Something unexpected stopped the update. Update your documents again.</value></data>
+  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>The search index is still in its old folder and must be moved first: see the Configuration page of the documentation.</value></data>
+  <data name="HistoryReasonOther" xml:space="preserve"><value>Unexpected problem ({0}).</value></data>
+  <data name="HistoryConfluencePage" xml:space="preserve"><value>Confluence page {0}</value></data>
+  <data name="HistoryMoreOne" xml:space="preserve"><value>and 1 more</value></data>
+  <data name="HistoryMoreMany" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="HistoryCopy" xml:space="preserve"><value>Copy the technical details</value></data>
+  <data name="HistoryCountChangedOne" xml:space="preserve"><value>{0} added or changed</value></data>
+  <data name="HistoryCountChangedMany" xml:space="preserve"><value>{0} added or changed</value></data>
+  <data name="HistoryCountRemovedOne" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="HistoryCountRemovedMany" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="HistoryCountCurrentOne" xml:space="preserve"><value>{0} already up to date</value></data>
+  <data name="HistoryCountCurrentMany" xml:space="preserve"><value>{0} already up to date</value></data>
+  <data name="HistoryCountLeftOutOne" xml:space="preserve"><value>{0} left out (no text or too large)</value></data>
+  <data name="HistoryCountLeftOutMany" xml:space="preserve"><value>{0} left out (no text or too large)</value></data>
+  <data name="HistoryCountProblemOne" xml:space="preserve"><value>{0} with a problem</value></data>
+  <data name="HistoryCountProblemMany" xml:space="preserve"><value>{0} with a problem</value></data>
+  <data name="HistoryCountSentence" xml:space="preserve"><value>{0}.</value></data>
+  <data name="HistoryCountNothing" xml:space="preserve"><value>Nothing had changed.</value></data>
+  <data name="HistoryStatsSurfaceMcp" xml:space="preserve"><value>AI tools</value></data>
+  <data name="HistoryStatsSurfaceDesktop" xml:space="preserve"><value>Companion</value></data>
+  <data name="HistoryStatsSurfaceCli" xml:space="preserve"><value>Command line</value></data>
+  <data name="HistoryStatsModeVector" xml:space="preserve"><value>By meaning</value></data>
+  <data name="HistoryStatsModeHybrid" xml:space="preserve"><value>By meaning and words</value></data>
+  <data name="HistoryStatsModeRerank" xml:space="preserve"><value>Most precise</value></data>
   <data name="SchedulingTitle" xml:space="preserve">
     <value>Schedule</value>
   </data>
@@ -185,35 +240,31 @@ Copies kept: {1:N0}.</value></data>
   <data name="HandshakeCompatible" xml:space="preserve">
     <value>Cortex {0}</value>
   </data>
-  <data name="SyncRefresh" xml:space="preserve"><value>Reload</value></data>
-  <data name="SyncReadOnly" xml:space="preserve"><value>Connect a compatible version of Cortex in Settings to synchronize the local database. States already recorded remain readable.</value></data>
-  <data name="SyncNow" xml:space="preserve"><value>Synchronize local documents</value></data>
-  <data name="LocalSyncDescription" xml:space="preserve"><value>Index the documents in the folder configured as your Cortex knowledge base now. This action does not depend on Confluence.</value></data>
-  <data name="ConfluenceSyncAdvancedTitle" xml:space="preserve"><value>Advanced Confluence integration</value></data>
-  <data name="ConfluenceSyncAdvancedDescription" xml:space="preserve"><value>Collect the pages configured in the Confluence pages screen; the PAT is saved in Settings. This integration remains optional for local documents.</value></data>
-  <data name="ConfluenceSyncNow" xml:space="preserve"><value>Collect Confluence</value></data>
-  <data name="SyncLoading" xml:space="preserve"><value>Reading the last local state...</value></data>
-  <data name="SyncStateReady" xml:space="preserve"><value>The last local state has been reloaded.</value></data>
+  <data name="SyncRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Add the documents to the search only</value></data>
+  <data name="ConfluenceSyncAdvancedTitle" xml:space="preserve"><value>Confluence</value></data>
+  <data name="ConfluenceSyncNow" xml:space="preserve"><value>Download from Confluence only</value></data>
+  <data name="SyncLoading" xml:space="preserve"><value>Reading the last update...</value></data>
+  <data name="SyncStateReady" xml:space="preserve"><value>Page refreshed.</value></data>
   <data name="SyncStateCancelled" xml:space="preserve"><value>Monitoring stopped when the application closed.</value></data>
-  <data name="SyncStarting" xml:space="preserve"><value>Starting the synchronization process...</value></data>
-  <data name="SyncContinuesAfterClose" xml:space="preserve"><value>Synchronization continues outside the application.</value></data>
-  <data name="SyncHealthPathTitle" xml:space="preserve"><value>Local state channel</value></data>
-  <data name="IngestionStorageTitle" xml:space="preserve"><value>Confluence generation storage</value></data>
-  <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Retention: {1:N0} generation(s) maximum.</value></data>
-  <data name="OpenCurrentGeneration" xml:space="preserve"><value>Open the current generation</value></data>
-  <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>No readable current generation is available.</value></data>
-  <data name="HealthPathOrigin" xml:space="preserve"><value>data_root: {0}; configuration file: {1}</value></data>
-  <data name="SyncHealthTitle" xml:space="preserve"><value>Last recorded attempt</value></data>
+  <data name="SyncStarting" xml:space="preserve"><value>Starting the update...</value></data>
+  <data name="SyncContinuesAfterClose" xml:space="preserve"><value>You can close Companion: this step continues on its own.</value></data>
+  <data name="SyncHealthPathTitle" xml:space="preserve"><value>Where the state is stored</value></data>
+  <data name="IngestionStorageTitle" xml:space="preserve"><value>Where the pages are stored</value></data>
+  <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Copies kept: {1:N0}</value></data>
+  <data name="OpenCurrentGeneration" xml:space="preserve"><value>Open the folder of the downloaded pages</value></data>
+  <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>No downloaded page to open.</value></data>
+  <data name="HealthPathOrigin" xml:space="preserve"><value>Folder: {0}. File: {1}</value></data>
   <data name="SyncHealthStatusLabel" xml:space="preserve"><value>Status</value></data>
   <data name="SyncLastAttemptLabel" xml:space="preserve"><value>Last attempt</value></data>
   <data name="SyncLastSuccessLabel" xml:space="preserve"><value>Last success</value></data>
   <data name="SyncErrorCodeLabel" xml:space="preserve"><value>Error code</value></data>
   <data name="SyncActionRequiredLabel" xml:space="preserve"><value>Action required</value></data>
-  <data name="SyncSeenLabel" xml:space="preserve"><value>Documents seen</value></data>
-  <data name="SyncConvertedLabel" xml:space="preserve"><value>Documents converted (last attempt)</value></data>
-  <data name="SyncFailedLabel" xml:space="preserve"><value>Failed documents</value></data>
-  <data name="SyncCarryForwardLabel" xml:space="preserve"><value>Documents kept</value></data>
-  <data name="SyncTombstonesLabel" xml:space="preserve"><value>Tombstones</value></data>
+  <data name="SyncSeenLabel" xml:space="preserve"><value>Pages seen</value></data>
+  <data name="SyncConvertedLabel" xml:space="preserve"><value>Pages converted</value></data>
+  <data name="SyncFailedLabel" xml:space="preserve"><value>Pages with a problem</value></data>
+  <data name="SyncCarryForwardLabel" xml:space="preserve"><value>Pages kept from before</value></data>
+  <data name="SyncTombstonesLabel" xml:space="preserve"><value>Pages no longer downloaded (total)</value></data>
   <data name="SyncNeverRun" xml:space="preserve"><value>Never synchronized</value></data>
   <data name="SyncHealthUnreadable" xml:space="preserve"><value>Local state unreadable</value></data>
   <data name="SyncHealthLockedInformation" xml:space="preserve"><value>Information: another synchronization was in progress during the last attempt.</value></data>
@@ -222,38 +273,37 @@ Copies kept: {1:N0}.</value></data>
   <data name="SyncHealthError" xml:space="preserve"><value>Error</value></data>
   <data name="ValueUnknown" xml:space="preserve"><value>unknown</value></data>
   <data name="ValueNone" xml:space="preserve"><value>none</value></data>
-  <data name="PatTitle" xml:space="preserve"><value>PAT badge</value></data>
-  <data name="PatUnknown" xml:space="preserve"><value>Unknown: no expiry date configured.</value></data>
-  <data name="PatInvalid" xml:space="preserve"><value>Invalid: the configured expiry date cannot be read.</value></data>
-  <data name="PatOk" xml:space="preserve"><value>OK - expires on {0}</value></data>
-  <data name="PatWarning" xml:space="preserve"><value>Warning - expires on {0} (less than 30 days)</value></data>
-  <data name="PatExpired" xml:space="preserve"><value>Expired since {0}</value></data>
+  <data name="PatTitle" xml:space="preserve"><value>Confluence access token</value></data>
+  <data name="PatUnknown" xml:space="preserve"><value>No expiry date saved.</value></data>
+  <data name="PatInvalid" xml:space="preserve"><value>The saved expiry date cannot be read.</value></data>
+  <data name="PatOk" xml:space="preserve"><value>Valid until {0}.</value></data>
+  <data name="PatWarning" xml:space="preserve"><value>Expires on {0}. Renew it soon.</value></data>
+  <data name="PatExpired" xml:space="preserve"><value>Expired since {0}.</value></data>
   <data name="SyncRunTitle" xml:space="preserve"><value>Last synchronization</value></data>
   <data name="LocalSyncRunTitle" xml:space="preserve"><value>Last local synchronization</value></data>
   <data name="ConfluenceSyncRunTitle" xml:space="preserve"><value>Last Confluence collection</value></data>
-  <data name="SyncDiagnosticsLabel" xml:space="preserve"><value>Live Cortex diagnostics (stderr)</value></data>
-  <data name="SyncFinalOutputLabel" xml:space="preserve"><value>Cortex final output (stdout)</value></data>
-  <data name="SyncNoRunResult" xml:space="preserve"><value>No Companion run recorded.</value></data>
-  <data name="SyncRunning" xml:space="preserve"><value>Synchronization in progress.</value></data>
-  <data name="ProgressEnumeration" xml:space="preserve"><value>Enumeration</value></data>
-  <data name="ProgressStaging" xml:space="preserve"><value>Download and preparation</value></data>
-  <data name="ProgressConversion" xml:space="preserve"><value>Conversion</value></data>
-  <data name="ProgressPublication" xml:space="preserve"><value>Atomic publication</value></data>
-  <data name="ProgressIndexation" xml:space="preserve"><value>Indexing</value></data>
+  <data name="SyncDiagnosticsLabel" xml:space="preserve"><value>Live messages</value></data>
+  <data name="SyncFinalOutputLabel" xml:space="preserve"><value>Final report</value></data>
+  <data name="SyncNoRunResult" xml:space="preserve"><value>No update started from Companion yet.</value></data>
+  <data name="SyncRunning" xml:space="preserve"><value>Update in progress.</value></data>
+  <data name="ProgressEnumeration" xml:space="preserve"><value>Listing the pages</value></data>
+  <data name="ProgressStaging" xml:space="preserve"><value>Downloading</value></data>
+  <data name="ProgressConversion" xml:space="preserve"><value>Converting</value></data>
+  <data name="ProgressPublication" xml:space="preserve"><value>Saving</value></data>
+  <data name="ProgressIndexation" xml:space="preserve"><value>Adding the documents to the search</value></data>
   <data name="ProgressCounter" xml:space="preserve"><value>{0} - {1:N0}/{2:N0}</value></data>
-  <data name="SyncRunUnknown" xml:space="preserve"><value>Unknown result; the state is read back from source-health.json.</value></data>
-  <data name="SyncLaunchFailed" xml:space="preserve"><value>The synchronization process could not be started.</value></data>
-  <data name="SyncOutputPersistenceFailed" xml:space="preserve"><value>The process has finished, but its logs could not be fully recorded. Check the disk space and the log folder permissions, then check the synchronization status before running it again.</value></data>
-  <data name="SyncSucceeded" xml:space="preserve"><value>Synchronization completed successfully (code 0).</value></data>
-  <data name="SyncLocked" xml:space="preserve"><value>Another synchronization is already running elsewhere. No automatic retry.</value></data>
-  <data name="SyncNotDue" xml:space="preserve"><value>Nothing to do: the collection already succeeded recently and Cortex does not run it again before the scheduled time (code 3). Select Collect Confluence to force an immediate collection.</value></data>
-  <data name="ConfluenceSyncForceHint" xml:space="preserve"><value>This manual action always collects immediately. The cadence applies only to automatic runs.</value></data>
-  <data name="SyncAuthFailed" xml:space="preserve"><value>Credential missing, expired or rejected (code 4).</value></data>
-  <data name="SyncRemoteFailed" xml:space="preserve"><value>The remote service is unavailable (code 5).</value></data>
-  <data name="SyncFailed" xml:space="preserve"><value>Synchronization failed (code 1).</value></data>
-  <data name="LocalSyncConfigurationInvalid" xml:space="preserve"><value>The local database is not yet configured correctly (code 6). Open Settings, check the folder, then try again.</value></data>
-  <data name="SyncUnexpectedExit" xml:space="preserve"><value>The CLI returned the unexpected code {0}.</value></data>
-  <data name="SchedulingRefresh" xml:space="preserve"><value>Reload</value></data>
+  <data name="SyncRunUnknown" xml:space="preserve"><value>The result is not known. Refresh this page.</value></data>
+  <data name="SyncLaunchFailed" xml:space="preserve"><value>The update could not start. Try again.</value></data>
+  <data name="SyncOutputPersistenceFailed" xml:space="preserve"><value>The update finished, but its report could not be saved. Check the free disk space, then update again.</value></data>
+  <data name="SyncSucceeded" xml:space="preserve"><value>Update finished.</value></data>
+  <data name="SyncLocked" xml:space="preserve"><value>Another update is already running. Wait for it to finish.</value></data>
+  <data name="SyncNotDue" xml:space="preserve"><value>Confluence was downloaded recently: there is nothing to fetch yet.</value></data>
+  <data name="SyncAuthFailed" xml:space="preserve"><value>Your Confluence access token is missing, expired or refused. Save a new one in My sources.</value></data>
+  <data name="SyncRemoteFailed" xml:space="preserve"><value>Confluence did not answer. Check your network, then try again.</value></data>
+  <data name="SyncFailed" xml:space="preserve"><value>The update failed. Try again. If it continues, open the technical details of Synchronization.</value></data>
+  <data name="LocalSyncConfigurationInvalid" xml:space="preserve"><value>Your documents folder is not ready. Check it in Settings, then try again.</value></data>
+  <data name="SyncUnexpectedExit" xml:space="preserve"><value>The update stopped on an unexpected error ({0}). Try again.</value></data>
+  <data name="SchedulingRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - ingestion scheduling - contract 1</value></data>
   <data name="SchedulingReadOnly" xml:space="preserve"><value>Read-only: creation and editing are disabled. You can still turn the automatic update off.</value></data>
   <data name="SchedulingNotConfigured" xml:space="preserve"><value>Connect Cortex in Settings first. The schedule can be turned on after that.</value></data>
@@ -292,12 +342,12 @@ Copies kept: {1:N0}.</value></data>
   <data name="SchedulingDeleteConfirmationTitle" xml:space="preserve"><value>Turn off automatic update</value></data>
   <data name="SchedulingDeleteConfirmation" xml:space="preserve"><value>Turn off the automatic update? You can turn it on again on this page.</value></data>
   <data name="SchedulingEnvironmentBlockedFormat" xml:space="preserve"><value>Scheduling refused: the task will not inherit the following variables: {0}. Move the intended configuration to INGESTION.toml or CONFLUENCE.toml, then correct or remove the listed variables and restart Cortex Companion. Unknown variables must be corrected or deleted.</value></data>
-  <data name="SchedulingErrorMissing" xml:space="preserve"><value>The task no longer exists. Reload the screen before starting again.</value></data>
+  <data name="SchedulingErrorMissing" xml:space="preserve"><value>The task no longer exists. Refresh the screen before starting again.</value></data>
   <data name="SchedulingErrorAccessDenied" xml:space="preserve"><value>Access denied. Check the owner account and the permissions on the CortexCompanion task folder.</value></data>
-  <data name="SchedulingErrorServiceNotRunning" xml:space="preserve"><value>The Task Scheduler service is stopped. Start it, then reload the screen.</value></data>
+  <data name="SchedulingErrorServiceNotRunning" xml:space="preserve"><value>The Task Scheduler service is stopped. Start it, then refresh the screen.</value></data>
   <data name="SchedulingErrorUserNotLoggedOn" xml:space="preserve"><value>The user configured for the task is not logged on. Open that user's session, then try again.</value></data>
   <data name="SchedulingErrorServiceUnavailable" xml:space="preserve"><value>The Task Scheduler service is unavailable. Check its status, then try again.</value></data>
-  <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Task Scheduler error (0x{0:X8}). Reload the screen; if it persists, check the log.</value></data>
+  <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Task Scheduler error (0x{0:X8}). Refresh the screen; if it persists, check the log.</value></data>
   <data name="SchedulingLastRunOnlyFormat" xml:space="preserve"><value>Last run on {0}.</value></data>
   <data name="SettingsNavigation" xml:space="preserve"><value>Settings</value></data>
   <data name="StartupInitializationError" xml:space="preserve"><value>Cortex initialization failed. The window stays open so that you can correct the path in Settings or check the local logs.</value></data>
@@ -401,17 +451,16 @@ Copies kept: {1:N0}.</value></data>
   <data name="SettingsCliFileNotFound" xml:space="preserve"><value>The Cortex program is no longer at this place.</value></data>
   <data name="SettingsCliInvalidPath" xml:space="preserve"><value>The path contains invalid characters or an invalid form.</value></data>
   <data name="SettingsCliPathValid" xml:space="preserve"><value>The program was found. Save to check it.</value></data>
-  <data name="SyncTechnicalDetails" xml:space="preserve"><value>Show technical details</value></data>
   <data name="SyncDiagnosticsSummaryTitle" xml:space="preserve"><value>Counters and diagnostics</value></data>
   <data name="SyncRawOutputTitle" xml:space="preserve"><value>Command output</value></data>
   <data name="ConfluenceSetupInsecurePageUrl" xml:space="preserve"><value>This address uses http. The Confluence token would travel over the network in clear text. Use the https address of your instance.</value></data>
   <data name="LabelledValueFormat" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="SyncCancel" xml:space="preserve"><value>Stop</value></data>
-  <data name="SyncCancelConfirmTitle" xml:space="preserve"><value>Stop the running operation</value></data>
-  <data name="SyncCancelConfirmLocal" xml:space="preserve"><value>Indexing of local documents will stop immediately. The index already written is kept and will be completed at the next synchronization. Stop the run?</value></data>
-  <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>The Confluence collection will stop immediately. The previous published generation stays intact; the collection in progress is discarded. Stop the run?</value></data>
-  <data name="SyncCancelled" xml:space="preserve"><value>Operation stopped at your request.</value></data>
-  <data name="SyncCancelFailed" xml:space="preserve"><value>The operation could not be stopped; it had probably already finished.</value></data>
+  <data name="SyncCancelConfirmTitle" xml:space="preserve"><value>Stop the update</value></data>
+  <data name="SyncCancelConfirmLocal" xml:space="preserve"><value>Stop now? What is already added to the search is kept. The next update does the rest.</value></data>
+  <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>Stop now? The pages of the previous download are kept. This download is dropped.</value></data>
+  <data name="SyncCancelled" xml:space="preserve"><value>Stopped at your request.</value></data>
+  <data name="SyncCancelFailed" xml:space="preserve"><value>It could not be stopped: it had probably just finished.</value></data>
   <data name="FlowStopped" xml:space="preserve"><value>Update stopped. Nothing else was started.</value></data>
   <data name="SyncStateUnreadable" xml:space="preserve"><value>The last update could not be read. Refresh this screen in a moment.</value></data>
   <data name="CloseDuringRunTitle" xml:space="preserve"><value>An operation is in progress</value></data>
@@ -447,12 +496,9 @@ Copies kept: {1:N0}.</value></data>
   <data name="SearchTimeout" xml:space="preserve"><value>Search took too long. Try again. You can also allow more time in Settings, up to {0} seconds.</value></data>
   <data name="SearchCancelled" xml:space="preserve"><value>Search stopped.</value></data>
   <data name="SearchOpenFailed" xml:space="preserve"><value>This source could not be opened.</value></data>
-  <data name="FreshnessPublished" xml:space="preserve"><value>Published generation</value></data>
-  <data name="FreshnessIndexed" xml:space="preserve"><value>Confirmed indexed generation</value></data>
-  <data name="FreshnessLastIndex" xml:space="preserve"><value>Last observed successful indexing</value></data>
-  <data name="FreshnessCurrent" xml:space="preserve"><value>The published generation matches the last observed successful indexing.</value></data>
-  <data name="FreshnessPending" xml:space="preserve"><value>The published generation is waiting for a confirmed successful indexing.</value></data>
-  <data name="FreshnessUnknown" xml:space="preserve"><value>The match between publication and indexing is not confirmed.</value></data>
+  <data name="FreshnessCurrent" xml:space="preserve"><value>The downloaded pages are in the search.</value></data>
+  <data name="FreshnessPending" xml:space="preserve"><value>New documents are not searchable yet. Update your documents.</value></data>
+  <data name="FreshnessUnknown" xml:space="preserve"><value>Cortex cannot confirm that the downloaded pages are in the search.</value></data>
   <data name="SearchUnavailable" xml:space="preserve"><value>Connect a compatible version of Cortex in Settings to enable search.</value></data>
   <data name="SearchRetrievalMode" xml:space="preserve"><value>Method</value></data>
   <data name="SearchModeAuto" xml:space="preserve"><value>Automatic</value></data>
@@ -477,36 +523,26 @@ Copies kept: {1:N0}.</value></data>
   <data name="GuideDocuments" xml:space="preserve"><value>1. Choose your documents folder</value></data>
   <data name="GuideIndex" xml:space="preserve"><value>2. Prepare your documents for search</value></data>
   <data name="HistoryNavigation" xml:space="preserve"><value>History</value></data>
-  <data name="HistoryScope" xml:space="preserve"><value>Operations kept by Companion on this Windows account (up to 100 per category). External runs and operations already purged are not included.</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>The latest updates made by Companion on this computer.</value></data>
   <data name="HistoryScheduled" xml:space="preserve"><value>Automatic update</value></data>
-  <data name="HistoryManual" xml:space="preserve"><value>Manual operation</value></data>
-  <data name="HistoryLocal" xml:space="preserve"><value>Local documents</value></data>
-  <data name="HistoryConfluence" xml:space="preserve"><value>Confluence collection</value></data>
-  <data name="HistoryUnreadable" xml:space="preserve"><value>Unreadable data</value></data>
-  <data name="HistoryNoCounters" xml:space="preserve"><value>Detailed counters are not available for this operation.</value></data>
-  <data name="HistoryInspect" xml:space="preserve"><value>Check the current status and the diagnostics before running it again.</value></data>
+  <data name="HistoryManual" xml:space="preserve"><value>Update</value></data>
+  <data name="HistoryLocal" xml:space="preserve"><value>Documents</value></data>
+  <data name="HistoryConfluence" xml:space="preserve"><value>Confluence</value></data>
+  <data name="HistoryUnreadable" xml:space="preserve"><value>This record cannot be read.</value></data>
+  <data name="HistoryInspect" xml:space="preserve"><value>Try again; if it continues, open the technical details of Synchronization.</value></data>
   <data name="HistoryCancelled" xml:space="preserve"><value>Stopped</value></data>
-  <data name="HistoryUnconfirmed" xml:space="preserve"><value>Outcome not confirmed (operation in progress or stopped without a result)</value></data>
-  <data name="HistorySucceeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="HistoryUnconfirmed" xml:space="preserve"><value>Running, or stopped before the end</value></data>
+  <data name="HistorySucceeded" xml:space="preserve"><value>Done</value></data>
   <data name="HistoryFailed" xml:space="preserve"><value>Failed</value></data>
-  <data name="HistoryPartial" xml:space="preserve"><value>Partial result</value></data>
-  <data name="HistoryLocked" xml:space="preserve"><value>Another operation holds the lock</value></data>
-  <data name="HistoryNoAction" xml:space="preserve"><value>No action is required for this operation.</value></data>
-  <data name="HistoryRetry" xml:space="preserve"><value>Check the reported files, then run synchronization again from Local database.</value></data>
-  <data name="HistoryRepair" xml:space="preserve"><value>The lexical index must be repaired. Check the diagnostics in Local database; an ordinary synchronization does not guarantee this repair.</value></data>
-  <data name="HistoryCheckSources" xml:space="preserve"><value>Check the listed sources</value></data>
-  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} source(s) could not be read; see History.</value></data>
-  <data name="HistoryFixConfiguration" xml:space="preserve"><value>Fix the configured section roots</value></data>
-  <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} configured section(s) could not be reached; their indexed content was kept. See Settings, Sections.</value></data>
-  <data name="HistoryErrorsTruncated" xml:space="preserve"><value>The error list is partial.</value></data>
-  <data name="HistoryCounters" xml:space="preserve"><value>Published files (added or changed): {0} - deleted: {1} - skipped: {2} - empty: {3} - errors: {4}</value></data>
+  <data name="HistoryPartial" xml:space="preserve"><value>Done, with something to check</value></data>
+  <data name="HistoryLocked" xml:space="preserve"><value>Not started: another update was running</value></data>
+  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents could not be read: see the history.</value></data>
+  <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} section folders cannot be found. Their documents stay searchable but are no longer updated.</value></data>
   <data name="HistoryReadFailed" xml:space="preserve"><value>The history could not be read. Refresh to try again.</value></data>
   <data name="HistoryLoading" xml:space="preserve"><value>Loading history...</value></data>
-  <data name="HistoryEmpty" xml:space="preserve"><value>No operation retained by Companion. Start a synchronization from Local database.</value></data>
-  <data name="HistoryOpen" xml:space="preserve"><value>View current status</value></data>
-  <data name="HistoryOpenAccessibleName" xml:space="preserve"><value>View current status: {0}, {1}</value></data>
-  <data name="HistoryDetails" xml:space="preserve"><value>Error details</value></data>
-  <data name="HistoryRefresh" xml:space="preserve"><value>Refresh history</value></data>
+  <data name="HistoryEmpty" xml:space="preserve"><value>No history yet. Update your documents to see it here.</value></data>
+  <data name="HistoryDetails" xml:space="preserve"><value>What happened</value></data>
+  <data name="HistoryRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="UpdateTitle" xml:space="preserve"><value>Versions and updates</value></data>
   <data name="UpdateCompanion" xml:space="preserve"><value>Companion running</value></data>
   <data name="UpdateCortex" xml:space="preserve"><value>Cortex connected</value></data>
@@ -741,7 +777,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="ExperienceEditFolder" xml:space="preserve"><value>Choose or change the folder</value></data>
   <data name="ExperienceConfluence" xml:space="preserve"><value>Confluence sources</value></data>
   <data name="ExperienceTechnical" xml:space="preserve"><value>Cortex connection and advanced settings</value></data>
-  <data name="ExperienceSeparate" xml:space="preserve"><value>Run a separate step</value></data>
+  <data name="ExperienceSeparate" xml:space="preserve"><value>Run one step only</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Resize results and preview</value></data>
   <data name="ExperienceSelection" xml:space="preserve"><value>Pages chosen: {0}. Subpages included: {1}. {2}.</value></data>
   <data name="ExperienceSelectionUnknown" xml:space="preserve"><value>Page coverage has not been measured yet.</value></data>
@@ -749,7 +785,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="ExperienceNoChanges" xml:space="preserve"><value>Selection unchanged</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} observed pages in the whole space.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>Detailed status</value></data>
-  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Downloads your Confluence sources, then prepares all your documents for search.</value></data>
+  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Downloads the new Confluence pages, then adds new and changed documents to the search.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choose the folder containing your documents. Save it, then update your documents to make them searchable.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>The source response exceeds the supported size. No partial selection has been loaded.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Preparing the selection review. You can cancel this read without saving your changes.</value></data>
@@ -855,13 +891,13 @@ Copies kept: {1:N0}.</value></data>
   <data name="HistoryStatsUnavailable" xml:space="preserve"><value>Local statistics appear once Cortex is connected.</value></data>
   <data name="HistoryStatsLoading" xml:space="preserve"><value>Loading local usage statistics...</value></data>
   <data name="HistoryStatsEmpty" xml:space="preserve"><value>No local usage events recorded in this period yet.</value></data>
-  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>Usage statistics could not be read. Check that no other Cortex operation holds the metrics lock.</value></data>
-  <data name="HistoryStatsSummary" xml:space="preserve"><value>{0} search(es) ({1} / week), {2} zero-hit, {3} degraded, {4} indexing run(s) ({5} error(s)).</value></data>
-  <data name="HistoryStatsLatency" xml:space="preserve"><value>Search latency: p50 {0} ms, p95 {1} ms.</value></data>
-  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Search latency: not measured yet.</value></data>
-  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Modes: {0} | Surfaces: {1}</value></data>
+  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>The statistics could not be read. Refresh them in a moment.</value></data>
+  <data name="HistoryStatsSummary" xml:space="preserve"><value>Searches: {0} ({1} per week). Without a result: {2}. Less well sorted than usual: {3}. Updates: {4}. Problems: {5}.</value></data>
+  <data name="HistoryStatsLatency" xml:space="preserve"><value>Typical search time: {0} ms. Slowest searches: {1} ms.</value></data>
+  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Search time: not measured yet.</value></data>
+  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Methods: {0}. Used from: {1}.</value></data>
   <data name="HistoryStatsNoBreakdown" xml:space="preserve"><value>None recorded</value></data>
-  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Refresh statistics</value></data>
+  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="HistoryStatsReset" xml:space="preserve"><value>Reset statistics</value></data>
   <data name="HistoryStatsResetConfirmTitle" xml:space="preserve"><value>Reset local usage statistics</value></data>
   <data name="HistoryStatsResetConfirmMessage" xml:space="preserve"><value>Delete the local anonymized usage statistics file? Your documents and search index are not affected.</value></data>

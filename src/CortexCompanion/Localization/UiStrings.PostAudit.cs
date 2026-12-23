@@ -20,8 +20,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("PageOpenAccessibleName"));
     private static readonly CompositeFormat PageRemoveAccessibleNameFormat =
         CompositeFormat.Parse(GetString("PageRemoveAccessibleName"));
-    private static readonly CompositeFormat HistoryOpenAccessibleNameFormat =
-        CompositeFormat.Parse(GetString("HistoryOpenAccessibleName"));
 
     /// <summary>Formats the Settings status shown when the installed Cortex predates the supported minimum.</summary>
     public static string FormatSettingsCliHandshakeIncompatible(string minimumVersion) =>
@@ -53,7 +51,4 @@ public static partial class UiStrings
     public static string FormatPageRemoveAccessibleName(string title, string pageId) =>
         string.Format(CultureInfo.CurrentCulture, PageRemoveAccessibleNameFormat, title, pageId);
 
-    /// <summary>Formats the accessible name of the view-status action of one history entry.</summary>
-    public static string FormatHistoryOpenAccessibleName(string kind, string started) =>
-        string.Format(CultureInfo.CurrentCulture, HistoryOpenAccessibleNameFormat, kind, started);
 }

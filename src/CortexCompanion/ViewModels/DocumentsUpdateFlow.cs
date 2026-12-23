@@ -54,6 +54,13 @@ public sealed class DocumentsUpdateFlow(
         }
     }
 
+    /// <summary>Gets whether the latest update includes the Confluence download.</summary>
+    public bool HasDownloadStep { get; private set; }
+
+    /// <summary>Gets how the download of the latest update failed, null when it did not.</summary>
+    /// <remarks><see cref="Stage"/> says it only once the documents step has ended too.</remarks>
+    public UpdateStage? DownloadFailure { get; private set; }
+
     /// <summary>Gets whether the current documents index is confirmed up to date.</summary>
     /// <remarks>The report of Cortex decides; without one, the latest run seen by Companion does.</remarks>
     public bool IsLocalIndexReady => status?.Invoke()?.Snapshot is { } report
@@ -87,6 +94,8 @@ public sealed class DocumentsUpdateFlow(
             return;
         }
 
+        DownloadFailure = null;
+        HasDownloadStep = NeedsDownload(requireDownload);
         IsRunning = true;
         try
         {
@@ -110,6 +119,9 @@ public sealed class DocumentsUpdateFlow(
             IsRunning = false;
         }
     }
+
+    private bool NeedsDownload(bool requireDownload) =>
+        requireDownload || sync().CanRunConfluenceActions || pages().HasConfluenceConfiguration;
 
     // The status is read again before the outcome is announced.
     private async Task FinishAsync(Func<UpdateStage> outcome)
@@ -141,8 +153,8 @@ public sealed class DocumentsUpdateFlow(
         }
 
         // A failed download is remembered: the documents already on disk are still prepared.
-        UpdateStage? downloadFailure = null;
-        if (requireDownload || runtime.CanRunConfluenceActions || pages().HasConfluenceConfiguration)
+        HasDownloadStep = NeedsDownload(requireDownload);
+        if (HasDownloadStep)
         {
             if (!runtime.ConfluenceSyncCommand.CanExecute(null))
             {
@@ -152,7 +164,7 @@ public sealed class DocumentsUpdateFlow(
                     return;
                 }
 
-                downloadFailure = UpdateStage.DownloadUnavailable;
+                DownloadFailure = UpdateStage.DownloadUnavailable;
             }
             else
             {
@@ -179,7 +191,7 @@ public sealed class DocumentsUpdateFlow(
 
                 if (!runtime.LastRunSucceeded)
                 {
-                    downloadFailure = UpdateStage.DownloadFailed;
+                    DownloadFailure = UpdateStage.DownloadFailed;
                 }
             }
         }
@@ -207,7 +219,7 @@ public sealed class DocumentsUpdateFlow(
         }
 
         bool indexed = ReferenceEquals(runtime, sync()) && runtime.LastRunSucceeded;
-        if (downloadFailure is UpdateStage failure)
+        if (DownloadFailure is UpdateStage failure)
         {
             await FinishAsync(() => indexed ? failure : UpdateStage.IndexFailed);
             return;

@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using System.Windows.Input;
 using CortexCompanion.Accessibility;
 using CortexCompanion.Commands;
@@ -65,6 +66,9 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private bool _isSyncRunning;
     private bool _isReadOnly = true;
     private bool _isChecked;
+    private bool _hasStateFailure;
+    private bool _hasRunResult;
+    private SyncRunKind? _runningKind;
     private bool _lastRunWasLocked;
     private SyncRunSnapshot? _lastRun;
     private IngestionHealthSnapshot? _lastHealth;
@@ -138,8 +142,28 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     public string StateMessage
     {
         get => _stateMessage;
-        private set => SetProperty(ref _stateMessage, value);
+        private set
+        {
+            HasStateFailure = false;
+            SetProperty(ref _stateMessage, value);
+        }
     }
+
+    /// <summary>Gets whether <see cref="StateMessage"/> reports a failure, the only case a page shows it.</summary>
+    public bool HasStateFailure
+    {
+        get => _hasStateFailure;
+        private set => SetProperty(ref _hasStateFailure, value);
+    }
+
+    /// <summary>Gets the kind of the run under way, null when none is running.</summary>
+    public SyncRunKind? RunningKind
+    {
+        get => IsSyncRunning ? _runningKind : null;
+    }
+
+    /// <summary>Gets whether <see cref="RunResult"/> tells the outcome of a run that has ended.</summary>
+    public bool ShowsRunResult => _hasRunResult && !IsSyncRunning;
 
     /// <summary>Gets the typed outcome of the latest persisted attempt.</summary>
     public SyncHealthState HealthState
@@ -232,7 +256,12 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     public string RunResult
     {
         get => _runResult;
-        private set => SetProperty(ref _runResult, value);
+        private set
+        {
+            _hasRunResult = true;
+            SetProperty(ref _runResult, value);
+            OnPropertyChanged(nameof(ShowsRunResult));
+        }
     }
 
     /// <summary>Gets the novice scope label for the latest detached run.</summary>
@@ -305,6 +334,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         {
             if (SetProperty(ref _isSyncRunning, value))
             {
+                OnPropertyChanged(nameof(RunningKind));
+                OnPropertyChanged(nameof(ShowsRunResult));
                 NotifyCommandAvailability();
             }
         }
@@ -436,12 +467,18 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         catch (Exception exception) when (IsStateReadFailure(exception))
         {
             FileLogger.Error("The local update state could not be read", exception);
-            StateMessage = UiStrings.SyncStateUnreadable;
+            ReportStateFailure(UiStrings.SyncStateUnreadable);
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private void ReportStateFailure(string message)
+    {
+        StateMessage = message;
+        HasStateFailure = true;
     }
 
     private async Task RefreshHealthAndPatAsync(CancellationToken cancellationToken)
@@ -527,6 +564,10 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             }
 
             _liveRunHandle = handle;
+            _runningKind = handle.RunKind;
+            // The progress of the previous run says nothing of this one.
+            HasProgress = false;
+            ProgressText = string.Empty;
             IsSyncRunning = true;
             IsBusy = false;
             StartBackgroundMonitor(handle);
@@ -579,7 +620,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
                                           InvalidOperationException)
         {
             FileLogger.Error("Current ingestion generation could not be opened", exception);
-            StateMessage = UiStrings.CurrentGenerationUnavailable;
+            ReportStateFailure(UiStrings.CurrentGenerationUnavailable);
         }
     }
 
@@ -604,7 +645,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             if (!stopped)
             {
                 _stopRequestedRunId = null;
-                StateMessage = UiStrings.SyncCancelFailed;
+                ReportStateFailure(UiStrings.SyncCancelFailed);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
@@ -612,7 +653,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         {
             FileLogger.Error("A detached sync run could not be stopped", exception);
             _stopRequestedRunId = null;
-            StateMessage = UiStrings.SyncCancelFailed;
+            ReportStateFailure(UiStrings.SyncCancelFailed);
         }
         catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
         {
@@ -751,6 +792,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         StandardError = snapshot.StandardError;
         StandardOutput = snapshot.StandardOutput;
         _liveRunHandle = snapshot.IsRunning ? snapshot.Handle : null;
+        _runningKind = snapshot.Handle.RunKind;
         IsSyncRunning = snapshot.IsRunning;
         ApplyProgress(snapshot);
         LastRunWasLocked = finished && snapshot.ExitCode == AppConstants.CliExitLocked;
@@ -765,7 +807,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
                         ? unavailableSections > 0
                             ? UiStrings.FormatExperienceSectionsUnavailable(unavailableSections)
                             : UiStrings.FormatExperienceSourcesSkipped(skippedSources)
-                        : FormatExitCode(
+                        : DescribeReportProblem(snapshot) ?? FormatExitCode(
                             snapshot.Handle.RunKind,
                             snapshot.ExitCode,
                             snapshot.LaunchError);
@@ -893,7 +935,47 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         };
     }
 
-    private static string FormatExitCode(
+    // Some failures of the documents have their own reason, which says more than the exit code.
+    private static string? DescribeReportProblem(SyncRunSnapshot snapshot)
+    {
+        if (snapshot.Handle.RunKind != SyncRunKind.LocalDocuments || snapshot.IsRunning || snapshot.LaunchError is not null)
+        {
+            return null;
+        }
+
+        string[] explaining = snapshot.ExitCode switch
+        {
+            AppConstants.CliExitError => [HistoryText.VaultUnavailable, HistoryText.VaultEmpty],
+            AppConstants.CliExitInvalidInput =>
+                [HistoryText.IncompatibleIndex, HistoryText.InvalidConfiguration, HistoryText.InvalidSection],
+            _ => [],
+        };
+        if (explaining.Length == 0)
+        {
+            return null;
+        }
+
+        using JsonDocument? report = SyncReportOutcome.TryParse(snapshot.StandardOutput);
+        if (report is null || report.RootElement.ValueKind != JsonValueKind.Object ||
+            !report.RootElement.TryGetProperty("errors", out JsonElement errors) || errors.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        foreach (JsonElement error in errors.EnumerateArray())
+        {
+            if (error.ValueKind == JsonValueKind.Object && error.TryGetProperty("code", out JsonElement code) &&
+                code.ValueKind == JsonValueKind.String && explaining.Contains(code.GetString()))
+            {
+                return HistoryText.Reason(code.GetString()!);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gives the sentence of one exit code, for a download or for the documents.</summary>
+    internal static string FormatExitCode(
         SyncRunKind runKind,
         int? exitCode,
         string? launchError)
@@ -916,14 +998,15 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             }
             : ConfluenceCliClient.MapExitCode(exitCode) switch
             {
-                CortexExitCode.Ok => UiStrings.SyncSucceeded,
+                CortexExitCode.Ok => UiStrings.SyncDownloadSucceeded,
                 CortexExitCode.Locked => UiStrings.SyncLocked,
                 CortexExitCode.NotDue => UiStrings.SyncNotDue,
                 CortexExitCode.Auth => UiStrings.SyncAuthFailed,
                 CortexExitCode.Remote => UiStrings.SyncRemoteFailed,
-                CortexExitCode.InvalidInput or CortexExitCode.NotFound or CortexExitCode.OutsideAllowlist =>
+                CortexExitCode.InvalidInput => UiStrings.SyncDownloadSettingsUnreadable,
+                CortexExitCode.NotFound or CortexExitCode.OutsideAllowlist =>
                     UiStrings.FormatSyncUnexpectedExit(exitCode),
-                _ => UiStrings.SyncFailed,
+                _ => UiStrings.SyncDownloadFailed,
             };
     }
 

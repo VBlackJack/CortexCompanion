@@ -56,7 +56,7 @@ public partial class MainWindow : Window
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnClosing(e);
-        if (e.Cancel || !_viewModel.IsUpdateInProgress || _isApplicationEnding())
+        if (e.Cancel || !_viewModel.ClosingLosesAStep || _isApplicationEnding())
         {
             return;
         }

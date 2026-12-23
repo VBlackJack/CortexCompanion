@@ -321,11 +321,11 @@ public sealed partial class SettingsUxContractTests
                 ["PagesNoSpaces"] = "configuré",
                 ["PagesCliError"] = "Réessayez",
                 ["WholeSpaceModeDescription"] = "créées",
-                ["SyncStateReady"] = "rechargé",
+                ["SyncStateReady"] = "actualisée",
                 ["SyncNeverRun"] = "synchronisé",
                 ["PatExpired"] = "Expiré",
                 ["SyncAuthFailed"] = "expiré ou refusé",
-                ["SyncUnexpectedExit"] = "a retourné",
+                ["SyncUnexpectedExit"] = "arrêtée",
             };
 
         foreach (KeyValuePair<string, string> expectedSpelling in reviewedContextualSpellings)

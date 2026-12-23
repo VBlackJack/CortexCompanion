@@ -64,15 +64,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized SearchOpenFailed text.</summary>
     public static string SearchOpenFailed => GetString(nameof(SearchOpenFailed));
 
-    /// <summary>Gets the localized FreshnessPublished text.</summary>
-    public static string FreshnessPublished => GetString(nameof(FreshnessPublished));
-
-    /// <summary>Gets the localized FreshnessIndexed text.</summary>
-    public static string FreshnessIndexed => GetString(nameof(FreshnessIndexed));
-
-    /// <summary>Gets the localized FreshnessLastIndex text.</summary>
-    public static string FreshnessLastIndex => GetString(nameof(FreshnessLastIndex));
-
     /// <summary>Gets the localized FreshnessCurrent text.</summary>
     public static string FreshnessCurrent => GetString(nameof(FreshnessCurrent));
 
@@ -510,19 +501,11 @@ public static partial class UiStrings
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncRefresh => GetString(nameof(SyncRefresh));
     /// <summary>Gets a Sync UI resource.</summary>
-    public static string SyncReadOnly => GetString(nameof(SyncReadOnly));
-    /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncNow => GetString(nameof(SyncNow));
-    /// <summary>Gets the primary local indexing explanation.</summary>
-    public static string LocalSyncDescription => GetString(nameof(LocalSyncDescription));
     /// <summary>Gets the advanced Confluence integration heading.</summary>
     public static string ConfluenceSyncAdvancedTitle => GetString(nameof(ConfluenceSyncAdvancedTitle));
-    /// <summary>Gets the advanced Confluence integration explanation.</summary>
-    public static string ConfluenceSyncAdvancedDescription => GetString(nameof(ConfluenceSyncAdvancedDescription));
     /// <summary>Gets the optional Confluence collection action.</summary>
     public static string ConfluenceSyncNow => GetString(nameof(ConfluenceSyncNow));
-    /// <summary>Gets the schedule-bypass toggle explanation.</summary>
-    public static string ConfluenceSyncForceHint => GetString(nameof(ConfluenceSyncForceHint));
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncLoading => GetString(nameof(SyncLoading));
     /// <summary>Gets a Sync UI resource.</summary>
@@ -551,8 +534,6 @@ public static partial class UiStrings
     /// <summary>Formats the two orthogonal source-health path origins.</summary>
     public static string FormatHealthPathOrigin(string dataRootOrigin, string configPathOrigin) =>
         string.Format(CultureInfo.CurrentCulture, HealthPathOriginFormat, dataRootOrigin, configPathOrigin);
-    /// <summary>Gets a Sync UI resource.</summary>
-    public static string SyncHealthTitle => GetString(nameof(SyncHealthTitle));
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncHealthStatusLabel => GetString(nameof(SyncHealthStatusLabel));
     /// <summary>Gets a Sync UI resource.</summary>
@@ -633,8 +614,6 @@ public static partial class UiStrings
         string.Format(CultureInfo.CurrentCulture, ProgressCounterFormat, phase, current, total);
     /// <summary>Gets the unknown terminal state.</summary>
     public static string SyncRunUnknown => GetString(nameof(SyncRunUnknown));
-    /// <summary>Gets the collapsed technical-details label.</summary>
-    public static string SyncTechnicalDetails => GetString(nameof(SyncTechnicalDetails));
     /// <summary>Gets the technical summary title.</summary>
     public static string SyncDiagnosticsSummaryTitle => GetString(nameof(SyncDiagnosticsSummaryTitle));
     /// <summary>Gets the raw process output title.</summary>

@@ -129,11 +129,7 @@ public sealed class MainWindowSmokeTests
             VerifySearchPage(window, viewModel, search);
             viewModel.NavigateCommand.Execute(NavigationPage.History);
             Assert.IsTrue(viewModel.IsHistoryVisible);
-            viewModel.History.Entries.Add(new OperationHistoryEntry("fixture", DateTimeOffset.UtcNow,
-                UiStrings.HistoryLocal, UiStrings.HistoryPartial, UiStrings.FormatHistoryCounters(3, 0, 7, 0, 1),
-                UiStrings.HistoryRetry, "operations/document.md", NavigationPage.LocalKnowledgeBase));
-            window.UpdateLayout();
-            Capture(window, "history");
+            OnDispatcherContext(window, () => VerifyHistoryAndUpdatePages(window, viewModel));
             viewModel.NavigateCommand.Execute(NavigationPage.ConfluencePages);
             viewModel.Pages.SourceUrl = "https://wiki.example.test/spaces/DOC/overview";
             window.UpdateLayout();
@@ -420,6 +416,67 @@ public sealed class MainWindowSmokeTests
         viewModel.Search.Selected = hit;
         window.UpdateLayout();
         Assert.IsTrue(open.IsVisible);
+    }
+
+    // History lists what happened before the search activity, and only a problem brings a button.
+    private static void VerifyHistoryAndUpdatePages(Window window, MainViewModel viewModel)
+    {
+        Pump(window);
+        Assert.IsTrue(viewModel.History.IsEmpty);
+        Assert.IsTrue(Descendants(Descendants(window).OfType<HistoryView>().Single()).OfType<Button>().Any(button =>
+            button.IsVisible && ReferenceEquals(button.Command, viewModel.UpdateDocumentsCommand)),
+            "An empty history proposes the first update.");
+        viewModel.History.Entries.Add(new OperationHistoryEntry(
+            "problem", DateTimeOffset.UtcNow, HistoryKind.Documents, HistoryOutcome.Failed)
+        {
+            Counts = new HistoryCounts(3, 0, 7, 0, 25),
+            ErrorCount = 25,
+            Problems = [.. Enumerable.Range(1, 25).Select(index =>
+                new HistoryProblem($"operations/document-{index}.pdf", "extraction_failed", "extract"))],
+        });
+        viewModel.History.Entries.Add(new OperationHistoryEntry(
+            "fine", DateTimeOffset.UtcNow.AddHours(-1), HistoryKind.Documents, HistoryOutcome.Succeeded)
+        {
+            Counts = new HistoryCounts(0, 0, 0, 0, 0),
+        });
+        window.UpdateLayout();
+        HistoryView view = Descendants(window).OfType<HistoryView>().Single();
+
+        Expander activity = (Expander)view.FindName("SearchActivity");
+        Assert.IsFalse(activity.IsExpanded);
+        ItemsControl rows = Descendants(view).OfType<ItemsControl>().First(control => ReferenceEquals(control.ItemsSource, viewModel.History.Rows));
+        Assert.IsTrue(
+            rows.TranslatePoint(new Point(), view).Y < activity.TranslatePoint(new Point(), view).Y,
+            "The list comes before the search activity.");
+
+        DependencyObject fine = rows.ItemContainerGenerator.ContainerFromIndex(1);
+        Assert.IsEmpty(Descendants(fine).OfType<Button>().Where(button => button.IsVisible).ToArray());
+        Assert.IsEmpty(Descendants(fine).OfType<Expander>().Where(expander => expander.IsVisible).ToArray());
+
+        DependencyObject problem = rows.ItemContainerGenerator.ContainerFromIndex(0);
+        Button retry = Descendants(problem).OfType<Button>().Single(button => button.IsVisible && Equals(button.Content, UiStrings.HomeTryAgain));
+        Assert.IsTrue(ReferenceEquals(retry.Command, viewModel.UpdateDocumentsCommand));
+        Expander details = Descendants(problem).OfType<Expander>().Single();
+        details.IsExpanded = true;
+        window.UpdateLayout();
+        Assert.HasCount(20, Descendants(details).OfType<TextBlock>().Where(text => text.DataContext is HistoryLine).ToArray());
+        Assert.IsTrue(Descendants(details).OfType<TextBlock>().Any(text => text.Text == UiStrings.FormatHistoryMore(5)));
+        Button copy = Descendants(details).OfType<Button>().Single();
+        Assert.IsTrue(ReferenceEquals(copy.Command, viewModel.History.CopyCommand));
+        Capture(window, "history");
+
+        viewModel.NavigateCommand.Execute(NavigationPage.LocalKnowledgeBase);
+        window.UpdateLayout();
+        SyncView sync = Descendants(window).OfType<SyncView>().Single();
+        KeyBinding refresh = sync.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.F5);
+        Assert.IsTrue(ReferenceEquals(refresh.Command, viewModel.RefreshUpdateCommand), "F5 refreshes as the button does.");
+
+        viewModel.NavigateCommand.Execute(NavigationPage.ConfluenceScheduling);
+        window.UpdateLayout();
+        TextBlock message = Descendants(Descendants(window).OfType<SchedulingView>().Single()).OfType<TextBlock>().Single(text =>
+            System.Windows.Data.BindingOperations.GetBinding(text, TextBlock.TextProperty)?.Path.Path == "OperationMessage");
+        Assert.AreEqual(string.Empty, message.Text);
+        Assert.AreEqual(0.0, message.DesiredSize.Height, "An empty message takes no room.");
     }
 
     private static void VerifyFailureNotice(MainWindow window, MainViewModel viewModel, Button pageButton)

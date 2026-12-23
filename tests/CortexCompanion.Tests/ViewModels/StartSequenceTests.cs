@@ -58,6 +58,67 @@ public sealed class StartSequenceTests
     }
 
     [TestMethod]
+    public async Task SynchronizationOffersTheUpdateAndRefreshAsksTheStatusOnce()
+    {
+        using TemporaryDirectory temporary = new();
+        DateTimeOffset at = DateTimeOffset.Now.AddHours(-1);
+        AppPaths paths = new(temporary.Path);
+        await WriteDocumentsRunAsync(paths, at);
+        using Shell shell = new(temporary);
+        shell.Cortex.LastUsableUpdate = at;
+        shell.Cortex.ReleaseEverything();
+        await shell.Main.InitializeAsync(new SettingsLoadResult(shell.Settings, SettingsLoadState.Loaded));
+
+        shell.Main.NavigateCommand.Execute(NavigationPage.LocalKnowledgeBase);
+        await WaitForAsync(() => !shell.Main.IsUpdateInProgress && shell.Main.DocumentsState == DocumentsState.Ready);
+
+        Assert.AreEqual(UiStrings.ExperienceUpdate, shell.Main.SyncActionLabel);
+        Assert.AreSame(shell.Main.UpdateDocumentsCommand, shell.Main.SyncActionCommand);
+        Assert.IsTrue(shell.Main.ShowsSearchLink);
+        Assert.IsTrue(shell.Main.ShowsSyncBanner);
+        Assert.AreEqual(UiStrings.ExperienceUpdateHelpLocal, shell.Main.UpdateHelp);
+        Assert.IsFalse(shell.Main.ShowsConfluenceSections);
+        Assert.IsEmpty(shell.Main.ConfluenceAttention);
+        string counts = UiStrings.FormatHistoryCountSentence(UiStrings.FormatHistoryCountChanged(4));
+        await WaitForAsync(() => shell.Main.LastUpdateLine.EndsWith(counts, StringComparison.Ordinal));
+
+        int reads = shell.Cortex.Count("status");
+        await ExecuteAsync(shell.Main.RefreshUpdateCommand);
+        Assert.AreEqual(reads + 1, shell.Cortex.Count("status"));
+
+        // A later update that Companion did not make keeps its date and loses the counts.
+        shell.Cortex.LastUsableUpdate = at.AddMinutes(30);
+        await ExecuteAsync(shell.Main.RefreshUpdateCommand);
+        await WaitForAsync(() => !shell.Main.LastUpdateLine.EndsWith(counts, StringComparison.Ordinal));
+        Assert.AreNotEqual(string.Empty, shell.Main.LastUpdateLine);
+    }
+
+    private static async Task WriteDocumentsRunAsync(AppPaths paths, DateTimeOffset at)
+    {
+        string directory = Path.Combine(paths.SyncRunsDirectory, "earlier");
+        Directory.CreateDirectory(directory);
+        await SyncRunPersistence.WriteJsonAtomicAsync(
+            Path.Combine(directory, "worker.json"),
+            new SyncWorkerState
+            {
+                RunId = "earlier",
+                RunKind = SyncRunKind.LocalDocuments,
+                WorkerProcessId = 1,
+                WorkerStartedAt = at,
+            },
+            CancellationToken.None);
+        await File.WriteAllTextAsync(
+            Path.Combine(directory, "stdout.log"),
+            "{\"contract_version\":1,\"operation\":\"sync\",\"status\":\"succeeded\",\"counters\":" +
+            "{\"published_files\":4,\"removed_files\":0,\"skipped_files\":0,\"empty_files\":0,\"errors\":0}," +
+            "\"errors\":[],\"errors_truncated\":false}");
+        await SyncRunPersistence.WriteJsonAtomicAsync(
+            Path.Combine(directory, "result.json"),
+            new SyncWorkerResult { ExitCode = 0, CompletedAt = at },
+            CancellationToken.None);
+    }
+
+    [TestMethod]
     public async Task AReplacedRuntimeGetsNothingFromTheReadsStartedBeforeIt()
     {
         using TemporaryDirectory temporary = new();
@@ -295,6 +356,8 @@ public sealed class StartSequenceTests
 
         public bool FailsConfig { get; set; }
 
+        public DateTimeOffset? LastUsableUpdate { get; set; }
+
         public int Count(string name) => Started.Count(item => item == name);
 
         public void Hold(string name)
@@ -327,6 +390,7 @@ public sealed class StartSequenceTests
             await ProcessAsync(name);
             string json = $$"""
                 {"contract_version": 1, "state": "current",
+                 "last_usable_update_at": {{System.Text.Json.JsonSerializer.Serialize(LastUsableUpdate)}},
                  "knowledge_base": {"path": {{System.Text.Json.JsonSerializer.Serialize(folder)}}, "exists": true} }
                 """;
             return name == "status"

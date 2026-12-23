@@ -158,6 +158,61 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SyncTitle" xml:space="preserve">
     <value>Synchronisation</value>
   </data>
+  <data name="SyncStepDownload" xml:space="preserve"><value>Télécharger depuis Confluence</value></data>
+  <data name="SyncStepIndex" xml:space="preserve"><value>Ajouter les documents à la recherche</value></data>
+  <data name="SyncStepNumbered" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="SyncStepWaiting" xml:space="preserve"><value>En attente</value></data>
+  <data name="SyncStepInProgress" xml:space="preserve"><value>En cours</value></data>
+  <data name="SyncStepDone" xml:space="preserve"><value>Terminé</value></data>
+  <data name="SyncStepFailed" xml:space="preserve"><value>Échec</value></data>
+  <data name="SyncClosingLosesStep" xml:space="preserve"><value>Si vous fermez Companion maintenant, le téléchargement se termine mais les documents ne sont pas ajoutés à la recherche.</value></data>
+  <data name="SyncSeeHistory" xml:space="preserve"><value>Voir l'historique</value></data>
+  <data name="SyncSearchDocuments" xml:space="preserve"><value>Rechercher dans mes documents</value></data>
+  <data name="SyncLastUpdateWithCounts" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="SyncNowHelp" xml:space="preserve"><value>Ajoute à la recherche les documents nouveaux ou modifiés et les pages Confluence déjà téléchargées.</value></data>
+  <data name="ConfluenceSyncNowHelp" xml:space="preserve"><value>Télécharge les pages maintenant. Ajoutez ensuite les documents à la recherche pour les retrouver.</value></data>
+  <data name="SyncDownloadSucceeded" xml:space="preserve"><value>Téléchargement terminé.</value></data>
+  <data name="SyncDownloadFailed" xml:space="preserve"><value>Le téléchargement a échoué. Réessayez. Si cela continue, ouvrez les détails techniques de Synchronisation.</value></data>
+  <data name="SyncDownloadSettingsUnreadable" xml:space="preserve"><value>Les réglages Confluence sont illisibles. Ouvrez Mes sources pour voir ce qui ne va pas.</value></data>
+  <data name="ExperienceUpdateHelpLocal" xml:space="preserve"><value>Ajoute à la recherche les documents nouveaux ou modifiés de votre dossier.</value></data>
+  <data name="ExperienceSourcesSkippedOne" xml:space="preserve"><value>1 document n'a pas pu être lu : voir l'historique.</value></data>
+  <data name="ExperienceSectionsUnavailableOne" xml:space="preserve"><value>1 dossier de section est introuvable. Ses documents restent consultables mais ne sont plus mis à jour.</value></data>
+  <data name="HistoryRefreshName" xml:space="preserve"><value>Actualiser l'historique</value></data>
+  <data name="HistoryStatsRefreshName" xml:space="preserve"><value>Actualiser les statistiques</value></data>
+  <data name="HistoryReasonExtraction" xml:space="preserve"><value>Cortex n'a pas pu le lire : abîmé, protégé par un mot de passe ou document non valide.</value></data>
+  <data name="HistoryReasonFolderUnreadable" xml:space="preserve"><value>Ce dossier n'a pas pu être ouvert. Vérifiez ses droits d'accès. Ses documents restent consultables.</value></data>
+  <data name="HistoryReasonVaultEmpty" xml:space="preserve"><value>Le dossier de documents était vide : rien n'a été retiré de la recherche. Le lecteur est-il branché ?</value></data>
+  <data name="HistoryReasonVaultUnavailable" xml:space="preserve"><value>Le dossier de documents est introuvable.</value></data>
+  <data name="HistoryReasonSectionUnavailable" xml:space="preserve"><value>Ce dossier de section est introuvable. Ses documents restent consultables mais ne sont plus mis à jour.</value></data>
+  <data name="HistoryReasonInvalidSettings" xml:space="preserve"><value>Un réglage n'est pas valide. Vérifiez les Réglages.</value></data>
+  <data name="HistoryReasonNotSaved" xml:space="preserve"><value>L'enregistrement dans la recherche a échoué. Relancez la mise à jour.</value></data>
+  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>L'index de recherche a été construit par une autre version de Cortex. Relancer la mise à jour ne le répare pas : il faut le supprimer et le reconstruire, voir "Repartir de zéro" dans le guide d'utilisation.</value></data>
+  <data name="HistoryReasonInconsistentGeneration" xml:space="preserve"><value>Les pages Confluence téléchargées sont incomplètes. Relancez la mise à jour.</value></data>
+  <data name="HistoryReasonUnexpected" xml:space="preserve"><value>Un problème inattendu a arrêté la mise à jour. Relancez-la.</value></data>
+  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>L'index de recherche est encore dans son ancien dossier et doit d'abord être déplacé : voir la page Configuration de la documentation.</value></data>
+  <data name="HistoryReasonOther" xml:space="preserve"><value>Problème inattendu ({0}).</value></data>
+  <data name="HistoryConfluencePage" xml:space="preserve"><value>Page Confluence {0}</value></data>
+  <data name="HistoryMoreOne" xml:space="preserve"><value>et 1 autre</value></data>
+  <data name="HistoryMoreMany" xml:space="preserve"><value>et {0} autres</value></data>
+  <data name="HistoryCopy" xml:space="preserve"><value>Copier les détails techniques</value></data>
+  <data name="HistoryCountChangedOne" xml:space="preserve"><value>{0} ajouté ou modifié</value></data>
+  <data name="HistoryCountChangedMany" xml:space="preserve"><value>{0} ajoutés ou modifiés</value></data>
+  <data name="HistoryCountRemovedOne" xml:space="preserve"><value>{0} retiré</value></data>
+  <data name="HistoryCountRemovedMany" xml:space="preserve"><value>{0} retirés</value></data>
+  <data name="HistoryCountCurrentOne" xml:space="preserve"><value>{0} déjà à jour</value></data>
+  <data name="HistoryCountCurrentMany" xml:space="preserve"><value>{0} déjà à jour</value></data>
+  <data name="HistoryCountLeftOutOne" xml:space="preserve"><value>{0} laissé de côté (sans texte ou trop volumineux)</value></data>
+  <data name="HistoryCountLeftOutMany" xml:space="preserve"><value>{0} laissés de côté (sans texte ou trop volumineux)</value></data>
+  <data name="HistoryCountProblemOne" xml:space="preserve"><value>{0} en erreur</value></data>
+  <data name="HistoryCountProblemMany" xml:space="preserve"><value>{0} en erreur</value></data>
+  <data name="HistoryCountSentence" xml:space="preserve"><value>{0}.</value></data>
+  <data name="HistoryCountNothing" xml:space="preserve"><value>Rien n'avait changé.</value></data>
+  <data name="HistoryStatsSurfaceMcp" xml:space="preserve"><value>Outils d'IA</value></data>
+  <data name="HistoryStatsSurfaceDesktop" xml:space="preserve"><value>Companion</value></data>
+  <data name="HistoryStatsSurfaceCli" xml:space="preserve"><value>Ligne de commande</value></data>
+  <data name="HistoryStatsModeVector" xml:space="preserve"><value>Par le sens</value></data>
+  <data name="HistoryStatsModeHybrid" xml:space="preserve"><value>Par le sens et les mots</value></data>
+  <data name="HistoryStatsModeRerank" xml:space="preserve"><value>La plus précise</value></data>
   <data name="SchedulingTitle" xml:space="preserve">
     <value>Planification</value>
   </data>
@@ -185,35 +240,31 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HandshakeCompatible" xml:space="preserve">
     <value>Cortex {0}</value>
   </data>
-  <data name="SyncRefresh" xml:space="preserve"><value>Recharger</value></data>
-  <data name="SyncReadOnly" xml:space="preserve"><value>Connectez une version compatible de Cortex dans Réglages pour synchroniser la base locale. Les états déjà enregistrés restent lisibles.</value></data>
-  <data name="SyncNow" xml:space="preserve"><value>Synchroniser les documents locaux</value></data>
-  <data name="LocalSyncDescription" xml:space="preserve"><value>Indexez maintenant les documents du dossier configuré dans votre base de connaissances Cortex. Cette action ne dépend pas de Confluence.</value></data>
-  <data name="ConfluenceSyncAdvancedTitle" xml:space="preserve"><value>Intégration Confluence avancée</value></data>
-  <data name="ConfluenceSyncAdvancedDescription" xml:space="preserve"><value>Collectez les pages configurées dans l'écran Pages Confluence ; le PAT s'enregistre dans Réglages. Cette intégration reste facultative pour les documents locaux.</value></data>
-  <data name="ConfluenceSyncNow" xml:space="preserve"><value>Collecter Confluence</value></data>
-  <data name="SyncLoading" xml:space="preserve"><value>Lecture du dernier état local...</value></data>
-  <data name="SyncStateReady" xml:space="preserve"><value>Dernier état local rechargé.</value></data>
+  <data name="SyncRefresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Ajouter les documents à la recherche seulement</value></data>
+  <data name="ConfluenceSyncAdvancedTitle" xml:space="preserve"><value>Confluence</value></data>
+  <data name="ConfluenceSyncNow" xml:space="preserve"><value>Télécharger depuis Confluence seulement</value></data>
+  <data name="SyncLoading" xml:space="preserve"><value>Lecture de la dernière mise à jour...</value></data>
+  <data name="SyncStateReady" xml:space="preserve"><value>Page actualisée.</value></data>
   <data name="SyncStateCancelled" xml:space="preserve"><value>Observation interrompue par la fermeture de l'application.</value></data>
-  <data name="SyncStarting" xml:space="preserve"><value>Démarrage du processus de synchronisation...</value></data>
-  <data name="SyncContinuesAfterClose" xml:space="preserve"><value>La synchronisation continue en dehors de l'application.</value></data>
-  <data name="SyncHealthPathTitle" xml:space="preserve"><value>Canal d'état local</value></data>
-  <data name="IngestionStorageTitle" xml:space="preserve"><value>Stockage des générations Confluence</value></data>
-  <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Rétention : {1:N0} génération(s) maximum.</value></data>
-  <data name="OpenCurrentGeneration" xml:space="preserve"><value>Ouvrir la génération courante</value></data>
-  <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>Aucune génération courante lisible n'est disponible.</value></data>
-  <data name="HealthPathOrigin" xml:space="preserve"><value>data_root : {0} ; fichier de configuration : {1}</value></data>
-  <data name="SyncHealthTitle" xml:space="preserve"><value>Dernière tentative enregistrée</value></data>
+  <data name="SyncStarting" xml:space="preserve"><value>Démarrage de la mise à jour...</value></data>
+  <data name="SyncContinuesAfterClose" xml:space="preserve"><value>Vous pouvez fermer Companion : cette étape continue toute seule.</value></data>
+  <data name="SyncHealthPathTitle" xml:space="preserve"><value>Emplacement de l'état</value></data>
+  <data name="IngestionStorageTitle" xml:space="preserve"><value>Emplacement des pages</value></data>
+  <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Copies conservées : {1:N0}</value></data>
+  <data name="OpenCurrentGeneration" xml:space="preserve"><value>Ouvrir le dossier des pages téléchargées</value></data>
+  <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>Aucune page téléchargée à ouvrir.</value></data>
+  <data name="HealthPathOrigin" xml:space="preserve"><value>Dossier : {0}. Fichier : {1}</value></data>
   <data name="SyncHealthStatusLabel" xml:space="preserve"><value>État</value></data>
   <data name="SyncLastAttemptLabel" xml:space="preserve"><value>Dernière tentative</value></data>
   <data name="SyncLastSuccessLabel" xml:space="preserve"><value>Dernier succès</value></data>
   <data name="SyncErrorCodeLabel" xml:space="preserve"><value>Code d'erreur</value></data>
   <data name="SyncActionRequiredLabel" xml:space="preserve"><value>Action demandée</value></data>
-  <data name="SyncSeenLabel" xml:space="preserve"><value>Documents vus</value></data>
-  <data name="SyncConvertedLabel" xml:space="preserve"><value>Documents convertis (dernière tentative)</value></data>
-  <data name="SyncFailedLabel" xml:space="preserve"><value>Documents en échec</value></data>
-  <data name="SyncCarryForwardLabel" xml:space="preserve"><value>Documents conservés</value></data>
-  <data name="SyncTombstonesLabel" xml:space="preserve"><value>Documents supprimés</value></data>
+  <data name="SyncSeenLabel" xml:space="preserve"><value>Pages vues</value></data>
+  <data name="SyncConvertedLabel" xml:space="preserve"><value>Pages converties</value></data>
+  <data name="SyncFailedLabel" xml:space="preserve"><value>Pages en erreur</value></data>
+  <data name="SyncCarryForwardLabel" xml:space="preserve"><value>Pages conservées</value></data>
+  <data name="SyncTombstonesLabel" xml:space="preserve"><value>Pages qui ne sont plus téléchargées (total)</value></data>
   <data name="SyncNeverRun" xml:space="preserve"><value>Jamais synchronisé</value></data>
   <data name="SyncHealthUnreadable" xml:space="preserve"><value>État local illisible</value></data>
   <data name="SyncHealthLockedInformation" xml:space="preserve"><value>Information : une autre synchronisation était en cours lors de la dernière tentative.</value></data>
@@ -222,38 +273,37 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SyncHealthError" xml:space="preserve"><value>Erreur</value></data>
   <data name="ValueUnknown" xml:space="preserve"><value>inconnu</value></data>
   <data name="ValueNone" xml:space="preserve"><value>aucun</value></data>
-  <data name="PatTitle" xml:space="preserve"><value>Badge PAT</value></data>
-  <data name="PatUnknown" xml:space="preserve"><value>Inconnue : aucune échéance configurée.</value></data>
-  <data name="PatInvalid" xml:space="preserve"><value>Invalide : l'échéance configurée ne peut pas être lue.</value></data>
-  <data name="PatOk" xml:space="preserve"><value>OK - expire le {0}</value></data>
-  <data name="PatWarning" xml:space="preserve"><value>Alerte - expire le {0} (moins de 30 jours)</value></data>
-  <data name="PatExpired" xml:space="preserve"><value>Expiré depuis le {0}</value></data>
+  <data name="PatTitle" xml:space="preserve"><value>Jeton d'accès Confluence</value></data>
+  <data name="PatUnknown" xml:space="preserve"><value>Aucune date d'expiration enregistrée.</value></data>
+  <data name="PatInvalid" xml:space="preserve"><value>La date d'expiration enregistrée est illisible.</value></data>
+  <data name="PatOk" xml:space="preserve"><value>Valable jusqu'au {0}.</value></data>
+  <data name="PatWarning" xml:space="preserve"><value>Expire le {0}. Pensez à le renouveler.</value></data>
+  <data name="PatExpired" xml:space="preserve"><value>Expiré depuis le {0}.</value></data>
   <data name="SyncRunTitle" xml:space="preserve"><value>Dernière synchronisation</value></data>
   <data name="LocalSyncRunTitle" xml:space="preserve"><value>Dernière synchronisation locale</value></data>
   <data name="ConfluenceSyncRunTitle" xml:space="preserve"><value>Dernière collecte Confluence</value></data>
-  <data name="SyncDiagnosticsLabel" xml:space="preserve"><value>Diagnostics Cortex en direct (stderr)</value></data>
-  <data name="SyncFinalOutputLabel" xml:space="preserve"><value>Sortie finale Cortex (stdout)</value></data>
-  <data name="SyncNoRunResult" xml:space="preserve"><value>Aucune exécution Companion enregistrée.</value></data>
-  <data name="SyncRunning" xml:space="preserve"><value>Synchronisation en cours.</value></data>
-  <data name="ProgressEnumeration" xml:space="preserve"><value>Énumération</value></data>
-  <data name="ProgressStaging" xml:space="preserve"><value>Téléchargement et préparation</value></data>
+  <data name="SyncDiagnosticsLabel" xml:space="preserve"><value>Messages en direct</value></data>
+  <data name="SyncFinalOutputLabel" xml:space="preserve"><value>Rapport final</value></data>
+  <data name="SyncNoRunResult" xml:space="preserve"><value>Aucune mise à jour lancée depuis Companion pour l'instant.</value></data>
+  <data name="SyncRunning" xml:space="preserve"><value>Mise à jour en cours.</value></data>
+  <data name="ProgressEnumeration" xml:space="preserve"><value>Liste des pages</value></data>
+  <data name="ProgressStaging" xml:space="preserve"><value>Téléchargement</value></data>
   <data name="ProgressConversion" xml:space="preserve"><value>Conversion</value></data>
-  <data name="ProgressPublication" xml:space="preserve"><value>Publication atomique</value></data>
-  <data name="ProgressIndexation" xml:space="preserve"><value>Indexation</value></data>
+  <data name="ProgressPublication" xml:space="preserve"><value>Enregistrement</value></data>
+  <data name="ProgressIndexation" xml:space="preserve"><value>Ajout des documents à la recherche</value></data>
   <data name="ProgressCounter" xml:space="preserve"><value>{0} - {1:N0}/{2:N0}</value></data>
-  <data name="SyncRunUnknown" xml:space="preserve"><value>Résultat inconnu ; l'état est relu depuis source-health.json.</value></data>
-  <data name="SyncLaunchFailed" xml:space="preserve"><value>Le processus de synchronisation n'a pas pu être lancé.</value></data>
-  <data name="SyncOutputPersistenceFailed" xml:space="preserve"><value>Le processus est terminé, mais ses journaux n'ont pas pu être enregistrés complètement. Vérifiez l'espace disque et les droits du dossier des journaux, puis consultez l'état de la synchronisation avant de relancer.</value></data>
-  <data name="SyncSucceeded" xml:space="preserve"><value>Synchronisation terminée avec succès (code 0).</value></data>
-  <data name="SyncLocked" xml:space="preserve"><value>Une synchronisation est déjà en cours ailleurs. Aucun nouvel essai automatique.</value></data>
-  <data name="SyncNotDue" xml:space="preserve"><value>Rien à faire : la collecte a déjà réussi récemment et Cortex ne la relance pas avant l'échéance planifiée (code 3). Choisissez Collecter Confluence pour forcer une collecte immédiate.</value></data>
-  <data name="ConfluenceSyncForceHint" xml:space="preserve"><value>Cette action manuelle collecte toujours immédiatement. La cadence reste réservée aux exécutions automatiques.</value></data>
-  <data name="SyncAuthFailed" xml:space="preserve"><value>Credential absent, expiré ou refusé (code 4).</value></data>
-  <data name="SyncRemoteFailed" xml:space="preserve"><value>Le service distant est indisponible (code 5).</value></data>
-  <data name="SyncFailed" xml:space="preserve"><value>La synchronisation a échoué (code 1).</value></data>
-  <data name="LocalSyncConfigurationInvalid" xml:space="preserve"><value>La base locale n'est pas encore configurée correctement (code 6). Ouvrez Réglages, vérifiez le dossier, puis réessayez.</value></data>
-  <data name="SyncUnexpectedExit" xml:space="preserve"><value>Le CLI a retourné le code non nominal {0}.</value></data>
-  <data name="SchedulingRefresh" xml:space="preserve"><value>Recharger</value></data>
+  <data name="SyncRunUnknown" xml:space="preserve"><value>Le résultat n'est pas connu. Actualisez cette page.</value></data>
+  <data name="SyncLaunchFailed" xml:space="preserve"><value>La mise à jour n'a pas pu démarrer. Réessayez.</value></data>
+  <data name="SyncOutputPersistenceFailed" xml:space="preserve"><value>La mise à jour est terminée, mais son compte rendu n'a pas pu être enregistré. Vérifiez l'espace disque, puis relancez-la.</value></data>
+  <data name="SyncSucceeded" xml:space="preserve"><value>Mise à jour terminée.</value></data>
+  <data name="SyncLocked" xml:space="preserve"><value>Une autre mise à jour est déjà en cours. Attendez sa fin.</value></data>
+  <data name="SyncNotDue" xml:space="preserve"><value>Confluence a été téléchargé récemment : rien à récupérer pour l'instant.</value></data>
+  <data name="SyncAuthFailed" xml:space="preserve"><value>Votre jeton d'accès Confluence est absent, expiré ou refusé. Enregistrez-en un nouveau dans Mes sources.</value></data>
+  <data name="SyncRemoteFailed" xml:space="preserve"><value>Confluence ne répond pas. Vérifiez votre réseau, puis réessayez.</value></data>
+  <data name="SyncFailed" xml:space="preserve"><value>La mise à jour a échoué. Réessayez. Si cela continue, ouvrez les détails techniques de Synchronisation.</value></data>
+  <data name="LocalSyncConfigurationInvalid" xml:space="preserve"><value>Votre dossier de documents n'est pas prêt. Vérifiez-le dans Réglages, puis réessayez.</value></data>
+  <data name="SyncUnexpectedExit" xml:space="preserve"><value>La mise à jour s'est arrêtée sur une erreur inattendue ({0}). Réessayez.</value></data>
+  <data name="SchedulingRefresh" xml:space="preserve"><value>Actualiser</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - programmation ingestion - contrat 1</value></data>
   <data name="SchedulingReadOnly" xml:space="preserve"><value>Lecture seule : la création et la modification sont désactivées. Vous pouvez toujours désactiver la mise à jour automatique.</value></data>
   <data name="SchedulingNotConfigured" xml:space="preserve"><value>Connectez d'abord Cortex dans Réglages. Vous pourrez ensuite activer la planification.</value></data>
@@ -292,12 +342,12 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SchedulingDeleteConfirmationTitle" xml:space="preserve"><value>Désactiver la mise à jour automatique</value></data>
   <data name="SchedulingDeleteConfirmation" xml:space="preserve"><value>Désactiver la mise à jour automatique ? Vous pourrez la réactiver sur cette page.</value></data>
   <data name="SchedulingEnvironmentBlockedFormat" xml:space="preserve"><value>Programmation refusée : la tâche n'héritera pas des variables suivantes : {0}. Reportez la configuration voulue dans INGESTION.toml ou CONFLUENCE.toml, puis corrigez ou retirez les variables indiquées et relancez Cortex Companion. Les variables inconnues doivent être corrigées ou supprimées.</value></data>
-  <data name="SchedulingErrorMissing" xml:space="preserve"><value>La tâche n'existe plus. Rechargez l'écran avant de recommencer.</value></data>
+  <data name="SchedulingErrorMissing" xml:space="preserve"><value>La tâche n'existe plus. Actualisez l'écran avant de recommencer.</value></data>
   <data name="SchedulingErrorAccessDenied" xml:space="preserve"><value>Accès refusé. Vérifiez le compte propriétaire et les droits du dossier de tâches CortexCompanion.</value></data>
-  <data name="SchedulingErrorServiceNotRunning" xml:space="preserve"><value>Le service Planificateur de tâches est arrêté. Démarrez-le puis rechargez l'écran.</value></data>
+  <data name="SchedulingErrorServiceNotRunning" xml:space="preserve"><value>Le service Planificateur de tâches est arrêté. Démarrez-le puis actualisez l'écran.</value></data>
   <data name="SchedulingErrorUserNotLoggedOn" xml:space="preserve"><value>L'utilisateur prévu pour la tâche n'est pas connecté. Ouvrez sa session puis réessayez.</value></data>
   <data name="SchedulingErrorServiceUnavailable" xml:space="preserve"><value>Le service Planificateur de tâches est indisponible. Vérifiez son état puis réessayez.</value></data>
-  <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Erreur du Planificateur de tâches (0x{0:X8}). Rechargez l'écran ; si elle persiste, consultez le journal.</value></data>
+  <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Erreur du Planificateur de tâches (0x{0:X8}). Actualisez l'écran ; si elle persiste, consultez le journal.</value></data>
   <data name="SchedulingLastRunOnlyFormat" xml:space="preserve"><value>Dernière exécution le {0}.</value></data>
   <data name="SettingsNavigation" xml:space="preserve"><value>Réglages</value></data>
   <data name="StartupInitializationError" xml:space="preserve"><value>L'initialisation de Cortex a échoué. La fenêtre reste ouverte afin que vous puissiez corriger le chemin dans Réglages ou consulter les journaux locaux.</value></data>
@@ -401,17 +451,16 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsCliFileNotFound" xml:space="preserve"><value>Le programme Cortex n'est plus à cet endroit.</value></data>
   <data name="SettingsCliInvalidPath" xml:space="preserve"><value>Le chemin contient des caractères ou une forme non valides.</value></data>
   <data name="SettingsCliPathValid" xml:space="preserve"><value>Le programme a été trouvé. Enregistrez pour le vérifier.</value></data>
-  <data name="SyncTechnicalDetails" xml:space="preserve"><value>Afficher les détails techniques</value></data>
   <data name="SyncDiagnosticsSummaryTitle" xml:space="preserve"><value>Compteurs et diagnostic</value></data>
   <data name="SyncRawOutputTitle" xml:space="preserve"><value>Sorties de la commande</value></data>
   <data name="ConfluenceSetupInsecurePageUrl" xml:space="preserve"><value>Cette adresse utilise http. Le jeton Confluence circulerait en clair sur le réseau. Utilisez l'adresse https de votre instance.</value></data>
   <data name="LabelledValueFormat" xml:space="preserve"><value>{0} : {1}</value></data>
-  <data name="SyncCancel" xml:space="preserve"><value>Interrompre</value></data>
-  <data name="SyncCancelConfirmTitle" xml:space="preserve"><value>Interrompre l'opération en cours</value></data>
-  <data name="SyncCancelConfirmLocal" xml:space="preserve"><value>L'indexation des documents locaux va être arrêtée immédiatement. L'index déjà écrit est conservé et sera complété à la prochaine synchronisation. Interrompre ?</value></data>
-  <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>La collecte Confluence va être arrêtée immédiatement. La génération publiée précédente reste intacte ; la collecte en cours est abandonnée. Interrompre ?</value></data>
-  <data name="SyncCancelled" xml:space="preserve"><value>Opération interrompue à votre demande.</value></data>
-  <data name="SyncCancelFailed" xml:space="preserve"><value>L'opération n'a pas pu être interrompue ; elle était probablement déjà terminée.</value></data>
+  <data name="SyncCancel" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="SyncCancelConfirmTitle" xml:space="preserve"><value>Arrêter la mise à jour</value></data>
+  <data name="SyncCancelConfirmLocal" xml:space="preserve"><value>Arrêter maintenant ? Ce qui est déjà ajouté à la recherche est conservé. La prochaine mise à jour fera le reste.</value></data>
+  <data name="SyncCancelConfirmConfluence" xml:space="preserve"><value>Arrêter maintenant ? Les pages du téléchargement précédent sont conservées. Ce téléchargement est abandonné.</value></data>
+  <data name="SyncCancelled" xml:space="preserve"><value>Arrêtée à votre demande.</value></data>
+  <data name="SyncCancelFailed" xml:space="preserve"><value>Impossible de l'arrêter : elle venait sans doute de se terminer.</value></data>
   <data name="FlowStopped" xml:space="preserve"><value>Mise à jour arrêtée. Rien d'autre n'a été lancé.</value></data>
   <data name="SyncStateUnreadable" xml:space="preserve"><value>La dernière mise à jour n'a pas pu être lue. Actualisez cet écran dans un instant.</value></data>
   <data name="CloseDuringRunTitle" xml:space="preserve"><value>Une opération est en cours</value></data>
@@ -447,12 +496,9 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SearchTimeout" xml:space="preserve"><value>La recherche a pris trop de temps. Réessayez. Vous pouvez aussi autoriser plus de temps dans Réglages, jusqu'à {0} secondes.</value></data>
   <data name="SearchCancelled" xml:space="preserve"><value>Recherche interrompue.</value></data>
   <data name="SearchOpenFailed" xml:space="preserve"><value>Impossible d'ouvrir cette source.</value></data>
-  <data name="FreshnessPublished" xml:space="preserve"><value>Génération publiée</value></data>
-  <data name="FreshnessIndexed" xml:space="preserve"><value>Génération indexée confirmée</value></data>
-  <data name="FreshnessLastIndex" xml:space="preserve"><value>Dernière indexation réussie observée</value></data>
-  <data name="FreshnessCurrent" xml:space="preserve"><value>La génération publiée correspond à la dernière indexation réussie observée.</value></data>
-  <data name="FreshnessPending" xml:space="preserve"><value>La génération publiée attend une indexation réussie confirmée.</value></data>
-  <data name="FreshnessUnknown" xml:space="preserve"><value>Correspondance entre publication et indexation non confirmée.</value></data>
+  <data name="FreshnessCurrent" xml:space="preserve"><value>Les pages téléchargées sont dans la recherche.</value></data>
+  <data name="FreshnessPending" xml:space="preserve"><value>De nouveaux documents ne sont pas encore dans la recherche. Mettez à jour vos documents.</value></data>
+  <data name="FreshnessUnknown" xml:space="preserve"><value>Cortex ne peut pas confirmer que les pages téléchargées sont dans la recherche.</value></data>
   <data name="SearchUnavailable" xml:space="preserve"><value>Connectez une version compatible de Cortex dans Réglages pour activer la recherche.</value></data>
   <data name="SearchRetrievalMode" xml:space="preserve"><value>Méthode</value></data>
   <data name="SearchModeAuto" xml:space="preserve"><value>Automatique</value></data>
@@ -477,36 +523,26 @@ Copies conservées : {1:N0}.</value></data>
   <data name="GuideDocuments" xml:space="preserve"><value>1. Choisir votre dossier de documents</value></data>
   <data name="GuideIndex" xml:space="preserve"><value>2. Préparer vos documents pour la recherche</value></data>
   <data name="HistoryNavigation" xml:space="preserve"><value>Historique</value></data>
-  <data name="HistoryScope" xml:space="preserve"><value>Opérations conservées par Companion sur ce compte Windows (jusqu'à 100 par catégorie). Les exécutions externes et les opérations déjà purgées ne sont pas incluses.</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>Les dernières mises à jour faites par Companion sur cet ordinateur.</value></data>
   <data name="HistoryScheduled" xml:space="preserve"><value>Mise à jour automatique</value></data>
-  <data name="HistoryManual" xml:space="preserve"><value>Opération manuelle</value></data>
-  <data name="HistoryLocal" xml:space="preserve"><value>Documents locaux</value></data>
-  <data name="HistoryConfluence" xml:space="preserve"><value>Collecte Confluence</value></data>
-  <data name="HistoryUnreadable" xml:space="preserve"><value>Données illisibles</value></data>
-  <data name="HistoryNoCounters" xml:space="preserve"><value>Compteurs détaillés non disponibles pour cette opération.</value></data>
-  <data name="HistoryInspect" xml:space="preserve"><value>Consultez l'état actuel et les diagnostics avant de relancer.</value></data>
-  <data name="HistoryCancelled" xml:space="preserve"><value>Interrompue</value></data>
-  <data name="HistoryUnconfirmed" xml:space="preserve"><value>Issue non confirmée (opération en cours ou arrêt sans résultat)</value></data>
-  <data name="HistorySucceeded" xml:space="preserve"><value>Réussie</value></data>
+  <data name="HistoryManual" xml:space="preserve"><value>Mise à jour</value></data>
+  <data name="HistoryLocal" xml:space="preserve"><value>Documents</value></data>
+  <data name="HistoryConfluence" xml:space="preserve"><value>Confluence</value></data>
+  <data name="HistoryUnreadable" xml:space="preserve"><value>Cet enregistrement est illisible.</value></data>
+  <data name="HistoryInspect" xml:space="preserve"><value>Réessayez ; si cela continue, ouvrez les détails techniques de Synchronisation.</value></data>
+  <data name="HistoryCancelled" xml:space="preserve"><value>Arrêtée</value></data>
+  <data name="HistoryUnconfirmed" xml:space="preserve"><value>En cours, ou arrêtée avant la fin</value></data>
+  <data name="HistorySucceeded" xml:space="preserve"><value>Terminée</value></data>
   <data name="HistoryFailed" xml:space="preserve"><value>Échec</value></data>
-  <data name="HistoryPartial" xml:space="preserve"><value>Résultat partiel</value></data>
-  <data name="HistoryLocked" xml:space="preserve"><value>Une autre opération détient le verrou</value></data>
-  <data name="HistoryNoAction" xml:space="preserve"><value>Aucune action requise pour cette opération.</value></data>
-  <data name="HistoryRetry" xml:space="preserve"><value>Vérifiez les fichiers signalés, puis relancez la synchronisation depuis Base locale.</value></data>
-  <data name="HistoryRepair" xml:space="preserve"><value>L'index lexical doit être réparé. Consultez les diagnostics dans Base locale ; une synchronisation ordinaire ne garantit pas cette réparation.</value></data>
-  <data name="HistoryCheckSources" xml:space="preserve"><value>Vérifier les sources listées</value></data>
-  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} source(s) n'ont pas pu être lue(s) ; voir Historique.</value></data>
-  <data name="HistoryFixConfiguration" xml:space="preserve"><value>Corriger les dossiers de section configurés</value></data>
-  <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} section(s) configurée(s) inaccessible(s) ; leur contenu indexé a été conservé. Voir Réglages, Sections.</value></data>
-  <data name="HistoryErrorsTruncated" xml:space="preserve"><value>La liste des erreurs est partielle.</value></data>
-  <data name="HistoryCounters" xml:space="preserve"><value>Fichiers publiés (ajoutés ou modifiés) : {0} · supprimés : {1} · ignorés : {2} · vides : {3} · erreurs : {4}</value></data>
+  <data name="HistoryPartial" xml:space="preserve"><value>Terminée, avec des points à vérifier</value></data>
+  <data name="HistoryLocked" xml:space="preserve"><value>Non lancée : une autre mise à jour était en cours</value></data>
+  <data name="ExperienceSourcesSkipped" xml:space="preserve"><value>{0} documents n'ont pas pu être lus : voir l'historique.</value></data>
+  <data name="ExperienceSectionsUnavailable" xml:space="preserve"><value>{0} dossiers de section sont introuvables. Leurs documents restent consultables mais ne sont plus mis à jour.</value></data>
   <data name="HistoryReadFailed" xml:space="preserve"><value>Impossible de lire l'historique. Actualisez pour réessayer.</value></data>
   <data name="HistoryLoading" xml:space="preserve"><value>Chargement de l'historique...</value></data>
-  <data name="HistoryEmpty" xml:space="preserve"><value>Aucune opération conservée par Companion. Lancez une synchronisation depuis Base locale.</value></data>
-  <data name="HistoryOpen" xml:space="preserve"><value>Consulter l'état actuel</value></data>
-  <data name="HistoryOpenAccessibleName" xml:space="preserve"><value>Consulter l'état actuel : {0}, {1}</value></data>
-  <data name="HistoryDetails" xml:space="preserve"><value>Détails des erreurs</value></data>
-  <data name="HistoryRefresh" xml:space="preserve"><value>Actualiser l'historique</value></data>
+  <data name="HistoryEmpty" xml:space="preserve"><value>Aucun historique pour l'instant. Mettez à jour vos documents pour le voir ici.</value></data>
+  <data name="HistoryDetails" xml:space="preserve"><value>Ce qui s'est passé</value></data>
+  <data name="HistoryRefresh" xml:space="preserve"><value>Actualiser</value></data>
   <data name="UpdateTitle" xml:space="preserve"><value>Versions et mises à jour</value></data>
   <data name="UpdateCompanion" xml:space="preserve"><value>Companion en cours d'exécution</value></data>
   <data name="UpdateCortex" xml:space="preserve"><value>Cortex connecté</value></data>
@@ -741,7 +777,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="ExperienceEditFolder" xml:space="preserve"><value>Choisir ou modifier le dossier</value></data>
   <data name="ExperienceConfluence" xml:space="preserve"><value>Sources Confluence</value></data>
   <data name="ExperienceTechnical" xml:space="preserve"><value>Connexion Cortex et réglages avancés</value></data>
-  <data name="ExperienceSeparate" xml:space="preserve"><value>Exécuter une étape séparément</value></data>
+  <data name="ExperienceSeparate" xml:space="preserve"><value>Lancer une seule étape</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Redimensionner les résultats et leur aperçu</value></data>
   <data name="ExperienceSelection" xml:space="preserve"><value>Pages choisies : {0}. Sous-pages incluses : {1}. {2}.</value></data>
   <data name="ExperienceSelectionUnknown" xml:space="preserve"><value>Le nombre de pages incluses n'est pas encore mesuré.</value></data>
@@ -749,7 +785,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="ExperienceNoChanges" xml:space="preserve"><value>Sélection inchangée</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} pages observées dans l'espace entier.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>État détaillé</value></data>
-  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Télécharge vos sources Confluence, puis prépare tous vos documents pour la recherche.</value></data>
+  <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Télécharge les nouvelles pages Confluence, puis ajoute à la recherche les documents nouveaux ou modifiés.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choisissez le dossier contenant vos documents. Enregistrez-le, puis mettez à jour vos documents pour les retrouver dans la recherche.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>La réponse de la source dépasse la taille prise en charge. Aucune sélection partielle n'a été chargée.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Préparation de la sélection à confirmer. Vous pouvez annuler cette lecture sans enregistrer vos modifications.</value></data>
@@ -855,13 +891,13 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HistoryStatsUnavailable" xml:space="preserve"><value>Les statistiques locales apparaissent une fois Cortex connecté.</value></data>
   <data name="HistoryStatsLoading" xml:space="preserve"><value>Chargement des statistiques locales...</value></data>
   <data name="HistoryStatsEmpty" xml:space="preserve"><value>Aucun événement d'utilisation local enregistré sur cette période.</value></data>
-  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>Les statistiques d'utilisation n'ont pas pu être lues. Vérifiez qu'aucune autre opération Cortex ne détient le verrou.</value></data>
-  <data name="HistoryStatsSummary" xml:space="preserve"><value>{0} recherche(s) ({1} / semaine), {2} sans résultat, {3} dégradée(s), {4} indexation(s) ({5} erreur(s)).</value></data>
-  <data name="HistoryStatsLatency" xml:space="preserve"><value>Latence de recherche : p50 {0} ms, p95 {1} ms.</value></data>
-  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Latence de recherche : pas encore mesurée.</value></data>
-  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Modes : {0} | Surfaces : {1}</value></data>
+  <data name="HistoryStatsReadFailed" xml:space="preserve"><value>Les statistiques n'ont pas pu être lues. Actualisez-les dans un instant.</value></data>
+  <data name="HistoryStatsSummary" xml:space="preserve"><value>Recherches : {0} ({1} par semaine). Sans résultat : {2}. Moins bien classées que d'habitude : {3}. Mises à jour : {4}. Problèmes : {5}.</value></data>
+  <data name="HistoryStatsLatency" xml:space="preserve"><value>Temps de recherche habituel : {0} ms. Recherches les plus lentes : {1} ms.</value></data>
+  <data name="HistoryStatsLatencyUnavailable" xml:space="preserve"><value>Temps de recherche : pas encore mesuré.</value></data>
+  <data name="HistoryStatsBreakdown" xml:space="preserve"><value>Méthodes : {0}. Utilisée depuis : {1}.</value></data>
   <data name="HistoryStatsNoBreakdown" xml:space="preserve"><value>Aucun enregistrement</value></data>
-  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Actualiser les statistiques</value></data>
+  <data name="HistoryStatsRefresh" xml:space="preserve"><value>Actualiser</value></data>
   <data name="HistoryStatsReset" xml:space="preserve"><value>Réinitialiser les statistiques</value></data>
   <data name="HistoryStatsResetConfirmTitle" xml:space="preserve"><value>Réinitialiser les statistiques locales</value></data>
   <data name="HistoryStatsResetConfirmMessage" xml:space="preserve"><value>Supprimer le fichier local des statistiques anonymisées ? Vos documents et votre index ne sont pas affectés.</value></data>
