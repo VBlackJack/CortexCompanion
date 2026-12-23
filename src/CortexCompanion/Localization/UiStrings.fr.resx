@@ -463,25 +463,16 @@
   <data name="HomeNavigation" xml:space="preserve"><value>Accueil</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Votre base de connaissances</value></data>
   <data name="HomeIntro" xml:space="preserve"><value>Retrouvez vos documents et voyez la prochaine action utile.</value></data>
-  <data name="HomeIndex" xml:space="preserve"><value>Dernière indexation observée</value></data>
-  <data name="HomeCollection" xml:space="preserve"><value>Dernière collecte Confluence réussie</value></data>
-  <data name="HomeNext" xml:space="preserve"><value>Prochaine collecte planifiée</value></data>
-  <data name="HomeActivity" xml:space="preserve"><value>Opération en cours ou dernier résultat</value></data>
-  <data name="HomeRefresh" xml:space="preserve"><value>Actualiser l'accueil</value></data>
+  <data name="HomeIndex" xml:space="preserve"><value>Dernière mise à jour</value></data>
+  <data name="HomeCollection" xml:space="preserve"><value>Dernier téléchargement Confluence</value></data>
+  <data name="HomeNext" xml:space="preserve"><value>Prochaine mise à jour automatique</value></data>
+  <data name="HomeActivity" xml:space="preserve"><value>Mise à jour en cours ou dernier résultat</value></data>
+  <data name="HomeRefresh" xml:space="preserve"><value>Actualiser</value></data>
   <data name="GuideTitle" xml:space="preserve"><value>Premiers pas</value></data>
-  <data name="GuideIntro" xml:space="preserve"><value>Suivez ces étapes à votre rythme. Vous pouvez revenir ici après chaque action.</value></data>
-  <data name="GuideConfigure" xml:space="preserve"><value>Choisir et enregistrer mes documents</value></data>
-  <data name="GuideObserve" xml:space="preserve"><value>Suivre l'opération en cours</value></data>
-  <data name="GuideSync" xml:space="preserve"><value>Synchroniser mes documents</value></data>
-  <data name="GuideSearch" xml:space="preserve"><value>Rechercher dans mes documents</value></data>
-  <data name="GuideDone" xml:space="preserve"><value>Étape vérifiée</value></data>
-  <data name="GuidePending" xml:space="preserve"><value>À vérifier</value></data>
-  <data name="GuideDocuments" xml:space="preserve"><value>1. Choisir les documents</value></data>
-  <data name="GuideConfluence" xml:space="preserve"><value>2. Connecter Confluence (facultatif)</value></data>
-  <data name="GuideConfluenceHelp" xml:space="preserve"><value>Ajoutez une page Confluence si vous souhaitez aussi rechercher dans ses documents. Vous pouvez passer directement à la synchronisation.</value></data>
-  <data name="GuideIndex" xml:space="preserve"><value>3. Synchroniser</value></data>
-  <data name="GuideTry" xml:space="preserve"><value>4. Essayer une recherche</value></data>
-  <data name="GuideTryHelp" xml:space="preserve"><value>Recherchez un sujet présent dans vos documents, puis ouvrez une source pour vérifier le résultat.</value></data>
+  <data name="GuideDone" xml:space="preserve"><value>Fait</value></data>
+  <data name="GuidePending" xml:space="preserve"><value>À faire</value></data>
+  <data name="GuideDocuments" xml:space="preserve"><value>1. Choisir votre dossier de documents</value></data>
+  <data name="GuideIndex" xml:space="preserve"><value>2. Préparer vos documents pour la recherche</value></data>
   <data name="HistoryNavigation" xml:space="preserve"><value>Historique</value></data>
   <data name="HistoryScope" xml:space="preserve"><value>Opérations conservées par Companion sur ce compte Windows (jusqu'à 100 par catégorie). Les exécutions externes et les opérations déjà purgées ne sont pas incluses.</value></data>
   <data name="HistoryScheduled" xml:space="preserve"><value>Mise à jour automatique</value></data>
@@ -651,21 +642,115 @@
   <data name="SourcesTreeCancelled" xml:space="preserve"><value>Lecture des pages interrompue. Vos choix sont conservés.</value></data>
   <data name="SourcesDraftRestored" xml:space="preserve"><value>Votre sélection non enregistrée a été restaurée. Corrigez le lien ajouté ou réessayez d'enregistrer.</value></data>
   <data name="ExperienceUpdate" xml:space="preserve"><value>Mettre à jour mes documents</value></data>
-  <data name="ExperienceReady" xml:space="preserve"><value>Vos documents sont prêts pour la recherche.</value></data>
+  <data name="HomeCheckingTitle" xml:space="preserve"><value>Vérification de vos documents</value></data>
+  <data name="HomeCortexUnavailableTitle" xml:space="preserve"><value>Cortex n'est pas disponible</value></data>
+  <data name="HomeNoFolderTitle" xml:space="preserve"><value>Choisissez le dossier qui contient vos documents</value></data>
+  <data name="HomeNoFolderDetail" xml:space="preserve"><value>Cortex lit vos documents sur place, sans jamais les modifier.</value></data>
+  <data name="HomeUpdatingTitle" xml:space="preserve"><value>Vos documents sont en cours de mise à jour</value></data>
+  <data name="HomeOtherProgram" xml:space="preserve"><value>Un autre programme s'en charge.</value></data>
+  <data name="HomeUpdateNeededTitle" xml:space="preserve"><value>Vos documents doivent être mis à jour</value></data>
+  <data name="HomeUnconfirmedTitle" xml:space="preserve"><value>Cortex ne peut pas dire si vos documents sont à jour</value></data>
+  <data name="HomeReadyTitle" xml:space="preserve"><value>Vos documents sont à jour</value></data>
+  <data name="HomeNeverTitle" xml:space="preserve"><value>Vos documents ne sont pas encore prêts pour la recherche</value></data>
+  <data name="HomeNeverDetail" xml:space="preserve"><value>La première mise à jour peut prendre du temps. Vous pouvez continuer à travailler.</value></data>
+  <data name="HomeIndexRenewTitle" xml:space="preserve"><value>L'index de recherche doit être renouvelé</value></data>
+  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>La recherche ne fonctionne pas d'ici là. L'index doit être supprimé, puis reconstruit : voir "Repartir de zéro" dans le guide d'utilisation.</value></data>
+  <data name="HomeRebuildTitle" xml:space="preserve"><value>Cortex doit relire tous vos documents</value></data>
+  <data name="HomeRebuildOne" xml:space="preserve"><value>{0} document. Cela peut prendre du temps ; la recherche continue de fonctionner. C'est nécessaire une seule fois, après certaines nouvelles versions.</value></data>
+  <data name="HomeRebuildMany" xml:space="preserve"><value>{0} documents. Cela peut prendre du temps ; la recherche continue de fonctionner. C'est nécessaire une seule fois, après certaines nouvelles versions.</value></data>
+  <data name="HomeReadAgain" xml:space="preserve"><value>Relire mes documents</value></data>
+  <data name="HomeChangesOne" xml:space="preserve"><value>{0} document à mettre à jour</value></data>
+  <data name="HomeChangesMany" xml:space="preserve"><value>{0} documents à mettre à jour</value></data>
+  <data name="HomeChangesAtLeastOne" xml:space="preserve"><value>Au moins {0} document à mettre à jour</value></data>
+  <data name="HomeChangesAtLeastMany" xml:space="preserve"><value>Au moins {0} documents à mettre à jour</value></data>
+  <data name="HomeNewOne" xml:space="preserve"><value>{0} nouveau</value></data>
+  <data name="HomeNewMany" xml:space="preserve"><value>{0} nouveaux</value></data>
+  <data name="HomeModifiedOne" xml:space="preserve"><value>{0} modifié</value></data>
+  <data name="HomeModifiedMany" xml:space="preserve"><value>{0} modifiés</value></data>
+  <data name="HomeRemovedOne" xml:space="preserve"><value>{0} supprimé</value></data>
+  <data name="HomeRemovedMany" xml:space="preserve"><value>{0} supprimés</value></data>
+  <data name="HomeInterruptedTitle" xml:space="preserve"><value>La dernière mise à jour a été interrompue</value></data>
+  <data name="HomeInterruptedDetail" xml:space="preserve"><value>Relancez-la pour la terminer.</value></data>
+  <data name="HomeReasonSettings" xml:space="preserve"><value>Les réglages ont changé depuis la dernière mise à jour.</value></data>
+  <data name="HomeReasonDownloaded" xml:space="preserve"><value>Des pages Confluence téléchargées ne sont pas encore dans la recherche.</value></data>
+  <data name="HomeReasonSources" xml:space="preserve"><value>Vos changements dans Mes sources ne sont pas encore appliqués.</value></data>
+  <data name="HomeReasonUnclean" xml:space="preserve"><value>La dernière mise à jour ne s'est pas bien terminée.</value></data>
+  <data name="HomeEmptyFolderTitle" xml:space="preserve"><value>Votre dossier de documents est vide</value></data>
+  <data name="HomeEmptyFolderDetail" xml:space="preserve"><value>Ce qui a été ajouté avant reste consultable. Le lecteur est-il branché ?</value></data>
+  <data name="HomeSlowFolder" xml:space="preserve"><value>Votre dossier de documents répond trop lentement pour être vérifié maintenant.</value></data>
+  <data name="HomeUpdateWillTell" xml:space="preserve"><value>Une mise à jour permettra de le savoir.</value></data>
+  <data name="HomeNoDocumentTitle" xml:space="preserve"><value>Aucun document n'a été trouvé dans ce dossier</value></data>
+  <data name="HomeNoDocumentDetail" xml:space="preserve"><value>Cortex lit les fichiers Markdown et PDF.</value></data>
+  <data name="HomeDocumentOne" xml:space="preserve"><value>{0} document</value></data>
+  <data name="HomeDocumentMany" xml:space="preserve"><value>{0} documents</value></data>
+  <data name="HomeLastUpdate" xml:space="preserve"><value>Dernière mise à jour : {0}</value></data>
+  <data name="HomeNextUpdate" xml:space="preserve"><value>Prochaine mise à jour automatique : {0}</value></data>
+  <data name="HomeAutomaticOff" xml:space="preserve"><value>La mise à jour automatique est désactivée.</value></data>
+  <data name="HomeToday" xml:space="preserve"><value>aujourd'hui à {0}</value></data>
+  <data name="HomeYesterday" xml:space="preserve"><value>hier à {0}</value></data>
+  <data name="HomeProgress" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="HomeOpenSettings" xml:space="preserve"><value>Ouvrir les réglages</value></data>
+  <data name="HomeChooseFolder" xml:space="preserve"><value>Choisir mon dossier</value></data>
+  <data name="HomeSeeProgress" xml:space="preserve"><value>Voir l'avancement</value></data>
+  <data name="HomeTryAgain" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="HomeReconnect" xml:space="preserve"><value>Reconnecter</value></data>
+  <data name="HomeRenew" xml:space="preserve"><value>Renouveler</value></data>
+  <data name="HomeOpenSynchronization" xml:space="preserve"><value>Ouvrir Synchronisation</value></data>
+  <data name="HomeOpenHistory" xml:space="preserve"><value>Ouvrir l'historique</value></data>
+  <data name="HomeOpenSources" xml:space="preserve"><value>Ouvrir Mes sources</value></data>
+  <data name="HomeShowFile" xml:space="preserve"><value>Afficher le fichier</value></data>
+  <data name="HomeActionName" xml:space="preserve"><value>{0} : {1}</value></data>
+  <data name="HomeSettingsUnreadableTitle" xml:space="preserve"><value>Les réglages de Cortex sont illisibles</value></data>
+  <data name="HomeSettingsUnreadableDetail" xml:space="preserve"><value>Ouvrez les réglages pour voir ce qui ne va pas.</value></data>
+  <data name="HomeFolderMissingTitle" xml:space="preserve"><value>Le dossier de documents est introuvable</value></data>
+  <data name="HomeFolderMissingDetail" xml:space="preserve"><value>Branchez le lecteur ou choisissez un autre dossier.</value></data>
+  <data name="HomeFolderMissingForced" xml:space="preserve"><value>Branchez le lecteur, ou corrigez la variable Windows CORTEX_KB_PATH.</value></data>
+  <data name="HomeUpdateFailedTitle" xml:space="preserve"><value>La dernière mise à jour n'a pas abouti</value></data>
+  <data name="HomeAccessExpiredTitle" xml:space="preserve"><value>L'accès à Confluence a expiré</value></data>
+  <data name="HomeAccessMissingTitle" xml:space="preserve"><value>Le jeton d'accès Confluence est absent ou illisible</value></data>
+  <data name="HomeAccessDetail" xml:space="preserve"><value>Les nouvelles pages ne sont plus téléchargées. Vos autres documents restent mis à jour.</value></data>
+  <data name="HomeDownloadFailedTitle" xml:space="preserve"><value>Les pages Confluence n'ont pas pu être téléchargées</value></data>
+  <data name="HomeDownloadFailedDetail" xml:space="preserve"><value>Vos autres documents restent mis à jour. Vérifiez le réseau et votre accès à Confluence.</value></data>
+  <data name="HomeAutomaticFailedTitle" xml:space="preserve"><value>La dernière mise à jour automatique a échoué</value></data>
+  <data name="HomeLastTry" xml:space="preserve"><value>Dernier essai : {0}</value></data>
+  <data name="HomeSectionMissingTitle" xml:space="preserve"><value>Le dossier d'une section est introuvable</value></data>
+  <data name="HomeSectionMissingDetail" xml:space="preserve"><value>Ses documents restent consultables mais ne sont plus mis à jour.</value></data>
+  <data name="HomePrivateCopyTitle" xml:space="preserve"><value>Un outil d'IA utilise une ancienne copie de vos réglages</value></data>
+  <data name="HomePrivateCopyDetail" xml:space="preserve"><value>Ce que vous changez ici ne lui parvient pas. Fermez cet outil, puis renommez ce fichier : {0}</value></data>
+  <data name="HomeForcedFolderTitle" xml:space="preserve"><value>Une variable Windows impose un autre dossier de documents</value></data>
+  <data name="HomeForcedFolderDetail" xml:space="preserve"><value>Cortex utilise {0}. Le dossier choisi dans Companion est ignoré tant que CORTEX_KB_PATH existe.</value></data>
+  <data name="HomePagesNotReadTitle" xml:space="preserve"><value>Certaines pages Confluence n'ont pas pu être lues</value></data>
+  <data name="HomePagesNotReadNone" xml:space="preserve"><value>Cortex garde leur dernière version quand il en a une.</value></data>
+  <data name="HomePagesNotReadOne" xml:space="preserve"><value>{0} page. Cortex garde sa dernière version quand il en a une.</value></data>
+  <data name="HomePagesNotReadMany" xml:space="preserve"><value>{0} pages. Cortex garde leur dernière version quand il en a une.</value></data>
+  <data name="HomeEmptySpaceTitle" xml:space="preserve"><value>Un espace Confluence n'a fourni aucune page</value></data>
+  <data name="HomeEmptySpaceDetail" xml:space="preserve"><value>Vérifiez la sélection dans Mes sources.</value></data>
+  <data name="HomeUnreadableOne" xml:space="preserve"><value>{0} fichier ou dossier n'a pas pu être lu</value></data>
+  <data name="HomeUnreadableMany" xml:space="preserve"><value>{0} fichiers ou dossiers n'ont pas pu être lus</value></data>
+  <data name="HomeAccessExpiresTitle" xml:space="preserve"><value>L'accès à Confluence expire le {0}</value></data>
+  <data name="HomeAccessExpiresDetail" xml:space="preserve"><value>Renouvelez-le avant cette date pour continuer à recevoir les pages.</value></data>
+  <data name="HomeNewerCortexTitle" xml:space="preserve"><value>Cortex {0} est plus récent que Companion {1}</value></data>
+  <data name="HomeNewerCortexDetail" xml:space="preserve"><value>Certains écrans peuvent ne pas fonctionner tant que Companion n'est pas mis à jour.</value></data>
+  <data name="HomeConfluenceSettingsTitle" xml:space="preserve"><value>Les réglages Confluence sont illisibles</value></data>
+  <data name="HomeConfluenceSettingsDetail" xml:space="preserve"><value>Ouvrez Mes sources pour voir ce qui ne va pas.</value></data>
+  <data name="HomeSharedServiceTitle" xml:space="preserve"><value>Le service partagé ne répond pas</value></data>
+  <data name="HomeToLookAt" xml:space="preserve"><value>À regarder</value></data>
+  <data name="HomeShowAll" xml:space="preserve"><value>Tout afficher ({0})</value></data>
+  <data name="HomeAttentionOne" xml:space="preserve"><value>{0} point à regarder</value></data>
+  <data name="HomeAttentionMany" xml:space="preserve"><value>{0} points à regarder</value></data>
+  <data name="HomeConnectAiTool" xml:space="preserve"><value>Connecter un outil d'IA</value></data>
+  <data name="HomeAddPages" xml:space="preserve"><value>Ajouter des pages Confluence</value></data>
+  <data name="HomeAutomate" xml:space="preserve"><value>Mettre à jour automatiquement</value></data>
+  <data name="FlowOtherUpdate" xml:space="preserve"><value>Une autre mise à jour est déjà en cours. Quand elle sera terminée, Companion dira s'il en faut une autre.</value></data>
   <data name="StatusChecking" xml:space="preserve"><value>Vérification en cours...</value></data>
-  <data name="StatusUnconfirmed" xml:space="preserve"><value>Cortex ne peut pas confirmer que vos documents sont à jour.</value></data>
   <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Vos réglages n'ont pas pu être actualisés. Les dernières valeurs restent affichées.</value></data>
-  <data name="ExperiencePending" xml:space="preserve"><value>Vos documents doivent être mis à jour.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>Une connexion ou une source demande votre attention.</value></data>
-  <data name="ExperienceSetup" xml:space="preserve"><value>Choisissez vos documents pour commencer.</value></data>
-  <data name="ExperienceWorking" xml:space="preserve"><value>Vos documents sont en cours de mise à jour.</value></data>
   <data name="ExperienceChecking" xml:space="preserve"><value>Vérification des sources avant la mise à jour...</value></data>
   <data name="ExperienceLocal" xml:space="preserve"><value>Documents locaux</value></data>
   <data name="ExperienceLocalEmpty" xml:space="preserve"><value>Aucun dossier documentaire enregistré pour le moment.</value></data>
   <data name="ExperienceEditFolder" xml:space="preserve"><value>Choisir ou modifier le dossier</value></data>
   <data name="ExperienceConfluence" xml:space="preserve"><value>Sources Confluence</value></data>
   <data name="ExperienceTechnical" xml:space="preserve"><value>Connexion Cortex et réglages avancés</value></data>
-  <data name="ExperienceRecover" xml:space="preserve"><value>Voir la prochaine action nécessaire</value></data>
   <data name="ExperienceSeparate" xml:space="preserve"><value>Exécuter une étape séparément</value></data>
   <data name="ExperienceRemoveFilters" xml:space="preserve"><value>Retirer les filtres de recherche</value></data>
   <data name="ExperienceSources" xml:space="preserve"><value>Vérifier mes sources</value></data>
@@ -676,7 +761,6 @@
   <data name="ExperienceNoChanges" xml:space="preserve"><value>Sélection inchangée</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} pages observées dans l'espace entier.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>État détaillé</value></data>
-  <data name="ExperienceInitializing" xml:space="preserve"><value>Préparation de votre espace documentaire...</value></data>
   <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Télécharge vos sources Confluence, puis prépare tous vos documents pour la recherche.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choisissez le dossier contenant vos documents. Enregistrez-le, puis mettez à jour vos documents pour les retrouver dans la recherche.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>La réponse de la source dépasse la taille prise en charge. Aucune sélection partielle n'a été chargée.</value></data>
@@ -772,9 +856,9 @@
   <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>le service est injoignable</value></data>
   <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>motif non reconnu, consultez le journal de l'application</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>Le service n'a pas pu être arrêté. Actualisez l'état et consultez le journal de l'application.</value></data>
-  <data name="HomeDaemonHeading" xml:space="preserve"><value>Service en arrière-plan</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Service partagé</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Détails techniques</value></data>
-  <data name="HomeDaemonAttention" xml:space="preserve"><value>Problème du service partagé ({0}). Ouvrez Réglages pour vérifier ou arrêter le service.</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Raison : {0}.</value></data>
   <data name="HistoryStatsTitle" xml:space="preserve"><value>Activité de recherche</value></data>
   <data name="HistoryStatsDescription" xml:space="preserve"><value>Totaux d'activité locaux issus de vos recherches et mises à jour (aucune donnée ne quitte ce poste).</value></data>
   <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Période</value></data>
@@ -878,9 +962,6 @@
   <data name="SettingsPreferencesSaved" xml:space="preserve"><value>Apparence et langue enregistrées.</value></data>
   <data name="SettingsThemeUnsavedNotice" xml:space="preserve"><value>Aperçu du thème seulement : choisissez Enregistrer apparence et langue pour le conserver après un redémarrage.</value></data>
   <data name="SettingsPreferencesSavedRestart" xml:space="preserve"><value>Thème appliqué. La nouvelle langue s'appliquera au prochain démarrage de Cortex Companion.</value></data>
-  <data name="GuideAiTools" xml:space="preserve"><value>5. Connecter vos outils d'IA (facultatif)</value></data>
-  <data name="GuideAiToolsHelp" xml:space="preserve"><value>Reliez Claude, Codex, Gemini, VS Code ou vos autres outils d'IA depuis les Réglages.</value></data>
-  <data name="GuideAiToolsAction" xml:space="preserve"><value>Ouvrir les réglages outils IA</value></data>
   <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Heures rapides</value></data>
   <data name="SchedulingIntro" xml:space="preserve"><value>Vos documents se mettent à jour tout seuls quand votre session Windows est ouverte. Aucun droit administrateur n'est nécessaire.</value></data>
   <data name="SchedulingWhatRuns" xml:space="preserve"><value>À chaque fois : d'abord les nouvelles pages Confluence, si Confluence est configuré, puis votre dossier de documents. Confluence est lu environ une fois par jour, et plus tôt après un changement de vos sources.</value></data>

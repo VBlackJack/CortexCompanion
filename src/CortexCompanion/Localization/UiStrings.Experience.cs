@@ -36,21 +36,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized GuideTitle text.</summary>
     public static string GuideTitle => GetString(nameof(GuideTitle));
 
-    /// <summary>Gets the localized GuideIntro text.</summary>
-    public static string GuideIntro => GetString(nameof(GuideIntro));
-
-    /// <summary>Gets the localized GuideConfigure text.</summary>
-    public static string GuideConfigure => GetString(nameof(GuideConfigure));
-
-    /// <summary>Gets the localized GuideObserve text.</summary>
-    public static string GuideObserve => GetString(nameof(GuideObserve));
-
-    /// <summary>Gets the localized GuideSync text.</summary>
-    public static string GuideSync => GetString(nameof(GuideSync));
-
-    /// <summary>Gets the localized GuideSearch text.</summary>
-    public static string GuideSearch => GetString(nameof(GuideSearch));
-
     /// <summary>Gets the localized GuideDone text.</summary>
     public static string GuideDone => GetString(nameof(GuideDone));
 
@@ -60,20 +45,8 @@ public static partial class UiStrings
     /// <summary>Gets the localized GuideDocuments text.</summary>
     public static string GuideDocuments => GetString(nameof(GuideDocuments));
 
-    /// <summary>Gets the localized GuideConfluence text.</summary>
-    public static string GuideConfluence => GetString(nameof(GuideConfluence));
-
-    /// <summary>Gets the localized GuideConfluenceHelp text.</summary>
-    public static string GuideConfluenceHelp => GetString(nameof(GuideConfluenceHelp));
-
     /// <summary>Gets the localized GuideIndex text.</summary>
     public static string GuideIndex => GetString(nameof(GuideIndex));
-
-    /// <summary>Gets the localized GuideTry text.</summary>
-    public static string GuideTry => GetString(nameof(GuideTry));
-
-    /// <summary>Gets the localized GuideTryHelp text.</summary>
-    public static string GuideTryHelp => GetString(nameof(GuideTryHelp));
 
     /// <summary>Gets the localized HistoryNavigation text.</summary>
     public static string HistoryNavigation => GetString(nameof(HistoryNavigation));

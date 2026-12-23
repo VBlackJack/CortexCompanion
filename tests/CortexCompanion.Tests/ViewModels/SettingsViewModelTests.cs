@@ -15,7 +15,7 @@ using CortexCompanion.ViewModels;
 namespace CortexCompanion.Tests.ViewModels;
 
 [TestClass]
-public sealed class SettingsViewModelTests
+public sealed partial class SettingsViewModelTests
 {
     private const string SnapshotHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -64,8 +64,13 @@ public sealed class SettingsViewModelTests
         await ExecuteAsync(main.UpdateDocumentsCommand);
         Assert.AreEqual(collections, runs.Collections);
         Assert.AreEqual(indexes, runs.Indexes);
-        Assert.AreNotEqual(UiStrings.ExperienceReady, main.DocumentsStatus);
-        if (exit != 0) { Assert.AreEqual(UiStrings.ExperienceAttention, main.DocumentsStatus); }
+        Assert.AreNotEqual(DocumentsState.Ready, main.DocumentsState);
+        if (exit != 0)
+        {
+            // The local documents were updated: the failed download is listed and blocks nothing.
+            Assert.AreNotEqual(DocumentsState.NeedsAttention, main.DocumentsState);
+            Assert.Contains(item => item.Cause == AttentionCause.ConfluenceDownloadFailed, main.Attention);
+        }
         Assert.IsTrue(main.UpdateDocumentsCommand.CanExecute(null));
     }
 
@@ -83,14 +88,14 @@ public sealed class SettingsViewModelTests
         runs.LocalContext = context.ViewModel.SavedIndexContext;
         MainViewModel main = new(context.Coordinator, context.ViewModel);
         await ExecuteAsync(main.UpdateDocumentsCommand);
-        Assert.AreEqual(UiStrings.ExperienceReady, main.DocumentsStatus);
+        Assert.AreEqual(UiStrings.HomeReadyTitle, main.DocumentsStatus);
         Assert.IsTrue(main.ShowSearchAfterUpdate);
         Assert.IsFalse(main.Pages.HasSourceError);
         string replacement = Path.Combine(temporary.Path, "replacement"); Directory.CreateDirectory(replacement);
         context.ViewModel.KnowledgeBasePath = replacement;
         await ExecuteAsync(context.ViewModel.SaveKnowledgeBaseCommand);
         Assert.AreEqual(replacement, main.LocalSourcePath);
-        Assert.AreEqual(UiStrings.ExperiencePending, main.DocumentsStatus);
+        Assert.AreEqual(UiStrings.HomeUpdateNeededTitle, main.DocumentsStatus);
         Assert.IsFalse(main.ShowSearchAfterUpdate);
         Assert.AreEqual(string.Empty, main.SourceProgress);
         Assert.AreEqual(UiStrings.GuidePending, main.SetupIndexState);
@@ -98,7 +103,7 @@ public sealed class SettingsViewModelTests
         Assert.IsFalse(restarted.MatchesLocalConfiguration(context.ViewModel.SavedIndexContext));
         runs.LocalContext = context.ViewModel.SavedIndexContext;
         await ExecuteAsync(main.UpdateDocumentsCommand);
-        Assert.AreEqual(UiStrings.ExperienceReady, main.DocumentsStatus);
+        Assert.AreEqual(UiStrings.HomeReadyTitle, main.DocumentsStatus);
     }
 
     [TestMethod]
@@ -117,7 +122,8 @@ public sealed class SettingsViewModelTests
 
         Assert.AreEqual(1, runs.Indexes);
         Assert.AreEqual(updated ? UiStrings.FlowCollectionUnconfirmed : UiStrings.FlowIndexUnconfirmed, main.SourceProgress);
-        Assert.AreEqual(UiStrings.ExperienceAttention, main.DocumentsStatus);
+        Assert.AreEqual(!updated, main.DocumentsState == DocumentsState.NeedsAttention);
+        if (updated) { Assert.Contains(item => item.Cause == AttentionCause.ConfluenceDownloadFailed, main.Attention); }
     }
 
     [TestMethod]
@@ -356,7 +362,7 @@ public sealed class SettingsViewModelTests
         public int Collections { get; private set; }
         public int Indexes { get; private set; }
         public int LatestReads { get; private set; }
-        public int LocalExit { get; init; }
+        public int LocalExit { get; set; }
         public bool CollectionCancelled { get; init; }
         public bool IndexCancelled { get; init; }
         public TaskCompletionSource? CollectionGate { get; init; }
@@ -425,7 +431,7 @@ public sealed class SettingsViewModelTests
         // A failed read says nothing about the configuration: the user does not become a new one.
         Assert.AreEqual(UiStrings.GuideDone, main.SetupConfigurationState);
         Assert.AreEqual(recommended, main.RecommendedAction);
-        Assert.AreNotEqual(UiStrings.GuideConfigure, main.RecommendedAction);
+        Assert.AreNotEqual(UiStrings.HomeChooseFolder, main.RecommendedAction);
         await ExecuteAsync(main.ContinueSetupCommand);
         Assert.AreEqual(NavigationPage.LocalKnowledgeBase, main.CurrentPage);
     }
@@ -789,7 +795,8 @@ public sealed class SettingsViewModelTests
         SyncViewModel? sync = null,
         TestSectionRootsClient? sectionRoots = null,
         NullFileDialogs? fileDialogs = null,
-        TestSectionRootConfirmations? sectionRootConfirmations = null)
+        TestSectionRootConfirmations? sectionRootConfirmations = null,
+        ICortexStatusClient? status = null)
     {
         string settingsPath = Path.Combine(temporary.Path, "state", "settings.json");
         SettingsStore store = new(settingsPath);
@@ -797,6 +804,7 @@ public sealed class SettingsViewModelTests
         await store.SaveAsync(settings);
         CompanionRuntime runtime = CreateCompatibleRuntime(temporary.Path, cliPath);
         if (sync is not null) { runtime = runtime with { Sync = sync }; }
+        if (status is not null) { runtime = runtime with { Status = new CompanionRuntimeStatus(status, cliPath) }; }
         TestRuntimeCoordinator coordinator = new(runtime);
         TestConfigClient configClient = new(temporary.Path);
         TestSectionRootsClient sectionRootsClient = sectionRoots ?? new TestSectionRootsClient();

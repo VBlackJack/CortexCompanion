@@ -92,8 +92,18 @@ public sealed partial class PagesViewModel
 
     private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); }
     private void NotifySourceState() { OnPropertyChanged(nameof(ReadinessState)); OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); }
-    private void SetSourceError(string message) { HasSourceError = true; StateMessage = message; NotifySourceState(); }
-    private void ClearSourceError() { HasSourceError = false; }
+    private void SetSourceError(string message) { _errorFromUpdate = false; HasSourceError = true; StateMessage = message; NotifySourceState(); }
+    private void ClearSourceError() { _errorFromUpdate = false; HasSourceError = false; }
+    private bool _errorFromUpdate;
+    private string _messageBeforeOutcome = string.Empty;
+    /// <summary>Removes what an update wrote on the page once that failure or wait has ended.</summary>
+    public void ForgetUpdateFailure()
+    {
+        if (!_errorFromUpdate) { return; }
+        ClearSourceError();
+        StateMessage = _messageBeforeOutcome;
+        NotifySourceState();
+    }
 
     /// <summary>Refreshes readiness from durable indexing evidence observed by the shell.</summary>
     public void SetRuntimeBusy(bool busy)
@@ -112,20 +122,22 @@ public sealed partial class PagesViewModel
     {
         IsApplyingSources = false;
         await RefreshAsync();
+        _messageBeforeOutcome = StateMessage;
         if (outcome == UpdateStage.Done)
         {
             if (_sourceStatus?.SelectionCurrent == true) { SourceAdded = false; ClearSourceError(); }
         }
-        else if (outcome == UpdateStage.Stopped)
+        else if (outcome is UpdateStage.Stopped or UpdateStage.OtherUpdateRunning)
         {
-            // A stop is the user's own choice. A failure found while reading the sources stays shown.
+            // A stop or another update is no failure. One found while reading the sources stays shown.
             if (!HasSourceError)
             {
                 _retryAction = ApplySourcesAsync;
                 StateMessage = DocumentsStateRules.Describe(outcome);
+                _errorFromUpdate = outcome == UpdateStage.OtherUpdateRunning;
             }
         }
-        else { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); }
+        else { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); _errorFromUpdate = true; }
         NotifySourceState();
     }
 

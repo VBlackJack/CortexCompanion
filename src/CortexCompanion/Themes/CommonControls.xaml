@@ -358,6 +358,11 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
 
+    <!-- Takes no room but stays in the automation tree, so that a screen reader can be told. -->
+    <Style x:Key="AnnouncementTextStyle" TargetType="TextBlock">
+        <Setter Property="Height" Value="0" />
+    </Style>
+
     <Style x:Key="IconGlyphStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource IconFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource IconSize}" />

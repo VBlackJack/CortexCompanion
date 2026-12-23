@@ -32,6 +32,7 @@ public sealed class SearchViewModel : ViewModelBase
     private string _section = string.Empty;
     private string _status = UiStrings.SearchReady;
     private SearchHit? _selected;
+    private Task _runningSearch = Task.CompletedTask;
     private CancellationTokenSource? _cancellation;
 
     /// <summary>Creates a disabled screen until the compatible runtime is available.</summary>
@@ -59,7 +60,7 @@ public sealed class SearchViewModel : ViewModelBase
         _copy.ExecutionFailed += (_, _) => Status = UiStrings.SearchCopyFailed;
         _status = client is not null ? UiStrings.SearchReady :
             isChecking ? UiStrings.StatusChecking : UiStrings.SearchUnavailable;
-        _search = new AsyncRelayCommand(SearchAsync,
+        _search = new AsyncRelayCommand(() => _runningSearch = SearchAsync(),
             () => _client is not null && !string.IsNullOrWhiteSpace(Query) && Query.Length <= SearchClient.QueryLimit);
         _search.ExecutionFailed += (_, _) => Status = UiStrings.SearchFailed;
         _open = CreateReportedCommand(OpenAsync, () => IsSafeTarget(Selected?.OpenTarget));
@@ -170,6 +171,18 @@ public sealed class SearchViewModel : ViewModelBase
 
     /// <summary>Cancels an obsolete runtime query when settings change.</summary>
     public void Stop() => _cancellation?.Cancel();
+
+    /// <summary>Replaces whatever is shown by one search for a text typed elsewhere.</summary>
+    public async Task OpenWithAsync(string text)
+    {
+        Stop();
+        // The command reports the failure of the search it ran: only its end matters here.
+        await _runningSearch.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext |
+            ConfigureAwaitOptions.SuppressThrowing);
+        _clearFilters.Execute(null);
+        Query = text;
+        await _search.ExecuteAsync(null);
+    }
 
     private async Task SearchAsync()
     {

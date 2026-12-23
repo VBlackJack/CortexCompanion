@@ -44,6 +44,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Settings.TeamProfileAppliedAsync += OnTeamProfileAppliedAsync;
         InitializeOverview();
         InitializeFailureNotice();
+        InitializeHome();
+        Scheduling.PropertyChanged += OnOverviewChanged;
         ObserveStatus(pending.Status);
     }
 
@@ -196,7 +198,6 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            IsGuideExpanded = !Settings.HasSavedKnowledgeBase;
             IsInitializing = false;
         }
     }
@@ -205,6 +206,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void ReportInitializationFailure()
     {
         Settings.ReportInitializationFailure();
+        _initializationFailed = true;
         IsInitializing = false;
         CurrentPage = NavigationPage.Settings;
     }
@@ -269,6 +271,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         CompanionRuntime runtime = eventArgs.Runtime;
         Sync.PropertyChanged -= OnOverviewChanged;
+        Scheduling.PropertyChanged -= OnOverviewChanged;
         Pages.PropertyChanged -= OnSourceOverviewChanged;
         IgnoreFailures(Pages, Sync, Scheduling, Search);
         Pages = runtime.Pages;
@@ -291,6 +294,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Updates.CortexVersion = runtime.Handshake.DetectedVersion?.ToString() ?? UiStrings.ValueUnknown;
         History.UpdateRuntime(runtime.CliPath, !IsReadOnly, TimeSpan.FromSeconds(Settings.CliTimeoutSeconds));
         Sync.PropertyChanged += OnOverviewChanged;
+        Scheduling.PropertyChanged += OnOverviewChanged;
         RefreshOverview();
         if (IsReadOnly)
         {

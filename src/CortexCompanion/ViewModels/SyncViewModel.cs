@@ -65,6 +65,10 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private bool _isSyncRunning;
     private bool _isReadOnly = true;
     private bool _isChecked;
+    private bool _lastRunWasLocked;
+    private SyncRunSnapshot? _lastRun;
+    private IngestionHealthSnapshot? _lastHealth;
+    private PatBadgeResult? _lastPat;
     private IndexFreshness _freshness = new(UiStrings.ValueUnknown, UiStrings.ValueUnknown,
         UiStrings.ValueUnknown, IndexFreshnessState.Unknown);
 
@@ -342,6 +346,37 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>Reports that the latest observed worker ended because the user stopped it.</summary>
     public bool LastRunCancelled { get; private set; }
 
+    /// <summary>Gets whether the latest run was refused or ended because another update holds the lock.</summary>
+    public bool LastRunWasLocked
+    {
+        get => _lastRunWasLocked;
+        private set => SetProperty(ref _lastRunWasLocked, value);
+    }
+
+    /// <summary>Gets the latest applied run, null before the first one.</summary>
+    public SyncRunSnapshot? LastRun
+    {
+        get => _lastRun;
+        private set => SetProperty(ref _lastRun, value);
+    }
+
+    /// <summary>Gets the latest download health record, null before the first read.</summary>
+    public IngestionHealthSnapshot? LastHealth
+    {
+        get => _lastHealth;
+        private set => SetProperty(ref _lastHealth, value);
+    }
+
+    /// <summary>Gets the latest reading of the access expiry, null before the first read.</summary>
+    public PatBadgeResult? LastPat
+    {
+        get => _lastPat;
+        private set => SetProperty(ref _lastPat, value);
+    }
+
+    /// <summary>Gets when the Confluence settings were last written, as of the latest health read.</summary>
+    public DateTimeOffset? ConfluenceConfigWrittenAt { get; private set; }
+
     /// <summary>Gets the detached sync launch command.</summary>
     public ICommand SyncCommand => _syncCommand;
 
@@ -415,6 +450,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         {
             Freshness = await FreshnessReader.ReadAsync(cancellationToken);
         }
+        // Read with the health record, to tell whether it is older than the settings.
+        ConfluenceConfigWrittenAt = ReadWriteTime(_configPath);
         if (_ingestionPath is null)
         {
             ClearHealth(SyncHealthState.Unreadable);
@@ -432,6 +469,20 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             DateTimeOffset.Now,
             cancellationToken: cancellationToken);
         ProjectPat(pat);
+    }
+
+    // A missing file has no write time: Windows would answer with the year 1601.
+    private static DateTimeOffset? ReadWriteTime(string? path)
+    {
+        try
+        {
+            return path is not null && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("The write time of the Confluence settings could not be read", exception);
+            return null;
+        }
     }
 
     private async Task SyncLocalDocumentsAsync()
@@ -464,6 +515,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     {
         LastRunSucceeded = false;
         LastRunCancelled = false;
+        LastRunWasLocked = false;
         IsBusy = true;
         StateMessage = UiStrings.SyncStarting;
         try
@@ -487,6 +539,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         catch (SyncRunAlreadyActiveException)
         {
             RunResult = UiStrings.SyncLocked;
+            LastRunWasLocked = true;
         }
         catch (SyncWorkerLaunchException)
         {
@@ -700,6 +753,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         _liveRunHandle = snapshot.IsRunning ? snapshot.Handle : null;
         IsSyncRunning = snapshot.IsRunning;
         ApplyProgress(snapshot);
+        LastRunWasLocked = finished && snapshot.ExitCode == AppConstants.CliExitLocked;
+        LastRun = snapshot;
         RunResult = LastRunCancelled
             ? UiStrings.SyncCancelled
             : snapshot.IsUnknown
@@ -779,6 +834,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
         IngestionHealthSnapshot snapshot = result.Snapshot;
         HasHealth = true;
+        LastHealth = snapshot;
         HealthState = string.Equals(snapshot.ErrorCode, "sync_already_running", StringComparison.Ordinal)
             ? SyncHealthState.Busy
             : snapshot.Status switch
@@ -810,6 +866,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private void ClearHealth(SyncHealthState state)
     {
         HasHealth = false;
+        LastHealth = null;
         HealthState = state;
         LastAttempt = UiStrings.ValueUnknown;
         LastSuccess = UiStrings.ValueUnknown;
@@ -824,6 +881,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
     private void ProjectPat(PatBadgeResult result)
     {
+        LastPat = result;
         PatOrigin = result.Origin ?? UiStrings.ValueUnknown;
         PatStatus = result.State switch
         {

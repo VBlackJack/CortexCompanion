@@ -32,6 +32,12 @@ public sealed class CompanionRuntimeStatus
     /// <summary>Gets whether a first read has ended.</summary>
     public bool HasRead { get; private set; }
 
+    /// <summary>Gets whether the latest read gave no report.</summary>
+    public bool LastReadFailed { get; private set; }
+
+    /// <summary>Forgets the report, when it can no longer be relied on.</summary>
+    public void DropReport() => Snapshot = null;
+
     /// <summary>Reads unless a read is running or the latest one is recent enough.</summary>
     public Task ReadIfStaleAsync(CancellationToken cancellationToken = default) =>
         !_latest.IsCompleted || HasRead && TimeProvider.System.GetElapsedTime(_readAt) < AppConstants.ReadMaximumAge
@@ -54,6 +60,7 @@ public sealed class CompanionRuntimeStatus
 
         CortexStatusReading reading = await _client.GetAsync(
             _cliPath, AppConstants.CortexStatusTimeout, cancellationToken);
+        LastReadFailed = reading.Outcome != CortexStatusOutcome.Available;
         // A failed read keeps the latest report, except one that a change has made obsolete.
         if (reading.Outcome == CortexStatusOutcome.Available || afterChange)
         {

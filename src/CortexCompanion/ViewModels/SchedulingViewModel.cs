@@ -32,6 +32,8 @@ public sealed class SchedulingViewModel : ViewModelBase
     private readonly AsyncRelayCommand _deleteCommand;
     private CancellationToken _applicationCancellation;
     private ScheduledTaskSnapshot _snapshot = ScheduledTaskSnapshot.Absent;
+    private ScheduledTaskSnapshot? _taskSnapshot;
+    private bool _hasLastRunFailed;
     private SchedulingPresetOption _selectedPreset;
     private string _startTimeText = AppConstants.ScheduledTaskDefaultStartTime;
     private string _startTimeBaseline = AppConstants.ScheduledTaskDefaultStartTime;
@@ -99,6 +101,20 @@ public sealed class SchedulingViewModel : ViewModelBase
 
     /// <summary>Selects one of the quick start-time presets.</summary>
     public ICommand SelectStartTimeCommand { get; }
+
+    /// <summary>Gets the latest read task, null before the first read.</summary>
+    public ScheduledTaskSnapshot? TaskSnapshot
+    {
+        get => _taskSnapshot;
+        private set => SetProperty(ref _taskSnapshot, value);
+    }
+
+    /// <summary>Gets whether the latest run of the task ended on a failure.</summary>
+    public bool HasLastRunFailed
+    {
+        get => _hasLastRunFailed;
+        private set => SetProperty(ref _hasLastRunFailed, value);
+    }
 
     /// <summary>Gets the two supported localized presets.</summary>
     public IReadOnlyList<SchedulingPresetOption> Presets { get; }
@@ -494,6 +510,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         bool isOn = ownsTask && snapshot.IsEnabled && snapshot.DisplayState != ScheduledTaskDisplayState.Disabled;
         HasOwnedTask = ownsTask;
         PrimaryActionText = isOn ? UiStrings.SchedulingSaveChanges : UiStrings.SchedulingCreateOrUpdate;
+        TaskSnapshot = snapshot;
+        HasLastRunFailed = false;
         switch (snapshot.DisplayState)
         {
             case ScheduledTaskDisplayState.Collision:
@@ -510,6 +528,7 @@ public sealed class SchedulingViewModel : ViewModelBase
         bool needsSaving = snapshot.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration;
         bool unconfirmed = _isLastResultUnconfirmed;
         bool lastFailed = !snapshot.IsRunning && !unconfirmed && IsFailure(snapshot.LastTaskResult);
+        HasLastRunFailed = lastFailed;
         List<string> detail = [];
         if (needsSaving)
         {

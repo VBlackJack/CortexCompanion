@@ -14,24 +14,24 @@ public sealed class DocumentsStateRulesTests
 {
     // One row per line of the state table, first match first.
     [TestMethod]
-    [DataRow(true, true, false, null, false, false, false, DocumentsState.Checking, nameof(UiStrings.ExperienceInitializing))]
-    [DataRow(false, false, false, null, false, false, false, DocumentsState.CortexUnavailable, nameof(UiStrings.ExperienceAttention))]
-    [DataRow(false, true, true, null, false, false, false, DocumentsState.Updating, nameof(UiStrings.ExperienceWorking))]
-    [DataRow(false, true, false, CortexIndexState.NoFolder, false, false, false, DocumentsState.NoFolder, nameof(UiStrings.ExperienceSetup))]
-    [DataRow(false, true, false, null, true, false, false, DocumentsState.NoFolder, nameof(UiStrings.ExperienceSetup))]
+    [DataRow(true, true, false, null, false, false, false, DocumentsState.Checking, nameof(UiStrings.HomeCheckingTitle))]
+    [DataRow(false, false, false, null, false, false, false, DocumentsState.CortexUnavailable, nameof(UiStrings.HomeCortexUnavailableTitle))]
+    [DataRow(false, true, true, null, false, false, false, DocumentsState.Updating, nameof(UiStrings.HomeUpdatingTitle))]
+    [DataRow(false, true, false, CortexIndexState.NoFolder, false, false, false, DocumentsState.NoFolder, nameof(UiStrings.HomeNoFolderTitle))]
+    [DataRow(false, true, false, null, true, false, false, DocumentsState.NoFolder, nameof(UiStrings.HomeNoFolderTitle))]
     [DataRow(false, true, false, CortexIndexState.ConfigurationInvalid, false, false, false, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
     [DataRow(false, true, false, CortexIndexState.FolderMissing, false, false, false, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
     [DataRow(false, true, false, CortexIndexState.Current, false, true, true, DocumentsState.NeedsAttention, nameof(UiStrings.ExperienceAttention))]
-    [DataRow(false, true, false, CortexIndexState.Never, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
-    [DataRow(false, true, false, CortexIndexState.Outdated, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
-    [DataRow(false, true, false, CortexIndexState.RebuildRequired, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
-    [DataRow(false, true, false, CortexIndexState.Current, false, false, true, DocumentsState.UpdateNeeded, nameof(UiStrings.ExperiencePending))]
-    [DataRow(false, true, false, CortexIndexState.Unknown, false, false, false, DocumentsState.Unconfirmed, nameof(UiStrings.StatusUnconfirmed))]
-    [DataRow(false, true, false, CortexIndexState.Current, false, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
-    [DataRow(false, true, false, null, false, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
+    [DataRow(false, true, false, CortexIndexState.Never, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.HomeUpdateNeededTitle))]
+    [DataRow(false, true, false, CortexIndexState.Outdated, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.HomeUpdateNeededTitle))]
+    [DataRow(false, true, false, CortexIndexState.RebuildRequired, false, false, false, DocumentsState.UpdateNeeded, nameof(UiStrings.HomeUpdateNeededTitle))]
+    [DataRow(false, true, false, CortexIndexState.Current, false, false, true, DocumentsState.UpdateNeeded, nameof(UiStrings.HomeUpdateNeededTitle))]
+    [DataRow(false, true, false, CortexIndexState.Unknown, false, false, false, DocumentsState.Unconfirmed, nameof(UiStrings.HomeUnconfirmedTitle))]
+    [DataRow(false, true, false, CortexIndexState.Current, false, false, false, DocumentsState.Ready, nameof(UiStrings.HomeReadyTitle))]
+    [DataRow(false, true, false, null, false, false, false, DocumentsState.Ready, nameof(UiStrings.HomeReadyTitle))]
     // Priority: an update wins over a missing folder, and a report wins over the saved settings.
-    [DataRow(false, true, true, CortexIndexState.NoFolder, true, true, true, DocumentsState.Updating, nameof(UiStrings.ExperienceWorking))]
-    [DataRow(false, true, false, CortexIndexState.Current, true, false, false, DocumentsState.Ready, nameof(UiStrings.ExperienceReady))]
+    [DataRow(false, true, true, CortexIndexState.NoFolder, true, true, true, DocumentsState.Updating, nameof(UiStrings.HomeUpdatingTitle))]
+    [DataRow(false, true, false, CortexIndexState.Current, true, false, false, DocumentsState.Ready, nameof(UiStrings.HomeReadyTitle))]
     public void EachDocumentsStateComesFromItsInputs(
         bool isChecking,
         bool cortexReady,
@@ -59,6 +59,7 @@ public sealed class DocumentsStateRulesTests
     [DataRow(UpdateStage.Stopped, nameof(UiStrings.FlowStopped))]
     [DataRow(UpdateStage.IndexFailed, nameof(UiStrings.FlowIndexUnconfirmed))]
     [DataRow(UpdateStage.Done, nameof(UiStrings.FlowSearchReady))]
+    [DataRow(UpdateStage.OtherUpdateRunning, nameof(UiStrings.FlowOtherUpdate))]
     public void EachUpdateStageShowsItsText(UpdateStage stage, string text) =>
         Assert.AreEqual(Text(text), DocumentsStateRules.Describe(stage));
 

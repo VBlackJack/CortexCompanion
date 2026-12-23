@@ -85,7 +85,8 @@ public sealed class MainWindowSmokeTests
             HomeView home = Descendants(window).OfType<HomeView>().Single();
             Button next = Descendants(home).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.ContinueSetupCommand));
             Assert.IsTrue(next.IsEnabled);
-            OnDispatcherContext(window, () => VerifyFailureNotice(window, viewModel, next));
+            Button refresh = Descendants(home).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.RefreshOverviewCommand));
+            OnDispatcherContext(window, () => VerifyFailureNotice(window, viewModel, refresh));
             next.Command.Execute(next.CommandParameter);
             Assert.IsTrue(viewModel.IsSettingsVisible);
             viewModel.NavigateCommand.Execute(NavigationPage.Search);

@@ -133,12 +133,25 @@ public sealed class DocumentsUpdateFlow(
             return;
         }
 
+        // The refresh found a run of another program that this window now follows.
+        if (runtime.IsSyncRunning)
+        {
+            await FinishAsync(() => UpdateStage.OtherUpdateRunning);
+            return;
+        }
+
         // A failed download is remembered: the documents already on disk are still prepared.
         UpdateStage? downloadFailure = null;
         if (requireDownload || runtime.CanRunConfluenceActions || pages().HasConfluenceConfiguration)
         {
             if (!runtime.ConfluenceSyncCommand.CanExecute(null))
             {
+                if (runtime.IsSyncRunning)
+                {
+                    await FinishAsync(() => UpdateStage.OtherUpdateRunning);
+                    return;
+                }
+
                 downloadFailure = UpdateStage.DownloadUnavailable;
             }
             else
@@ -157,6 +170,13 @@ public sealed class DocumentsUpdateFlow(
                     return;
                 }
 
+                // The other update prepares the documents itself, and it may be preparing these pages.
+                if (runtime.LastRunWasLocked)
+                {
+                    await FinishAsync(() => UpdateStage.OtherUpdateRunning);
+                    return;
+                }
+
                 if (!runtime.LastRunSucceeded)
                 {
                     downloadFailure = UpdateStage.DownloadFailed;
@@ -167,7 +187,9 @@ public sealed class DocumentsUpdateFlow(
         Stage = UpdateStage.Indexing;
         if (!runtime.SyncCommand.CanExecute(null))
         {
-            await FinishAsync(() => UpdateStage.IndexFailed);
+            await FinishAsync(() => runtime.IsSyncRunning
+                ? UpdateStage.OtherUpdateRunning
+                : UpdateStage.IndexFailed);
             return;
         }
 
@@ -175,6 +197,12 @@ public sealed class DocumentsUpdateFlow(
         if (ReferenceEquals(runtime, sync()) && runtime.LastRunCancelled)
         {
             await FinishAsync(() => UpdateStage.Stopped);
+            return;
+        }
+
+        if (ReferenceEquals(runtime, sync()) && runtime.LastRunWasLocked)
+        {
+            await FinishAsync(() => UpdateStage.OtherUpdateRunning);
             return;
         }
 

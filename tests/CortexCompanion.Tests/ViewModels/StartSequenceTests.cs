@@ -34,7 +34,7 @@ public sealed class StartSequenceTests
 
         Assert.AreEqual(1, startedAtPublication);
         Assert.AreEqual(DocumentsState.Checking, shell.Main.DocumentsState);
-        Assert.AreEqual(UiStrings.StatusChecking, shell.Main.RecommendedAction);
+        Assert.AreEqual(string.Empty, shell.Main.RecommendedAction);
         Assert.IsFalse(shell.ViewModel.NeedsCliSetup);
 
         cortex.Release("status");
@@ -159,7 +159,7 @@ public sealed class StartSequenceTests
         await ExecuteAsync(shell.ViewModel.RefreshCommand);
 
         Assert.AreEqual(DocumentsState.Ready, shell.Main.DocumentsState);
-        Assert.AreEqual(UiStrings.GuideSearch, shell.Main.RecommendedAction);
+        Assert.AreEqual(string.Empty, shell.Main.RecommendedAction);
     }
 
     [TestMethod]

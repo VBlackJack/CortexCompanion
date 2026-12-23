@@ -9,9 +9,6 @@ public static partial class UiStrings
     /// <summary>Gets the text shown while something is still being read.</summary>
     public static string StatusChecking => GetString(nameof(StatusChecking));
 
-    /// <summary>Gets the state shown when Cortex cannot confirm that the documents are up to date.</summary>
-    public static string StatusUnconfirmed => GetString(nameof(StatusUnconfirmed));
-
     /// <summary>Gets the message shown when a settings read failed and the last values are kept.</summary>
     public static string StatusSettingsNotRefreshed => GetString(nameof(StatusSettingsNotRefreshed));
 }

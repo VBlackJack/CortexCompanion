@@ -32,6 +32,9 @@ public enum UpdateStage
 
     /// <summary>The documents are confirmed ready for search.</summary>
     Done,
+
+    /// <summary>Another program holds the update; this one stopped without a failure.</summary>
+    OtherUpdateRunning,
 }
 
 /// <summary>Names the overall state of the documents, in the order the states take priority.</summary>

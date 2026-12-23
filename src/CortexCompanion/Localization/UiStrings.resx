@@ -463,25 +463,16 @@
   <data name="HomeNavigation" xml:space="preserve"><value>Home</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Your knowledge base</value></data>
   <data name="HomeIntro" xml:space="preserve"><value>Find your documents and see the next useful action.</value></data>
-  <data name="HomeIndex" xml:space="preserve"><value>Last observed indexing</value></data>
-  <data name="HomeCollection" xml:space="preserve"><value>Last successful Confluence collection</value></data>
-  <data name="HomeNext" xml:space="preserve"><value>Next scheduled collection</value></data>
-  <data name="HomeActivity" xml:space="preserve"><value>Operation in progress or last result</value></data>
-  <data name="HomeRefresh" xml:space="preserve"><value>Refresh Home</value></data>
+  <data name="HomeIndex" xml:space="preserve"><value>Last update</value></data>
+  <data name="HomeCollection" xml:space="preserve"><value>Last Confluence download</value></data>
+  <data name="HomeNext" xml:space="preserve"><value>Next automatic update</value></data>
+  <data name="HomeActivity" xml:space="preserve"><value>Update in progress or last result</value></data>
+  <data name="HomeRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="GuideTitle" xml:space="preserve"><value>Getting started</value></data>
-  <data name="GuideIntro" xml:space="preserve"><value>Follow these steps at your own pace. Return here after each action.</value></data>
-  <data name="GuideConfigure" xml:space="preserve"><value>Choose and save my documents</value></data>
-  <data name="GuideObserve" xml:space="preserve"><value>Follow the operation in progress</value></data>
-  <data name="GuideSync" xml:space="preserve"><value>Synchronize my documents</value></data>
-  <data name="GuideSearch" xml:space="preserve"><value>Search my documents</value></data>
-  <data name="GuideDone" xml:space="preserve"><value>Step verified</value></data>
-  <data name="GuidePending" xml:space="preserve"><value>To verify</value></data>
-  <data name="GuideDocuments" xml:space="preserve"><value>1. Choose the documents</value></data>
-  <data name="GuideConfluence" xml:space="preserve"><value>2. Connect Confluence (optional)</value></data>
-  <data name="GuideConfluenceHelp" xml:space="preserve"><value>Add a Confluence page if you also want to search its documents. Otherwise, go straight to synchronization.</value></data>
-  <data name="GuideIndex" xml:space="preserve"><value>3. Synchronize</value></data>
-  <data name="GuideTry" xml:space="preserve"><value>4. Try a search</value></data>
-  <data name="GuideTryHelp" xml:space="preserve"><value>Search for a topic that appears in your documents, then open a source to check the result.</value></data>
+  <data name="GuideDone" xml:space="preserve"><value>Done</value></data>
+  <data name="GuidePending" xml:space="preserve"><value>To do</value></data>
+  <data name="GuideDocuments" xml:space="preserve"><value>1. Choose your documents folder</value></data>
+  <data name="GuideIndex" xml:space="preserve"><value>2. Prepare your documents for search</value></data>
   <data name="HistoryNavigation" xml:space="preserve"><value>History</value></data>
   <data name="HistoryScope" xml:space="preserve"><value>Operations kept by Companion on this Windows account (up to 100 per category). External runs and operations already purged are not included.</value></data>
   <data name="HistoryScheduled" xml:space="preserve"><value>Automatic update</value></data>
@@ -651,21 +642,115 @@
   <data name="SourcesTreeCancelled" xml:space="preserve"><value>Page loading cancelled. Your selection is preserved.</value></data>
   <data name="SourcesDraftRestored" xml:space="preserve"><value>Your unsaved selection was restored. Correct the additional link or retry saving.</value></data>
   <data name="ExperienceUpdate" xml:space="preserve"><value>Update my documents</value></data>
-  <data name="ExperienceReady" xml:space="preserve"><value>Your documents are ready to search.</value></data>
+  <data name="HomeCheckingTitle" xml:space="preserve"><value>Checking your documents</value></data>
+  <data name="HomeCortexUnavailableTitle" xml:space="preserve"><value>Cortex is not available</value></data>
+  <data name="HomeNoFolderTitle" xml:space="preserve"><value>Choose the folder that holds your documents</value></data>
+  <data name="HomeNoFolderDetail" xml:space="preserve"><value>Cortex reads your documents in place and never changes them.</value></data>
+  <data name="HomeUpdatingTitle" xml:space="preserve"><value>Your documents are being updated</value></data>
+  <data name="HomeOtherProgram" xml:space="preserve"><value>Another program is updating them.</value></data>
+  <data name="HomeUpdateNeededTitle" xml:space="preserve"><value>Your documents need an update</value></data>
+  <data name="HomeUnconfirmedTitle" xml:space="preserve"><value>Cortex cannot tell whether your documents are up to date</value></data>
+  <data name="HomeReadyTitle" xml:space="preserve"><value>Your documents are up to date</value></data>
+  <data name="HomeNeverTitle" xml:space="preserve"><value>Your documents are not ready to search yet</value></data>
+  <data name="HomeNeverDetail" xml:space="preserve"><value>The first update can take a while. You can keep working.</value></data>
+  <data name="HomeIndexRenewTitle" xml:space="preserve"><value>The search index must be renewed</value></data>
+  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>Search does not work until then. The index must be deleted, then built again: see "Start from scratch" in the user guide.</value></data>
+  <data name="HomeRebuildTitle" xml:space="preserve"><value>Cortex must read all your documents again</value></data>
+  <data name="HomeRebuildOne" xml:space="preserve"><value>{0} document. This can take a while; searches keep working. It happens once, after some new versions.</value></data>
+  <data name="HomeRebuildMany" xml:space="preserve"><value>{0} documents. This can take a while; searches keep working. It happens once, after some new versions.</value></data>
+  <data name="HomeReadAgain" xml:space="preserve"><value>Read my documents again</value></data>
+  <data name="HomeChangesOne" xml:space="preserve"><value>{0} document to update</value></data>
+  <data name="HomeChangesMany" xml:space="preserve"><value>{0} documents to update</value></data>
+  <data name="HomeChangesAtLeastOne" xml:space="preserve"><value>At least {0} document to update</value></data>
+  <data name="HomeChangesAtLeastMany" xml:space="preserve"><value>At least {0} documents to update</value></data>
+  <data name="HomeNewOne" xml:space="preserve"><value>{0} new</value></data>
+  <data name="HomeNewMany" xml:space="preserve"><value>{0} new</value></data>
+  <data name="HomeModifiedOne" xml:space="preserve"><value>{0} changed</value></data>
+  <data name="HomeModifiedMany" xml:space="preserve"><value>{0} changed</value></data>
+  <data name="HomeRemovedOne" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="HomeRemovedMany" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="HomeInterruptedTitle" xml:space="preserve"><value>The last update was interrupted</value></data>
+  <data name="HomeInterruptedDetail" xml:space="preserve"><value>Start it again to finish.</value></data>
+  <data name="HomeReasonSettings" xml:space="preserve"><value>The settings changed since the last update.</value></data>
+  <data name="HomeReasonDownloaded" xml:space="preserve"><value>Downloaded Confluence pages are not in the search yet.</value></data>
+  <data name="HomeReasonSources" xml:space="preserve"><value>Your changes in My sources are not applied yet.</value></data>
+  <data name="HomeReasonUnclean" xml:space="preserve"><value>The last update did not finish cleanly.</value></data>
+  <data name="HomeEmptyFolderTitle" xml:space="preserve"><value>Your documents folder is empty</value></data>
+  <data name="HomeEmptyFolderDetail" xml:space="preserve"><value>What was added before can still be searched. Is the drive connected?</value></data>
+  <data name="HomeSlowFolder" xml:space="preserve"><value>Your documents folder answers too slowly to be checked now.</value></data>
+  <data name="HomeUpdateWillTell" xml:space="preserve"><value>An update will tell.</value></data>
+  <data name="HomeNoDocumentTitle" xml:space="preserve"><value>No document was found in this folder</value></data>
+  <data name="HomeNoDocumentDetail" xml:space="preserve"><value>Cortex reads Markdown and PDF files.</value></data>
+  <data name="HomeDocumentOne" xml:space="preserve"><value>{0} document</value></data>
+  <data name="HomeDocumentMany" xml:space="preserve"><value>{0} documents</value></data>
+  <data name="HomeLastUpdate" xml:space="preserve"><value>Last update: {0}</value></data>
+  <data name="HomeNextUpdate" xml:space="preserve"><value>Next automatic update: {0}</value></data>
+  <data name="HomeAutomaticOff" xml:space="preserve"><value>Automatic update is off.</value></data>
+  <data name="HomeToday" xml:space="preserve"><value>today at {0}</value></data>
+  <data name="HomeYesterday" xml:space="preserve"><value>yesterday at {0}</value></data>
+  <data name="HomeProgress" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="HomeOpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="HomeChooseFolder" xml:space="preserve"><value>Choose my folder</value></data>
+  <data name="HomeSeeProgress" xml:space="preserve"><value>See progress</value></data>
+  <data name="HomeTryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="HomeReconnect" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="HomeRenew" xml:space="preserve"><value>Renew</value></data>
+  <data name="HomeOpenSynchronization" xml:space="preserve"><value>Open Synchronization</value></data>
+  <data name="HomeOpenHistory" xml:space="preserve"><value>Open History</value></data>
+  <data name="HomeOpenSources" xml:space="preserve"><value>Open My sources</value></data>
+  <data name="HomeShowFile" xml:space="preserve"><value>Show the file</value></data>
+  <data name="HomeActionName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="HomeSettingsUnreadableTitle" xml:space="preserve"><value>The Cortex settings cannot be read</value></data>
+  <data name="HomeSettingsUnreadableDetail" xml:space="preserve"><value>Open the settings to see what is wrong.</value></data>
+  <data name="HomeFolderMissingTitle" xml:space="preserve"><value>The documents folder cannot be found</value></data>
+  <data name="HomeFolderMissingDetail" xml:space="preserve"><value>Connect the drive or choose another folder.</value></data>
+  <data name="HomeFolderMissingForced" xml:space="preserve"><value>Connect the drive, or correct the Windows variable CORTEX_KB_PATH.</value></data>
+  <data name="HomeUpdateFailedTitle" xml:space="preserve"><value>The last update did not finish</value></data>
+  <data name="HomeAccessExpiredTitle" xml:space="preserve"><value>Confluence access has expired</value></data>
+  <data name="HomeAccessMissingTitle" xml:space="preserve"><value>The Confluence access token is missing or cannot be read</value></data>
+  <data name="HomeAccessDetail" xml:space="preserve"><value>New pages are no longer downloaded. Your other documents are still updated.</value></data>
+  <data name="HomeDownloadFailedTitle" xml:space="preserve"><value>The Confluence pages could not be downloaded</value></data>
+  <data name="HomeDownloadFailedDetail" xml:space="preserve"><value>Your other documents are still updated. Check the network and your Confluence access.</value></data>
+  <data name="HomeAutomaticFailedTitle" xml:space="preserve"><value>The last automatic update failed</value></data>
+  <data name="HomeLastTry" xml:space="preserve"><value>Last try: {0}</value></data>
+  <data name="HomeSectionMissingTitle" xml:space="preserve"><value>A section folder cannot be found</value></data>
+  <data name="HomeSectionMissingDetail" xml:space="preserve"><value>Its documents stay searchable but are no longer updated.</value></data>
+  <data name="HomePrivateCopyTitle" xml:space="preserve"><value>An AI tool uses an old copy of your settings</value></data>
+  <data name="HomePrivateCopyDetail" xml:space="preserve"><value>What you change here does not reach it. Close that tool, then rename this file: {0}</value></data>
+  <data name="HomeForcedFolderTitle" xml:space="preserve"><value>A Windows variable forces another documents folder</value></data>
+  <data name="HomeForcedFolderDetail" xml:space="preserve"><value>Cortex uses {0}. The folder chosen in Companion is ignored while CORTEX_KB_PATH exists.</value></data>
+  <data name="HomePagesNotReadTitle" xml:space="preserve"><value>Some Confluence pages could not be read</value></data>
+  <data name="HomePagesNotReadNone" xml:space="preserve"><value>Cortex keeps their last version when it has one.</value></data>
+  <data name="HomePagesNotReadOne" xml:space="preserve"><value>{0} page. Cortex keeps its last version when it has one.</value></data>
+  <data name="HomePagesNotReadMany" xml:space="preserve"><value>{0} pages. Cortex keeps their last version when it has one.</value></data>
+  <data name="HomeEmptySpaceTitle" xml:space="preserve"><value>A Confluence space brought no page</value></data>
+  <data name="HomeEmptySpaceDetail" xml:space="preserve"><value>Check what is selected in My sources.</value></data>
+  <data name="HomeUnreadableOne" xml:space="preserve"><value>{0} file or folder could not be read</value></data>
+  <data name="HomeUnreadableMany" xml:space="preserve"><value>{0} files or folders could not be read</value></data>
+  <data name="HomeAccessExpiresTitle" xml:space="preserve"><value>Confluence access expires on {0}</value></data>
+  <data name="HomeAccessExpiresDetail" xml:space="preserve"><value>Renew it before that date to keep receiving pages.</value></data>
+  <data name="HomeNewerCortexTitle" xml:space="preserve"><value>Cortex {0} is newer than Companion {1}</value></data>
+  <data name="HomeNewerCortexDetail" xml:space="preserve"><value>Some screens may not work until Companion is updated.</value></data>
+  <data name="HomeConfluenceSettingsTitle" xml:space="preserve"><value>The Confluence settings cannot be read</value></data>
+  <data name="HomeConfluenceSettingsDetail" xml:space="preserve"><value>Open My sources to see what is wrong.</value></data>
+  <data name="HomeSharedServiceTitle" xml:space="preserve"><value>The shared service does not answer</value></data>
+  <data name="HomeToLookAt" xml:space="preserve"><value>To look at</value></data>
+  <data name="HomeShowAll" xml:space="preserve"><value>Show all ({0})</value></data>
+  <data name="HomeAttentionOne" xml:space="preserve"><value>{0} thing to look at</value></data>
+  <data name="HomeAttentionMany" xml:space="preserve"><value>{0} things to look at</value></data>
+  <data name="HomeConnectAiTool" xml:space="preserve"><value>Connect an AI tool</value></data>
+  <data name="HomeAddPages" xml:space="preserve"><value>Add Confluence pages</value></data>
+  <data name="HomeAutomate" xml:space="preserve"><value>Update automatically</value></data>
+  <data name="FlowOtherUpdate" xml:space="preserve"><value>Another update is already running. When it ends, Companion will say whether one more is needed.</value></data>
   <data name="StatusChecking" xml:space="preserve"><value>Checking...</value></data>
-  <data name="StatusUnconfirmed" xml:space="preserve"><value>Cortex cannot confirm that your documents are up to date.</value></data>
   <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Your settings could not be refreshed. The last values are shown.</value></data>
-  <data name="ExperiencePending" xml:space="preserve"><value>Your documents need an update.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>A connection or source needs your attention.</value></data>
-  <data name="ExperienceSetup" xml:space="preserve"><value>Choose your documents to get started.</value></data>
-  <data name="ExperienceWorking" xml:space="preserve"><value>Your documents are being updated.</value></data>
   <data name="ExperienceChecking" xml:space="preserve"><value>Checking sources before updating...</value></data>
   <data name="ExperienceLocal" xml:space="preserve"><value>Local documents</value></data>
   <data name="ExperienceLocalEmpty" xml:space="preserve"><value>No document folder has been saved yet.</value></data>
   <data name="ExperienceEditFolder" xml:space="preserve"><value>Choose or change the folder</value></data>
   <data name="ExperienceConfluence" xml:space="preserve"><value>Confluence sources</value></data>
   <data name="ExperienceTechnical" xml:space="preserve"><value>Cortex connection and advanced settings</value></data>
-  <data name="ExperienceRecover" xml:space="preserve"><value>Review the required action</value></data>
   <data name="ExperienceSeparate" xml:space="preserve"><value>Run a separate step</value></data>
   <data name="ExperienceRemoveFilters" xml:space="preserve"><value>Remove search filters</value></data>
   <data name="ExperienceSources" xml:space="preserve"><value>Check my sources</value></data>
@@ -676,7 +761,6 @@
   <data name="ExperienceNoChanges" xml:space="preserve"><value>Selection unchanged</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} observed pages in the whole space.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>Detailed status</value></data>
-  <data name="ExperienceInitializing" xml:space="preserve"><value>Preparing your document workspace...</value></data>
   <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Downloads your Confluence sources, then prepares all your documents for search.</value></data>
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choose the folder containing your documents. Save it, then update your documents to make them searchable.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>The source response exceeds the supported size. No partial selection has been loaded.</value></data>
@@ -772,9 +856,9 @@
   <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>the service could not be reached</value></data>
   <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>reason not recognized, see the application log</value></data>
   <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The background service could not be stopped. Refresh the status and check the application log.</value></data>
-  <data name="HomeDaemonHeading" xml:space="preserve"><value>Background service</value></data>
+  <data name="HomeDaemonHeading" xml:space="preserve"><value>Shared service</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Technical details</value></data>
-  <data name="HomeDaemonAttention" xml:space="preserve"><value>Background service issue ({0}). Open Settings to inspect or stop the service.</value></data>
+  <data name="HomeDaemonAttention" xml:space="preserve"><value>Reason: {0}.</value></data>
   <data name="HistoryStatsTitle" xml:space="preserve"><value>Search activity</value></data>
   <data name="HistoryStatsDescription" xml:space="preserve"><value>Private local activity totals from your searches and updates (never leaves your computer).</value></data>
   <data name="HistoryStatsWindowLabel" xml:space="preserve"><value>Timeframe</value></data>
@@ -878,9 +962,6 @@
   <data name="SettingsPreferencesSaved" xml:space="preserve"><value>Appearance and language saved.</value></data>
   <data name="SettingsThemeUnsavedNotice" xml:space="preserve"><value>Theme preview only: select Save appearance and language to keep it after a restart.</value></data>
   <data name="SettingsPreferencesSavedRestart" xml:space="preserve"><value>Theme applied. The new language will take effect next time Cortex Companion starts.</value></data>
-  <data name="GuideAiTools" xml:space="preserve"><value>5. Connect your AI tools (optional)</value></data>
-  <data name="GuideAiToolsHelp" xml:space="preserve"><value>Link Claude, Codex, Gemini, VS Code, or other installed AI tools from Settings.</value></data>
-  <data name="GuideAiToolsAction" xml:space="preserve"><value>Open AI tools settings</value></data>
   <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Quick times</value></data>
   <data name="SchedulingIntro" xml:space="preserve"><value>Your documents are updated on their own while your Windows session is open. No administrator rights are needed.</value></data>
   <data name="SchedulingWhatRuns" xml:space="preserve"><value>Each time: new Confluence pages first, when Confluence is set up, then your documents folder. Confluence is read about once a day, and sooner after a change of your sources.</value></data>

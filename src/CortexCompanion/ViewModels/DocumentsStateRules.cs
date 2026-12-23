@@ -38,13 +38,14 @@ public static class DocumentsStateRules
     /// <summary>Gets the text shown for a documents state.</summary>
     public static string Describe(DocumentsState state) => state switch
     {
-        DocumentsState.Checking => UiStrings.ExperienceInitializing,
-        DocumentsState.CortexUnavailable or DocumentsState.NeedsAttention => UiStrings.ExperienceAttention,
-        DocumentsState.NoFolder => UiStrings.ExperienceSetup,
-        DocumentsState.Updating => UiStrings.ExperienceWorking,
-        DocumentsState.UpdateNeeded => UiStrings.ExperiencePending,
-        DocumentsState.Unconfirmed => UiStrings.StatusUnconfirmed,
-        DocumentsState.Ready => UiStrings.ExperienceReady,
+        DocumentsState.Checking => UiStrings.HomeCheckingTitle,
+        DocumentsState.CortexUnavailable => UiStrings.HomeCortexUnavailableTitle,
+        DocumentsState.NeedsAttention => UiStrings.ExperienceAttention,
+        DocumentsState.NoFolder => UiStrings.HomeNoFolderTitle,
+        DocumentsState.Updating => UiStrings.HomeUpdatingTitle,
+        DocumentsState.UpdateNeeded => UiStrings.HomeUpdateNeededTitle,
+        DocumentsState.Unconfirmed => UiStrings.HomeUnconfirmedTitle,
+        DocumentsState.Ready => UiStrings.HomeReadyTitle,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
     };
 
@@ -60,6 +61,7 @@ public static class DocumentsStateRules
         UpdateStage.Stopped => UiStrings.FlowStopped,
         UpdateStage.IndexFailed => UiStrings.FlowIndexUnconfirmed,
         UpdateStage.Done => UiStrings.FlowSearchReady,
+        UpdateStage.OtherUpdateRunning => UiStrings.FlowOtherUpdate,
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null),
     };
 

@@ -95,6 +95,7 @@ public sealed class IndexFreshnessReader(string runsDirectory, IngestionPathReso
             SkippedSourceCount = skippedSources,
             UnavailableSectionCount = unavailableSections,
             LocalContext = localContext,
+            LastIndexAt = completed,
         };
     }
 }
@@ -109,6 +110,9 @@ public sealed record IndexFreshness(string Published, string Indexed, string Las
         IndexFreshnessState.Pending => UiStrings.FreshnessPending,
         _ => UiStrings.FreshnessUnknown,
     };
+
+    /// <summary>Gets when the last usable run ended, the date behind <see cref="LastIndex"/>.</summary>
+    public DateTimeOffset? LastIndexAt { get; init; }
 
     /// <summary>Gets whether the newest observed local run completed successfully.</summary>
     public bool LatestLocalRunSucceeded { get; init; }

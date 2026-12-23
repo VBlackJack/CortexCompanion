@@ -68,7 +68,15 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _viewModel.Search.Stop();
+        _viewModel.StopWatching();
         base.OnClosed(e);
+    }
+
+    /// <summary>Stops looking at the documents while nobody can see the window.</summary>
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        _viewModel.SetMinimized(WindowState == WindowState.Minimized);
     }
 
     /// <summary>Remembers where the keyboard was before it entered the failure notice.</summary>
