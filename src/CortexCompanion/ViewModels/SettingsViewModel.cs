@@ -459,10 +459,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     // A quiet message tells nothing the page does not show already: it opens no banner.
-    private void SetStatus(string message, StatusSeverity severity, bool quiet = false)
+    private void SetStatus(string message, StatusSeverity severity, bool quiet = false, bool dismissed = false)
     {
+        _statusNumber++;
         _isStatusQuiet = quiet;
-        _isStatusDismissed = false;
+        _isStatusDismissed = dismissed;
         StatusSeverity = severity;
         StatusMessage = message;
         NotifyPresentation();
@@ -517,8 +518,35 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             FileLogger.Error("Companion settings could not be saved", exception);
-            await _runtimeCoordinator.ApplyAsync(_activeSettings, CancellationToken.None);
-            SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
+            await RevertRuntimeAsync();
+        }
+    }
+
+    // The choice could not be kept: the previous Cortex comes back and the page is read from it.
+    private async Task RevertRuntimeAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            CompanionRuntime reverted = await _runtimeCoordinator.ApplyAsync(_activeSettings, CancellationToken.None);
+            IsCliReady = !reverted.Handshake.IsReadOnly;
+            MarkCliChecked();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        // With no usable Cortex there is nothing to read: the cards say so instead of waiting.
+        if (!IsCliReady)
+        {
+            ClearConfigProjection();
+        }
+
+        SetStatus(UiStrings.SettingsSaveFailed, StatusSeverity.Error);
+        if (IsCliReady)
+        {
+            await RefreshConfigCoreAsync(CancellationToken.None);
         }
     }
 
@@ -629,24 +657,32 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private async Task RefreshAsync()
     {
-        bool refreshed = await RefreshConfigCoreAsync(CancellationToken.None);
+        ReadOutcome outcome = await RefreshConfigCoreAsync(CancellationToken.None);
+        // A read of a Cortex that was replaced says nothing, neither good nor bad.
+        if (outcome == ReadOutcome.Replaced)
+        {
+            return;
+        }
+
+        bool refreshed = outcome == ReadOutcome.Refreshed;
         StatusSeverity severity = !refreshed
             ? _configSnapshot is null ? StatusSeverity.Error : StatusSeverity.Warning
             : _configSnapshot is { IsValid: false } ? StatusSeverity.Warning : StatusSeverity.Success;
         SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity, quiet: refreshed);
     }
 
-    private Task<bool> RefreshConfigCoreAsync(CancellationToken cancellationToken) =>
+    private Task<ReadOutcome> RefreshConfigCoreAsync(CancellationToken cancellationToken) =>
         ReadAloneAsync(() => ReadConfigAsync(cancellationToken), cancellationToken);
 
-    private async Task<bool> ReadConfigAsync(CancellationToken cancellationToken)
+    // Writes no banner: the caller says what the read, or the change before it, has to say.
+    private async Task<ReadOutcome> ReadConfigAsync(CancellationToken cancellationToken)
     {
         if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null)
         {
             ClearConfigProjection();
             _hasFailedToRead = true;
             RaiseCommandStates();
-            return false;
+            return ReadOutcome.Failed;
         }
 
         // A runtime replaced while these reads run gets nothing from them.
@@ -659,7 +695,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
-            if (IsReplaced()) { return false; }
+            if (IsReplaced()) { return ReadOutcome.Replaced; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_get", "succeeded", snapshot.Error);
@@ -682,7 +718,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex configuration contract could not be read", exception);
-            if (IsReplaced()) { return false; }
+            if (IsReplaced()) { return ReadOutcome.Replaced; }
             _hasFailedToRead = true;
             // The last values that were read stay: a failed read says nothing about them.
             ConfigStateText = exception.TimedOut
@@ -692,24 +728,19 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     : _configSnapshot is null
                         ? UiStrings.SettingsConfigReadFailed
                         : UiStrings.StatusSettingsNotRefreshed;
-            if (_configSnapshot is not null)
-            {
-                SetStatus(ConfigStateText, StatusSeverity.Warning);
-            }
-
             configRefreshed = false;
         }
 
         RaiseCommandStates();
         await RefreshSectionRootsCoreAsync(cliPath, IsReplaced, cancellationToken);
-        if (IsReplaced()) { return false; }
+        if (IsReplaced()) { return ReadOutcome.Replaced; }
         await RefreshConfluenceCredentialTargetAsync(cliPath, IsReplaced, cancellationToken);
-        if (IsReplaced()) { return false; }
+        if (IsReplaced()) { return ReadOutcome.Replaced; }
         await RefreshServerAndDaemonCoreAsync(cliPath, IsReplaced, cancellationToken);
-        if (IsReplaced()) { return false; }
+        if (IsReplaced()) { return ReadOutcome.Replaced; }
         _readAt = TimeProvider.System.GetTimestamp();
         RaiseCommandStates();
-        return configRefreshed;
+        return configRefreshed ? ReadOutcome.Refreshed : ReadOutcome.Failed;
     }
 
     private async Task RefreshConfluenceCredentialTargetAsync(
@@ -763,14 +794,25 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
 
         string submittedPath = KnowledgeBasePath;
-        IsBusy = true;
+        if (await RunChangeAsync(
+            UiStrings.SettingsSavingKnowledgeBase,
+            _ => SubmitKnowledgeBaseAsync(submittedPath)))
+        {
+            ReadStatusAfterChange();
+            await RefreshConfigCoreAsync(CancellationToken.None);
+        }
+    }
+
+    // True once Cortex has answered: the settings are then read again, after the change is over.
+    private async Task<bool> SubmitKnowledgeBaseAsync(string submittedPath)
+    {
         try
         {
             await WaitForReadAsync();
             if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null || _configSnapshot is null)
             {
                 SetStatus(UiStrings.SettingsConfigRefreshRequired, StatusSeverity.Warning);
-                return;
+                return false;
             }
 
             SetStatus(UiStrings.SettingsSavingKnowledgeBase, StatusSeverity.Info);
@@ -798,8 +840,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 _ => UiStrings.SettingsKnowledgeBaseSaveFailed,
             };
             SetStatus(outcome, SeverityOf(result.Status, result.ReindexRequired));
-            ReadStatusAfterChange();
-            await RefreshConfigCoreAsync(CancellationToken.None);
+            return true;
         }
         catch (CortexCliContractException exception)
         {
@@ -809,10 +850,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     ? UiStrings.SettingsConfigOutcomeUnknown
                     : UiStrings.SettingsKnowledgeBaseSaveFailed,
                 exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
-        }
-        finally
-        {
-            IsBusy = false;
+            return false;
         }
     }
 
@@ -867,6 +905,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _refreshCommand.RaiseCanExecuteChanged();
         _browseKnowledgeBaseCommand.RaiseCanExecuteChanged();
         _saveKnowledgeBaseCommand.RaiseCanExecuteChanged();
+        _cancelFolderCommand?.RaiseCanExecuteChanged();
         _mountSectionElsewhereCommand.RaiseCanExecuteChanged();
         _useDefaultSectionLocationCommand.RaiseCanExecuteChanged();
         RaiseServerModeCommandStates();

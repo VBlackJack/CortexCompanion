@@ -105,8 +105,37 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        bool replaceSpaces = ReplaceExistingConfluenceSpaces;
+        TeamProfileApplyResult? applied;
         IsBusy = true;
+        try
+        {
+            applied = await ApplyPinnedProfileAsync(_teamProfileClient, cliPath, selectedPath);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        if (applied is null)
+        {
+            return;
+        }
+
+        ReadStatusAfterChange();
+        await RefreshConfigCoreAsync(CancellationToken.None);
+        if (TeamProfileAppliedAsync is not null)
+        {
+            await TeamProfileAppliedAsync.Invoke(applied.ConfluenceChanged);
+        }
+    }
+
+    // Says the outcome itself; returns what was applied, or null when nothing was.
+    private async Task<TeamProfileApplyResult?> ApplyPinnedProfileAsync(
+        ITeamProfileClient teamProfileClient,
+        string cliPath,
+        string selectedPath)
+    {
+        bool replaceSpaces = ReplaceExistingConfluenceSpaces;
         ProfileStatusText = UiStrings.SettingsProfilesValidating;
         SetStatus(UiStrings.SettingsProfilesValidating, StatusSeverity.Info);
         PinnedProfile? pin = null;
@@ -123,10 +152,10 @@ public sealed partial class SettingsViewModel
             {
                 FileLogger.Error("Team profile could not be pinned for review", exception);
                 SetProfileFailure(UiStrings.SettingsProfilesPinFailed);
-                return;
+                return null;
             }
 
-            TeamProfileValidationResult validation = await _teamProfileClient.ValidateAsync(
+            TeamProfileValidationResult validation = await teamProfileClient.ValidateAsync(
                 cliPath,
                 pin.Path,
                 _activeSettings.EffectiveCliTimeout,
@@ -136,13 +165,13 @@ public sealed partial class SettingsViewModel
                 FileLogger.Warn("Team profile validation failed: " +
                     string.Join(UiStrings.ListSeparator, validation.Errors));
                 SetProfileFailure(UiStrings.SettingsProfilesInvalid);
-                return;
+                return null;
             }
 
             TeamProfileApplyResult preview;
             try
             {
-                preview = await _teamProfileClient.ApplyAsync(
+                preview = await teamProfileClient.ApplyAsync(
                     cliPath,
                     pin.Path,
                     dryRun: true,
@@ -156,13 +185,13 @@ public sealed partial class SettingsViewModel
                 FileLogger.Error("Team profile dry-run preview failed", previewException);
                 SetProfileFailure(UiStrings.FormatSettingsProfilesPreviewFailed(
                     DescribeProfileFailure(previewException)));
-                return;
+                return null;
             }
 
             if (!_profileConfirmations.ConfirmApply(preview, replaceSpaces))
             {
                 SetProfileFailure(UiStrings.SettingsProfilesApplyCancelled, StatusSeverity.Info);
-                return;
+                return null;
             }
 
             // Consent covers exactly what was previewed: the flag is passed only when the preview
@@ -172,12 +201,12 @@ public sealed partial class SettingsViewModel
             {
                 FileLogger.Warn("Team profile pinned copy no longer matches the previewed content");
                 SetProfileFailure(UiStrings.SettingsProfilesPinChanged);
-                return;
+                return null;
             }
 
             ProfileStatusText = UiStrings.SettingsProfilesApplying;
             SetStatus(UiStrings.SettingsProfilesApplying, StatusSeverity.Info);
-            TeamProfileApplyResult applied = await _teamProfileClient.ApplyAsync(
+            TeamProfileApplyResult applied = await teamProfileClient.ApplyAsync(
                 cliPath,
                 pin.Path,
                 dryRun: false,
@@ -186,18 +215,12 @@ public sealed partial class SettingsViewModel
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
 
-            ReadStatusAfterChange();
-            await RefreshConfigCoreAsync(CancellationToken.None);
-            if (TeamProfileAppliedAsync is not null)
-            {
-                await TeamProfileAppliedAsync.Invoke(applied.ConfluenceChanged);
-            }
-
             string appliedMessage = FormatProfileAppliedOutcome(applied);
             ProfileStatusText = appliedMessage;
             SetStatus(
                 appliedMessage,
                 applied.RestartRequired || applied.ReindexRequired ? StatusSeverity.Warning : StatusSeverity.Success);
+            return applied;
         }
         catch (CortexCliContractException exception)
         {
@@ -205,11 +228,11 @@ public sealed partial class SettingsViewModel
             SetProfileFailure(exception.TimedOut
                 ? UiStrings.SettingsConfigTimedOut
                 : UiStrings.FormatSettingsProfilesApplyFailed(DescribeProfileFailure(exception)));
+            return null;
         }
         finally
         {
             pin?.Dispose();
-            IsBusy = false;
         }
     }
 

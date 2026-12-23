@@ -382,7 +382,8 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsHealthCheck" xml:space="preserve"><value>Vérifier</value></data>
   <data name="SettingsHealthNoneFound" xml:space="preserve"><value>Aucun outil d'IA n'a été trouvé sur cet ordinateur.</value></data>
   <data name="SettingsHealthRestart" xml:space="preserve"><value>Redémarrez {0} pour charger Cortex.</value></data>
-  <data name="SettingsHealthNotConnected" xml:space="preserve"><value>{0} n'a pas pu être connecté. Ouvrez Diagnostic pour voir pourquoi.</value></data>
+  <data name="SettingsHealthNotConnected" xml:space="preserve"><value>Connexion impossible : {0}. Ouvrez Diagnostic pour voir pourquoi.</value></data>
+  <data name="SettingsDaemonStopConfirmUnknown" xml:space="preserve"><value>Arrêter le service partagé ? Son état est inconnu : un outil d'IA l'utilise peut-être.</value></data>
   <data name="SettingsHealthUnconfirmed" xml:space="preserve"><value>Certains outils d'IA n'ont pas répondu à temps. Vérifiez de nouveau quand l'ordinateur sera moins occupé.</value></data>
   <data name="SettingsIntroduction" xml:space="preserve"><value>Dossier, outils d'IA, apparence et connexion.</value></data>
   <data name="SettingsLoading" xml:space="preserve"><value>Initialisation de Cortex Companion en cours...</value></data>
@@ -823,7 +824,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsSectionDefaultSavedRestart" xml:space="preserve"><value>La section {0} est de nouveau lue depuis le dossier de documents. Redémarrez vos outils d'IA pour qu'ils lisent le nouvel emplacement, puis mettez à jour vos documents.</value></data>
   <data name="SettingsSectionMountUnchanged" xml:space="preserve"><value>La section {0} était déjà lue depuis ce dossier.</value></data>
   <data name="SettingsSectionDefaultUnchanged" xml:space="preserve"><value>La section {0} utilisait déjà son emplacement par défaut.</value></data>
-  <data name="SettingsSectionConflict" xml:space="preserve"><value>Les réglages ont été modifiés ailleurs. Les sections ont été relues ; vérifiez-les, puis choisissez de nouveau l'action.</value></data>
+  <data name="SettingsSectionConflict" xml:space="preserve"><value>Les réglages ont été modifiés ailleurs. Vérifiez les sections, puis choisissez de nouveau l'action.</value></data>
   <data name="SettingsSectionRejected" xml:space="preserve"><value>Cortex a refusé cet emplacement pour la section {0}. Choisissez un dossier existant ; une section ne peut pas être placée ailleurs quand tout le dossier est pris en compte.</value></data>
   <data name="SettingsSectionSaveFailed" xml:space="preserve"><value>L'emplacement de la section {0} n'a pas pu être enregistré. Actualisez, puis réessayez ; les détails figurent dans le journal de l'application.</value></data>
   <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Actualisez avant de modifier l'emplacement d'une section.</value></data>
@@ -860,13 +861,13 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsDaemonRunning" xml:space="preserve"><value>Le service partagé fonctionne.</value></data>
   <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Le service partagé fonctionne et met à jour vos documents.</value></data>
   <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Le service partagé s'arrête.</value></data>
-  <data name="SettingsDaemonStopped" xml:space="preserve"><value>Le service partagé est arrêté. Il démarre dès qu'un outil d'IA en a besoin.</value></data>
+  <data name="SettingsDaemonStopped" xml:space="preserve"><value>Le service partagé est arrêté. Il démarre dès qu'un outil d'IA ou une recherche en a besoin.</value></data>
   <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>Le service partagé ne répond pas ({0}).</value></data>
   <data name="SettingsDaemonDetails" xml:space="preserve"><value>Adresse : {0}</value></data>
   <data name="SettingsDaemonDetailsWithPid" xml:space="preserve"><value>Adresse : {0} ; numéro de processus : {1}</value></data>
   <data name="SettingsDaemonChecking" xml:space="preserve"><value>Vérification du service partagé...</value></data>
   <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Arrêter le service partagé</value></data>
-  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Arrêter le service partagé ? Il redémarre dès qu'un outil d'IA en a besoin.</value></data>
+  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Arrêter le service partagé ? Il redémarre dès qu'un outil d'IA ou une recherche en a besoin.</value></data>
   <data name="SettingsDaemonStopConfirmActive" xml:space="preserve"><value>Arrêter le service partagé maintenant ? {0} connexion(s) d'outils d'IA et {1} demande(s) (ou une mise à jour de vos documents) sont en cours et peuvent être interrompues.</value></data>
   <data name="SettingsDaemonStopping" xml:space="preserve"><value>Arrêt du service partagé...</value></data>
   <data name="SettingsDaemonStopCancelled" xml:space="preserve"><value>Le service partagé reste actif.</value></data>

@@ -39,6 +39,7 @@ public sealed class SearchServiceStarter
     private Process? _service;
     private bool _isDeciding;
     private bool _hasFailed;
+    private int _shortRuns;
 
     /// <summary>Gets or sets the launcher (seam for tests: no test starts a program).</summary>
     internal Func<ProcessStartInfo, Process?> ProcessStarter { get; set; } = Process.Start;
@@ -46,6 +47,9 @@ public sealed class SearchServiceStarter
     /// <summary>Gets or sets how long an ended program ran, null while it runs (seam for tests).</summary>
     internal Func<Process, TimeSpan?> Lifetime { get; set; } =
         static process => process.HasExited ? process.ExitTime - process.StartTime : null;
+
+    /// <summary>Gets or sets how an ended program ended (seam for tests).</summary>
+    internal Func<Process, int> ExitCode { get; set; } = static process => process.ExitCode;
 
     /// <summary>Starts the service when it is an advantage and nothing already answers. Never throws.</summary>
     public async Task EnsureStartedAsync(
@@ -141,14 +145,25 @@ public sealed class SearchServiceStarter
             return false;
         }
 
+        bool isShortRun = lifetime < AppConstants.DaemonMinimumLifetime;
+        // Read before Dispose: a disposed process no longer tells how it ended.
+        int exitCode = isShortRun ? ExitCode(_service) : AppConstants.CliExitSuccess;
         _service.Dispose();
         _service = null;
-        if (lifetime >= AppConstants.DaemonMinimumLifetime)
+        if (!isShortRun)
         {
             return true;
         }
 
-        FileLogger.Warn("The shared search service stopped right after its start; no other start in this window.");
+        // Ending with success is no failure: the service was asked to stop, or another one holds its place.
+        if (exitCode == AppConstants.CliExitSuccess && ++_shortRuns < AppConstants.DaemonMaximumShortRuns)
+        {
+            return true;
+        }
+
+        FileLogger.Warn(
+            $"The shared search service stopped right after its start (exit code {exitCode}); " +
+            "no other start in this window.");
         _hasFailed = true;
         return false;
     }

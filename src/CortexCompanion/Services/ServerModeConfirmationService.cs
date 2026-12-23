@@ -23,11 +23,16 @@ public sealed class ServerModeConfirmationService : IServerModeConfirmationServi
     /// <inheritdoc />
     public bool ConfirmStopDaemon(int? sessions, int? inFlight, bool? syncRunning)
     {
-        string message = syncRunning == true || inFlight is > 0 || sessions is > 0
-            ? UiStrings.FormatSettingsDaemonStopConfirmActive(sessions ?? 0, inFlight ?? 0)
-            : UiStrings.SettingsDaemonStopConfirmIdle;
-        return Confirm(UiStrings.SettingsDaemonStopConfirmTitle, message);
+        return Confirm(UiStrings.SettingsDaemonStopConfirmTitle, DescribeStop(sessions, inFlight, syncRunning));
     }
+
+    // No count of connections means that the state is unknown: never say that the service is idle then.
+    internal static string DescribeStop(int? sessions, int? inFlight, bool? syncRunning) =>
+        sessions is null
+            ? UiStrings.SettingsDaemonStopConfirmUnknown
+            : syncRunning == true || inFlight is > 0 || sessions > 0
+                ? UiStrings.FormatSettingsDaemonStopConfirmActive(sessions.Value, inFlight ?? 0)
+                : UiStrings.SettingsDaemonStopConfirmIdle;
 
     private static bool Confirm(string title, string message)
     {

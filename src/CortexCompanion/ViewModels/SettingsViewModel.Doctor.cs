@@ -27,6 +27,8 @@ public sealed partial class SettingsViewModel
     private bool _isHealthUnavailableShown = true;
     private string _healthRemediationText = string.Empty;
     private string _healthDetailsText = string.Empty;
+    // What the latest connection could not do, kept until the next one.
+    private ClientRegistrationItem[] _refusals = [];
 
     /// <summary>Gets the detected AI client health summary items.</summary>
     public ObservableCollection<AiClientHealthItem> DetectedClients { get; } = [];
@@ -65,7 +67,11 @@ public sealed partial class SettingsViewModel
         get => _healthDetailsText;
         private set
         {
-            if (SetProperty(ref _healthDetailsText, value)) { OnPropertyChanged(nameof(HasDiagnostic)); }
+            if (SetProperty(ref _healthDetailsText, value))
+            {
+                OnPropertyChanged(nameof(HasDiagnostic));
+                _copySupportReportCommand?.RaiseCanExecuteChanged();
+            }
         }
     }
 
@@ -76,7 +82,8 @@ public sealed partial class SettingsViewModel
     public bool HasDoctorReport => _latestDoctorReport is not null;
 
     /// <summary>Gets whether the latest doctor run succeeded with zero warnings or failures.</summary>
-    public bool IsHealthAllGood => _latestDoctorReport is { Summary.Failures: 0, WarningCount: 0 };
+    public bool IsHealthAllGood =>
+        HasAiToolsAnswer && _latestDoctorReport is { Summary.Failures: 0, WarningCount: 0 };
 
     /// <summary>Gets the command that runs `cortex doctor --json` on demand.</summary>
     public ICommand CheckHealthCommand => _checkHealthCommand;
@@ -103,7 +110,7 @@ public sealed partial class SettingsViewModel
         !IsBusy && IsCliReady && _doctorClient is not null;
 
     private bool CanCopySupportReport() =>
-        !IsBusy && _latestDoctorReport is not null && _clipboardService is not null;
+        !IsBusy && HasDiagnostic && _clipboardService is not null;
 
     private void UpdateDoctorAvailability()
     {
@@ -121,6 +128,7 @@ public sealed partial class SettingsViewModel
     private void ClearDoctorProjection()
     {
         _latestDoctorReport = null;
+        _refusals = [];
         DetectedClients.Clear();
         HealthRemediationText = string.Empty;
         HealthDetailsText = string.Empty;
@@ -158,7 +166,7 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 CancellationToken.None);
-            ApplyDoctorReport(report, statusOverride: null, overrideSeverity: StatusSeverity.Info, failedDetails: null);
+            ApplyCheckReport(report);
         }
         catch (CortexCliContractException exception)
         {
@@ -186,40 +194,44 @@ public sealed partial class SettingsViewModel
             .Select(client => client.ClientId)];
         IsBusy = true;
         AiToolsState = AiToolsState.Checking;
+        ForgetRefusals();
         HealthStatusText = UiStrings.SettingsHealthConnectingClients;
         SetStatus(UiStrings.SettingsHealthConnectingClients, StatusSeverity.Info, quiet: true);
         try
         {
-            string? summary;
-            string? failedDetails;
-            StatusSeverity registrationSeverity;
+            ClientRegistrationReport registration;
             try
             {
-                ClientRegistrationReport registration = await _doctorClient.RegisterAllClientsAsync(
+                registration = await _doctorClient.RegisterAllClientsAsync(
                     cliPath,
                     _activeSettings.EffectiveCliTimeout,
                     CancellationToken.None);
-                summary = DescribeConnection(registration, connectedBefore);
-                failedDetails = DescribeRefusals(registration);
-                registrationSeverity = registration.AllSuccessful
-                    ? StatusSeverity.Success
-                    : registration.RegisteredCount == 0 ? StatusSeverity.Error : StatusSeverity.Warning;
             }
             catch (CortexCliContractException exception)
             {
                 FileLogger.Error("Cortex client registration failed", exception);
-                AiToolsState = AiToolsState.CheckFailed;
-                HealthStatusText = UiStrings.SettingsHealthConnectFailed;
-                SetStatus(UiStrings.SettingsHealthConnectFailed, StatusSeverity.Error, quiet: true);
+                // Stopped before its answer: some tools may be connected, so look instead of guessing.
+                if (exception.OutcomeUnknown)
+                {
+                    await CheckAfterUnknownConnectionAsync(_doctorClient, cliPath);
+                }
+                else
+                {
+                    ShowConnectFailure(UiStrings.SettingsHealthConnectFailed);
+                }
+
                 return;
             }
+
+            ClientRegistrationItem[] failed = [.. registration.Clients.Where(client => !client.Successful)];
+            string? summary = DescribeConnection(registration, connectedBefore, failed);
 
             // Registration already happened: show its result before the follow-up check, and
             // report a failing check as its own warning instead of "connecting failed".
             if (summary is not null)
             {
                 HealthStatusText = summary;
-                SetStatus(summary, registrationSeverity, quiet: true);
+                SetStatus(summary, RefusalSeverity(registration, failed.Length), quiet: true);
             }
 
             try
@@ -228,14 +240,25 @@ public sealed partial class SettingsViewModel
                     cliPath,
                     _activeSettings.EffectiveCliTimeout,
                     CancellationToken.None);
-                ApplyDoctorReport(report, summary, registrationSeverity, failedDetails);
+                // A tool Cortex left alone is refused only when the check shows it still to repair.
+                HashSet<string> toRepair = ClientsToRepair(report);
+                _refusals = [.. registration.Clients.Where(client => !client.Successful ||
+                    !string.Equals(client.Status, ClientConnectedStatus, StringComparison.Ordinal) &&
+                    toRepair.Contains(client.ClientId))];
+                ApplyDoctorReport(
+                    report,
+                    DescribeConnection(registration, connectedBefore, _refusals),
+                    RefusalSeverity(registration, _refusals.Length),
+                    _refusals);
             }
             catch (CortexCliContractException exception)
             {
                 FileLogger.Error("Cortex doctor follow-up after registration failed", exception);
                 string warning = UiStrings.FormatSettingsHealthRecheckFailed(summary ?? string.Empty).Trim();
                 AiToolsState = AiToolsState.CheckFailed;
-                HealthDetailsText = failedDetails ?? HealthDetailsText;
+                // Without the check, a tool that is absent and one that was refused look the same.
+                _refusals = failed;
+                HealthDetailsText = failed.Length > 0 ? DescribeRefusals(failed) : HealthDetailsText;
                 HealthStatusText = warning;
                 SetStatus(warning, StatusSeverity.Warning, quiet: true);
             }
@@ -246,13 +269,86 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    private static string? DescribeConnection(ClientRegistrationReport registration, HashSet<string> connectedBefore)
+    private async Task CheckAfterUnknownConnectionAsync(ICortexDoctorClient doctorClient, string cliPath)
+    {
+        try
+        {
+            DoctorReport report = await doctorClient.RunDoctorAsync(
+                cliPath,
+                _activeSettings.EffectiveCliTimeout,
+                CancellationToken.None);
+            ApplyCheckReport(report);
+        }
+        catch (CortexCliContractException exception)
+        {
+            FileLogger.Error("Cortex doctor check after an unfinished registration failed", exception);
+            ShowConnectFailure(UiStrings.SettingsHealthCheckFailed);
+        }
+    }
+
+    private void ShowConnectFailure(string sentence)
+    {
+        AiToolsState = AiToolsState.ConnectFailed;
+        HealthStatusText = sentence;
+        SetStatus(sentence, StatusSeverity.Error, quiet: true);
+    }
+
+    private void ForgetRefusals()
+    {
+        if (_refusals.Length == 0)
+        {
+            return;
+        }
+
+        _refusals = [];
+        HealthDetailsText = _latestDoctorReport?.RenderSupportText() ?? string.Empty;
+    }
+
+    // A check keeps what the latest connection could not do, for the tools that still need repair.
+    private void ApplyCheckReport(DoctorReport report)
+    {
+        HashSet<string> connected = [.. report.GetAiClients()
+            .Where(client => client.State == AiClientHealthState.Connected)
+            .Select(client => client.ClientId)];
+        _refusals = [.. _refusals.Where(client => !connected.Contains(client.ClientId))];
+        HashSet<string> toRepair = ClientsToRepair(report);
+        ClientRegistrationItem[] refused = [.. _refusals.Where(client => toRepair.Contains(client.ClientId))];
+        if (refused.Length == 0)
+        {
+            ApplyDoctorReport(report, statusOverride: null, StatusSeverity.Info, refused);
+            return;
+        }
+
+        StatusSeverity severity = HealthSeverityOf(report);
+        ApplyDoctorReport(
+            report,
+            DescribeNotConnected(refused),
+            severity == StatusSeverity.Success ? StatusSeverity.Warning : severity,
+            refused);
+    }
+
+    private static HashSet<string> ClientsToRepair(DoctorReport report) => [.. report.GetAiClients()
+        .Where(client => client.State == AiClientHealthState.NeedsRepair)
+        .Select(client => client.ClientId)];
+
+    private static StatusSeverity RefusalSeverity(ClientRegistrationReport registration, int refused) =>
+        refused == 0 ? StatusSeverity.Success
+        : registration.RegisteredCount == 0 ? StatusSeverity.Error : StatusSeverity.Warning;
+
+    private static string DescribeNotConnected(ClientRegistrationItem[] refused) =>
+        UiStrings.FormatSettingsHealthNotConnected(string.Join(
+            UiStrings.ListSeparator,
+            refused.Select(client => client.DisplayName)));
+
+    private static string? DescribeConnection(
+        ClientRegistrationReport registration,
+        HashSet<string> connectedBefore,
+        ClientRegistrationItem[] refused)
     {
         string[] restart = [.. registration.Clients
             .Where(client => string.Equals(client.Status, ClientConnectedStatus, StringComparison.Ordinal) &&
                 !connectedBefore.Contains(client.ClientId))
             .Select(client => client.DisplayName)];
-        string[] refused = [.. registration.Clients.Where(client => !client.Successful).Select(client => client.DisplayName)];
         List<string> sentences = [];
         if (restart.Length > 0)
         {
@@ -261,25 +357,21 @@ public sealed partial class SettingsViewModel
 
         if (refused.Length > 0)
         {
-            sentences.Add(UiStrings.FormatSettingsHealthNotConnected(string.Join(UiStrings.ListSeparator, refused)));
+            sentences.Add(DescribeNotConnected(refused));
         }
 
         return sentences.Count == 0 ? null : string.Join(" ", sentences);
     }
 
-    private static string? DescribeRefusals(ClientRegistrationReport registration)
-    {
-        string[] lines = [.. registration.Clients
-            .Where(client => !client.Successful)
-            .Select(client => UiStrings.FormatSettingsHealthClientStatus(client.DisplayName, client.Message))];
-        return lines.Length == 0 ? null : string.Join(Environment.NewLine, lines);
-    }
+    private static string DescribeRefusals(ClientRegistrationItem[] refused) => string.Join(
+        Environment.NewLine,
+        refused.Select(client => UiStrings.FormatSettingsHealthClientStatus(client.DisplayName, client.Message)));
 
     private void ApplyDoctorReport(
         DoctorReport report,
         string? statusOverride,
         StatusSeverity overrideSeverity,
-        string? failedDetails)
+        ClientRegistrationItem[] refused)
     {
         _latestDoctorReport = report;
         DetectedClients.Clear();
@@ -289,10 +381,18 @@ public sealed partial class SettingsViewModel
         }
 
         IReadOnlyList<string> tips = report.GetRemediationTips();
+        // Asking to connect again is no help when every tool to repair has just been refused.
+        HashSet<string> toRepair = ClientsToRepair(report);
+        if (toRepair.Count > 0 && toRepair.IsSubsetOf(refused.Select(client => client.ClientId)))
+        {
+            // The report puts that tip first whenever a tool needs repair.
+            tips = [.. tips.Skip(1)];
+        }
+
         HealthRemediationText = tips.Count > 0 ? string.Join(Environment.NewLine, tips) : string.Empty;
-        HealthDetailsText = failedDetails is null
+        HealthDetailsText = refused.Length == 0
             ? report.RenderSupportText()
-            : failedDetails + Environment.NewLine + Environment.NewLine + report.RenderSupportText();
+            : DescribeRefusals(refused) + Environment.NewLine + Environment.NewLine + report.RenderSupportText();
 
         AiClientHealthItem[] found = [.. DetectedClients.Where(client => client.State != AiClientHealthState.NotInstalled)];
         AiToolsState = found.Length == 0 ? AiToolsState.NoneFound
@@ -318,7 +418,6 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(HasDetectedClients));
         OnPropertyChanged(nameof(HasDoctorReport));
         OnPropertyChanged(nameof(IsHealthAllGood));
-        _copySupportReportCommand.RaiseCanExecuteChanged();
         NotifyPresentation();
     }
 
@@ -343,14 +442,14 @@ public sealed partial class SettingsViewModel
 
     private Task CopySupportReportAsync()
     {
-        if (_latestDoctorReport is null || _clipboardService is null)
+        if (!HasDiagnostic || _clipboardService is null)
         {
             return Task.CompletedTask;
         }
 
         try
         {
-            _clipboardService.SetText(_latestDoctorReport.RenderSupportText());
+            _clipboardService.SetText(HealthDetailsText);
             HealthStatusText = UiStrings.SettingsHealthReportCopied;
             SetStatus(UiStrings.SettingsHealthReportCopied, StatusSeverity.Success, quiet: true);
         }

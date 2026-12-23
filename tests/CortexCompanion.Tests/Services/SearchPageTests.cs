@@ -551,6 +551,8 @@ public sealed class SearchPageTests
                 };
             };
             Target.Lifetime = _ => Ran;
+            // A program that stops at once here ends with an error code; code 0 allows another start.
+            Target.ExitCode = _ => Failure == "stopsAtOnce" ? 1 : 0;
         }
 
         public SearchServiceStarter Target { get; } = new();

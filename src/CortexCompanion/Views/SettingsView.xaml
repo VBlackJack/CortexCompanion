@@ -421,6 +421,7 @@
                                      GroupName="ServerMode"
                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerModeShared}"
+                                     AutomationProperties.HelpText="{x:Static localization:UiStrings.SettingsServerModeSharedDescription}"
                                      Margin="{StaticResource MarginStackItem}">
                             <StackPanel>
                                 <TextBlock Text="{x:Static localization:UiStrings.SettingsServerModeShared}" TextWrapping="Wrap" />
@@ -433,6 +434,7 @@
                                      GroupName="ServerMode"
                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                      AutomationProperties.Name="{x:Static localization:UiStrings.SettingsServerModePerClient}"
+                                     AutomationProperties.HelpText="{x:Static localization:UiStrings.SettingsServerModePerClientDescription}"
                                      Margin="{StaticResource MarginStackItem}">
                             <StackPanel>
                                 <TextBlock Text="{x:Static localization:UiStrings.SettingsServerModePerClient}" TextWrapping="Wrap" />

@@ -50,8 +50,11 @@ public enum AiToolsState
     /// <summary>No AI tool was found.</summary>
     NoneFound,
 
-    /// <summary>The check or the connection did not finish.</summary>
+    /// <summary>The check did not finish.</summary>
     CheckFailed,
+
+    /// <summary>The connection did not succeed: it can be asked for again.</summary>
+    ConnectFailed,
 }
 
 /// <summary>Decides what Settings shows: its banner, its main action and its cards.</summary>
@@ -81,7 +84,7 @@ public sealed partial class SettingsViewModel
         NeedsCliSetup ? SettingsMainAction.ConnectCortex :
         !IsCliReady ? SettingsMainAction.None :
         HasUnsavedKnowledgeBase ? SettingsMainAction.SaveFolder :
-        HasNoSavedFolder ? SettingsMainAction.ChooseFolder :
+        HasNoSavedFolder || _configSnapshot is { IsValid: false } ? SettingsMainAction.ChooseFolder :
         ShowsConnectAiTools ? SettingsMainAction.ConnectAiTools :
         SettingsMainAction.None;
 
@@ -102,6 +105,13 @@ public sealed partial class SettingsViewModel
         {
             if (SetProperty(ref _aiToolsState, value))
             {
+                // A tip from an earlier check says nothing while there is no answer.
+                if (!HasAiToolsAnswer)
+                {
+                    HealthRemediationText = string.Empty;
+                }
+
+                OnPropertyChanged(nameof(IsHealthAllGood));
                 NotifyPresentation();
             }
         }
@@ -109,7 +119,11 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Gets whether some AI tool may still have to be connected.</summary>
     public bool ShowsConnectAiTools =>
-        AiToolsState is AiToolsState.NeverChecked or AiToolsState.NeedsConnection;
+        AiToolsState is AiToolsState.NeverChecked or AiToolsState.NeedsConnection or AiToolsState.ConnectFailed;
+
+    // False while a check or a connection runs, and after one that gave no answer.
+    private bool HasAiToolsAnswer =>
+        AiToolsState is not (AiToolsState.Checking or AiToolsState.CheckFailed or AiToolsState.ConnectFailed);
 
     /// <summary>Gets whether a check can be asked for.</summary>
     public bool ShowsAiToolsCheck => AiToolsState != AiToolsState.Checking;
@@ -184,7 +198,7 @@ public sealed partial class SettingsViewModel
             NotifyPresentation();
             return Task.CompletedTask;
         },
-        () => true);
+        () => !IsBusy);
 
     // A running or failed action speaks before the state of the folder.
     private bool ShowsStatusBeforeFolder => IsStatusReportable &&

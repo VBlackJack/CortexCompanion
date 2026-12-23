@@ -42,10 +42,14 @@ public sealed class CortexDoctorClient : ICortexDoctorClient
         TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
+        // A run stopped halfway leaves only part of the clients connected, so allow at least 90s.
+        TimeSpan effectiveTimeout = timeout < AppConstants.MinimumRegistrationTimeout
+            ? AppConstants.MinimumRegistrationTimeout
+            : timeout;
         ProcessRunResult result = await RunJsonCommandAsync(
             cliPath,
             ["register", "--yes", "--clients", "all", "--json"],
-            timeout,
+            effectiveTimeout,
             AppConstants.MaxProcessOutputCharacters,
             "Cortex register",
             cancellationToken);

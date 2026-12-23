@@ -17,6 +17,13 @@ public sealed partial class SettingsViewModel
     private bool _hasCheckedCli;
     private bool _hasFailedToRead;
 
+    private enum ReadOutcome
+    {
+        Refreshed,
+        Failed,
+        Replaced,
+    }
+
     /// <summary>Gets the section of the page that a link asked for.</summary>
     public SectionRequest SectionRequest { get; } = new();
 

@@ -275,6 +275,9 @@ public static class AppConstants
     /// <summary>Gets how long the shared service must have run for its start to count as successful.</summary>
     public static readonly TimeSpan DaemonMinimumLifetime = TimeSpan.FromMinutes(1);
 
+    /// <summary>Gets how many service runs shorter than the minimum end the starts of one window.</summary>
+    public const int DaemonMaximumShortRuns = 3;
+
     /// <summary>Gets the indexing mode of `cortex status` in which only chosen sections are indexed.</summary>
     public const string SectionsIndexingMode = "sections";
 
@@ -326,6 +329,10 @@ public static class AppConstants
     /// plus the start of Cortex, plus up to 10 s when the shared service stays silent.
     /// </remarks>
     public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(45);
+
+    /// <summary>Gets the floor under the timeout of a client registration.</summary>
+    /// <remarks>Cortex can wait twice 30 seconds on one client, after it has written the others.</remarks>
+    public static readonly TimeSpan MinimumRegistrationTimeout = TimeSpan.FromSeconds(90);
 
     /// <summary>Gets the bounded wait of the Confluence converter capability probe.</summary>
     public static readonly TimeSpan ConfluenceConverterProbeTimeout = TimeSpan.FromSeconds(5);

@@ -104,4 +104,7 @@ public static partial class UiStrings
     /// <summary>Formats the SettingsHealthNotConnected text.</summary>
     public static string FormatSettingsHealthNotConnected(object value) =>
         string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(GetString("SettingsHealthNotConnected")), value);
+
+    /// <summary>Gets the SettingsDaemonStopConfirmUnknown text.</summary>
+    public static string SettingsDaemonStopConfirmUnknown => GetString(nameof(SettingsDaemonStopConfirmUnknown));
 }
