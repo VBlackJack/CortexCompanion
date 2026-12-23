@@ -188,7 +188,7 @@ public sealed class HomeRulesTests
             Assert.StartsWith(french ? "aujourd'hui" : "today", UiStrings.FormatHomeDate(Noon, Noon));
             Assert.StartsWith(french ? "hier" : "yesterday", UiStrings.FormatHomeDate(Noon.AddDays(-1), Noon));
             Assert.AreEqual(Noon.AddDays(-2).ToString("g", CultureInfo.CurrentCulture),
-                UiStrings.FormatHomeDate(Noon.AddDays(-2), Noon));
+                UiStrings.FormatHomeDate(Noon.AddDays(-2), Noon, TimeZoneInfo.Utc));
             Assert.AreEqual("1 document", UiStrings.FormatHomeDocuments(1));
             Assert.AreEqual("2 documents", UiStrings.FormatHomeDocuments(2));
             Assert.AreEqual(french ? "1 point à regarder" : "1 thing to look at", UiStrings.FormatHomeAttentionCount(1));
@@ -209,6 +209,109 @@ public sealed class HomeRulesTests
         Assert.AreEqual(done, MainViewModel.IsDownloadedAsFarAsPossible(
             Health(code, "degraded"), Noon.AddHours(-hoursAfterSaving)));
 
+    [TestMethod]
+    public void AnAccessThatExpiresSoonHidesNoPresentFailure()
+    {
+        AttentionFacts facts = FactsOf(AttentionCause.AutomaticUpdateFailed) with
+        {
+            Pat = new(PatBadgeState.Warning, Noon, "config", null),
+            Health = Health("run_failed", "error"),
+        };
+
+        CollectionAssert.AreEqual(
+            new[] { AttentionCause.ConfluenceDownloadFailed, AttentionCause.ConfluenceAccessExpiresSoon },
+            AttentionItems.Build(facts, Commands).Select(item => item.Cause).ToArray());
+        CollectionAssert.Contains(AttentionItems.Build(facts with { Health = null }, Commands)
+            .Select(item => item.Cause).ToArray(), AttentionCause.AutomaticUpdateFailed);
+    }
+
+    [TestMethod]
+    [DataRow(0, true)]
+    [DataRow(200, false)]
+    public void TheExpiryCodeCountsOnlyForTheCurrentAccess(int daysLater, bool listed)
+    {
+        AttentionFacts facts = new()
+        {
+            Pat = new(PatBadgeState.Ok, Noon.AddDays(daysLater), "config", null),
+            Health = Health("credential_expires_soon", "degraded") with { AuthExpiresAt = Noon },
+        };
+
+        Assert.AreEqual(listed, AttentionItems.Build(facts, Commands)
+            .Any(item => item.Cause == AttentionCause.ConfluenceAccessExpiresSoon));
+    }
+
+    [TestMethod]
+    [DataRow(CortexIndexState.ConfigurationInvalid)]
+    [DataRow(CortexIndexState.NoFolder)]
+    [DataRow(null)]
+    public void AFailedUpdateIsNotOfferedAgainWithoutUsableSettings(CortexIndexState? state)
+    {
+        AttentionFacts facts = new()
+        {
+            Stage = UpdateStage.IndexFailed,
+            Report = state is { } known ? new(known) : null,
+            SettingsUnreadable = state is null,
+        };
+
+        Assert.IsFalse(AttentionItems.Build(facts, Commands).Any(item => item.Cause == AttentionCause.LastUpdateFailed));
+    }
+
+    [TestMethod]
+    [DataRow(ScheduledRunFailure.DownloadFailed, -1, true)]
+    [DataRow(ScheduledRunFailure.DownloadFailed, 1, false)]
+    [DataRow(ScheduledRunFailure.DocumentsFailed, -1, false)]
+    [DataRow(ScheduledRunFailure.NotStarted, -1, false)]
+    public void OnlyALaterDownloadHidesAFailedDownload(ScheduledRunFailure failure, int downloadHours, bool listed)
+    {
+        AttentionFacts facts = FactsOf(AttentionCause.AutomaticUpdateFailed) with
+        {
+            ScheduleFailure = failure,
+            Report = new(CortexIndexState.Current) { LastUsableUpdateAt = Noon.AddMinutes(1) },
+            Health = Health("ok", "ok") with { ErrorCode = null, LastSuccessAt = Noon.AddHours(downloadHours) },
+        };
+
+        Assert.AreEqual(listed, AttentionItems.Build(facts, Commands)
+            .Any(item => item.Cause == AttentionCause.AutomaticUpdateFailed));
+    }
+
+    [TestMethod]
+    public void ARunThatWindowsCouldNotStartLeadsToTheSchedule()
+    {
+        AttentionItem item = AttentionItems.Build(
+            FactsOf(AttentionCause.AutomaticUpdateFailed) with { ScheduleFailure = ScheduledRunFailure.NotStarted },
+            Commands).Single();
+
+        Assert.AreEqual(NavigationPage.ConfluenceScheduling, item.Destination);
+        Assert.AreEqual(UiStrings.HomeOpenSchedule, item.ActionLabel);
+        Assert.Contains(UiStrings.HomeNotStarted, item.Detail, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void AScheduleToSaveAgainTakesThePlaceOfItsFailure()
+    {
+        AttentionFacts failed = FactsOf(AttentionCause.AutomaticUpdateFailed);
+        AttentionItem item = AttentionItems.Build(
+            failed with { Schedule = failed.Schedule! with { DisplayState = ScheduledTaskDisplayState.NeedsReconfiguration } },
+            Commands).Single();
+
+        Assert.AreEqual(AttentionCause.AutomaticUpdateToSave, item.Cause);
+        Assert.IsFalse(item.IsBlocking);
+        Assert.AreEqual(UiStrings.HomeScheduleToSaveTitle, item.Title);
+        Assert.AreEqual(UiStrings.SchedulingNeedsSaving, item.Detail);
+        Assert.AreEqual(NavigationPage.ConfluenceScheduling, item.Destination);
+    }
+
+    [TestMethod]
+    public void ADateOfAnotherSeasonKeepsItsOwnOffset()
+    {
+        TimeZoneInfo paris = TimeZoneInfo.FindSystemTimeZoneById("Romance Standard Time");
+        DateTimeOffset now = new(2026, 10, 24, 18, 0, 0, TimeSpan.FromHours(2));
+        DateTimeOffset next = new(2026, 10, 25, 12, 30, 0, TimeSpan.FromHours(1));
+
+        Assert.AreEqual(new DateTime(2026, 10, 25, 12, 30, 0).ToString("g", CultureInfo.CurrentCulture),
+            UiStrings.FormatHomeDate(next, now, paris));
+    }
+
     private static string Text(string name) => (string)typeof(UiStrings).GetProperty(name)!.GetValue(null)!;
 
     private static AttentionFacts FactsOf(AttentionCause cause) => cause switch
@@ -221,7 +324,7 @@ public sealed class HomeRulesTests
         AttentionCause.AutomaticUpdateFailed => new()
         {
             Schedule = new(ScheduledTaskDisplayState.Active, true, true, true, false, null, Noon, 1, null, null),
-            ScheduleLastRunFailed = true,
+            ScheduleFailure = ScheduledRunFailure.DocumentsFailed,
             Now = Noon,
         },
         AttentionCause.SectionFolderMissing => new() { MissingSections = ["notes"] },

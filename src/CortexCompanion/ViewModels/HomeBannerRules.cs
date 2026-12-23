@@ -39,6 +39,9 @@ public sealed record BannerFacts
     /// <summary>Gets whether saved sources wait for a download.</summary>
     public bool HasSourcesToCollect { get; init; }
 
+    /// <summary>Gets when the report shown was received, only when a later check did not succeed.</summary>
+    public DateTimeOffset? OutdatedSince { get; init; }
+
     /// <summary>Gets the current time.</summary>
     public DateTimeOffset Now { get; init; }
 }
@@ -50,6 +53,23 @@ public static class HomeBannerRules
     public static HomeBanner Build(BannerFacts facts)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        HomeBanner banner = BuildState(facts);
+        if (facts.OutdatedSince is not { } since || facts.Report is null || facts.State == DocumentsState.Updating)
+        {
+            return banner;
+        }
+
+        // What an old report says is not promised as true now.
+        return banner with
+        {
+            Severity = banner.Severity == StatusSeverity.Success ? StatusSeverity.Info : banner.Severity,
+            Detail = Lines(banner.Detail,
+                UiStrings.FormatHomeLastCheckFailed(UiStrings.FormatHomeDate(since, facts.Now))),
+        };
+    }
+
+    private static HomeBanner BuildState(BannerFacts facts)
+    {
         string title = DocumentsStateRules.Describe(facts.State);
         string lastUpdate = facts.LastUpdate is { } at
             ? UiStrings.FormatHomeLastUpdate(UiStrings.FormatHomeDate(at, facts.Now))

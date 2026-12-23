@@ -903,6 +903,8 @@ public sealed partial class SettingsViewModelTests
 
         public AppSettings? LastSettings { get; private set; }
 
+        public void Replace(CompanionRuntime runtime) => Current = runtime;
+
         public Task<CompanionRuntime> ApplyAsync(
             AppSettings settings,
             CancellationToken cancellationToken = default)

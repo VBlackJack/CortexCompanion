@@ -745,6 +745,10 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HomeDownloadFailedTitle" xml:space="preserve"><value>Les pages Confluence n'ont pas pu être téléchargées</value></data>
   <data name="HomeDownloadFailedDetail" xml:space="preserve"><value>Vos autres documents restent mis à jour. Vérifiez le réseau et votre accès à Confluence.</value></data>
   <data name="HomeAutomaticFailedTitle" xml:space="preserve"><value>La dernière mise à jour automatique a échoué</value></data>
+  <data name="HomeLastCheckFailed" xml:space="preserve"><value>La dernière vérification n'a pas abouti. Dernière vérification réussie : {0}</value></data>
+  <data name="HomeNotStarted" xml:space="preserve"><value>Windows n'a pas pu la lancer. Enregistrez de nouveau la planification.</value></data>
+  <data name="HomeScheduleToSaveTitle" xml:space="preserve"><value>La mise à jour automatique doit être enregistrée de nouveau</value></data>
+  <data name="HomeOpenSchedule" xml:space="preserve"><value>Ouvrir Planification</value></data>
   <data name="HomeLastTry" xml:space="preserve"><value>Dernier essai : {0}</value></data>
   <data name="HomeSectionMissingTitle" xml:space="preserve"><value>Le dossier d'une section est introuvable</value></data>
   <data name="HomeSectionMissingDetail" xml:space="preserve"><value>Ses documents restent consultables mais ne sont plus mis à jour.</value></data>

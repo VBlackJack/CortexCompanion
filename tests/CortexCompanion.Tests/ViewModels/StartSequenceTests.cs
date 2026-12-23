@@ -58,6 +58,33 @@ public sealed class StartSequenceTests
     }
 
     [TestMethod]
+    public async Task TheStartCardLeavesOnceCortexWasCheckedAndNeverForAMomentSaysItIsMissing()
+    {
+        using TemporaryDirectory temporary = new();
+        using Shell shell = new(temporary);
+        shell.Cortex.HandshakeGate = new TaskCompletionSource();
+        List<DocumentsState> states = [];
+        shell.Main.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.DocumentsState)) { states.Add(shell.Main.DocumentsState); }
+        };
+
+        Task start = shell.Main.InitializeAsync(new SettingsLoadResult(shell.Settings, SettingsLoadState.Loaded));
+        await WaitForAsync(() => shell.Cortex.Started.Contains("version"));
+        Assert.IsTrue(shell.Main.IsInitializing);
+        Assert.AreEqual(DocumentsState.Checking, shell.Main.DocumentsState);
+
+        shell.Cortex.HandshakeGate.SetResult();
+        await WaitForAsync(() => !shell.Main.IsInitializing);
+
+        Assert.IsFalse(start.IsCompleted, "The card does not wait for every read.");
+        Assert.AreEqual(DocumentsState.Checking, shell.Main.DocumentsState);
+        CollectionAssert.DoesNotContain(states, DocumentsState.CortexUnavailable);
+        shell.Cortex.ReleaseEverything();
+        await start.WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    [TestMethod]
     public async Task SynchronizationOffersTheUpdateAndRefreshAsksTheStatusOnce()
     {
         using TemporaryDirectory temporary = new();
@@ -358,6 +385,8 @@ public sealed class StartSequenceTests
 
         public DateTimeOffset? LastUsableUpdate { get; set; }
 
+        public TaskCompletionSource? HandshakeGate { get; set; }
+
         public int Count(string name) => Started.Count(item => item == name);
 
         public void Hold(string name)
@@ -383,6 +412,7 @@ public sealed class StartSequenceTests
             if (request.Arguments is ["--version"])
             {
                 Started.Add("version");
+                if (HandshakeGate is not null) { await HandshakeGate.Task; }
                 return ProcessRunResult.Completed(0, AppConstants.MinSupportedCliVersion, string.Empty);
             }
 

@@ -158,6 +158,19 @@ public static partial class UiStrings
     /// <summary>Gets the localized HomeAutomaticFailedTitle text.</summary>
     public static string HomeAutomaticFailedTitle => GetString(nameof(HomeAutomaticFailedTitle));
 
+    /// <summary>Gets the localized HomeNotStarted text.</summary>
+    public static string HomeNotStarted => GetString(nameof(HomeNotStarted));
+
+    /// <summary>Gets the localized HomeScheduleToSaveTitle text.</summary>
+    public static string HomeScheduleToSaveTitle => GetString(nameof(HomeScheduleToSaveTitle));
+
+    /// <summary>Gets the localized HomeOpenSchedule text.</summary>
+    public static string HomeOpenSchedule => GetString(nameof(HomeOpenSchedule));
+
+    /// <summary>Says that the report shown is the one of an earlier check.</summary>
+    public static string FormatHomeLastCheckFailed(string date) =>
+        Format(GetString("HomeLastCheckFailed"), date);
+
     /// <summary>Gets the localized HomeSectionMissingTitle text.</summary>
     public static string HomeSectionMissingTitle => GetString(nameof(HomeSectionMissingTitle));
 
@@ -285,10 +298,12 @@ public static partial class UiStrings
         Format(lines == 1 ? GetString("HomeAttentionOne") : GetString("HomeAttentionMany"), lines);
 
     /// <summary>Writes a date the way one says it: today, yesterday, or the short date and time.</summary>
-    public static string FormatHomeDate(DateTimeOffset date, DateTimeOffset now)
+    public static string FormatHomeDate(DateTimeOffset date, DateTimeOffset now, TimeZoneInfo? zone = null)
     {
-        DateTimeOffset local = date.ToOffset(now.Offset);
-        int days = (now.Date - local.Date).Days;
+        // The offset of each date is the one of its own day, not the one of today.
+        TimeZoneInfo shown = zone ?? TimeZoneInfo.Local;
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(date, shown);
+        int days = (TimeZoneInfo.ConvertTime(now, shown).Date - local.Date).Days;
         string time = local.ToString("t", CultureInfo.CurrentCulture);
         return days switch
         {

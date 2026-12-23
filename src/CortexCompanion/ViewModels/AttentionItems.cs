@@ -44,8 +44,8 @@ public sealed record AttentionFacts
     /// <summary>Gets the scheduled task, null before the first read.</summary>
     public ScheduledTaskSnapshot? Schedule { get; init; }
 
-    /// <summary>Gets whether the latest run of the scheduled task failed.</summary>
-    public bool ScheduleLastRunFailed { get; init; }
+    /// <summary>Gets how the latest run of the scheduled task failed, when it did.</summary>
+    public ScheduledRunFailure ScheduleFailure { get; init; }
 
     /// <summary>Gets the sections whose folder is missing.</summary>
     public IReadOnlyList<string> MissingSections { get; init; } = [];
@@ -188,8 +188,10 @@ public static class AttentionItems
     private static bool HasLastUpdateFailed(AttentionFacts facts, bool emptyFolder)
     {
         CortexStatusSnapshot? report = facts.Report;
-        if (facts.UpdateRunning || emptyFolder || NeedsNewIndex(report) ||
-            report?.State is CortexIndexState.Current or CortexIndexState.FolderMissing)
+        // Nothing can be tried again without valid settings that name a folder.
+        if (facts.UpdateRunning || emptyFolder || NeedsNewIndex(report) || report is null && facts.SettingsUnreadable ||
+            report?.State is CortexIndexState.Current or CortexIndexState.FolderMissing
+                or CortexIndexState.ConfigurationInvalid or CortexIndexState.NoFolder)
         {
             return false;
         }
@@ -221,7 +223,9 @@ public static class AttentionItems
                 UiStrings.HomeAccessDetail, UiStrings.HomeReconnect, NavigationPage.ConfluencePages, null,
                 PageSection.ReconnectConfluence));
         }
-        else if ((pat?.State == PatBadgeState.Warning || code == "credential_expires_soon") &&
+        // The code of a download speaks of the access it used, not of one saved since.
+        else if ((pat?.State == PatBadgeState.Warning || code == "credential_expires_soon" &&
+            (pat?.ExpiresAt is null || facts.Health!.AuthExpiresAt == pat.ExpiresAt)) &&
             (pat?.ExpiresAt ?? facts.Health?.AuthExpiresAt) is { } expiry)
         {
             items.Add(new(AttentionCause.ConfluenceAccessExpiresSoon, false,
@@ -266,22 +270,40 @@ public static class AttentionItems
 
     private static bool IsConfluence(AttentionCause cause) => cause is AttentionCause.ConfluenceAccess or
         AttentionCause.ConfluenceDownloadFailed or AttentionCause.PagesNotRead or AttentionCause.EmptySpace or
-        AttentionCause.ConfluenceAccessExpiresSoon or AttentionCause.ConfluenceSettingsUnreadable;
+        AttentionCause.ConfluenceSettingsUnreadable;
 
     private static void AddAutomaticUpdate(List<AttentionItem> items, AttentionFacts facts)
     {
-        if (facts.Schedule is not
-            { Exists: true, IsOwned: true, IsEnabled: true, IsRunning: false, LastRunTime: { } last } task ||
-            task.DisplayState == ScheduledTaskDisplayState.Disabled || !facts.ScheduleLastRunFailed ||
-            facts.Report?.LastUsableUpdateAt > last ||
+        if (facts.Schedule is not { Exists: true, IsOwned: true, IsEnabled: true } task ||
+            task.DisplayState == ScheduledTaskDisplayState.Disabled)
+        {
+            return;
+        }
+
+        // Saving again is the way out of every failure of an outdated task: one line says it.
+        if (task.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration)
+        {
+            items.Add(new(AttentionCause.AutomaticUpdateToSave, false, UiStrings.HomeScheduleToSaveTitle,
+                UiStrings.SchedulingNeedsSaving, UiStrings.HomeOpenSchedule, NavigationPage.ConfluenceScheduling, null));
+            return;
+        }
+
+        if (task is not { IsRunning: false, LastRunTime: { } last } ||
+            facts.ScheduleFailure == ScheduledRunFailure.None ||
+            // The documents step of the same run moves the date of the report, but never that of the download.
+            (facts.ScheduleFailure == ScheduledRunFailure.DownloadFailed
+                ? facts.Health?.LastSuccessAt > last
+                : facts.Report?.LastUsableUpdateAt > last) ||
             items.Any(item => item.Cause == AttentionCause.LastUpdateFailed || IsConfluence(item.Cause)))
         {
             return;
         }
 
+        bool notStarted = facts.ScheduleFailure == ScheduledRunFailure.NotStarted;
         items.Add(new(AttentionCause.AutomaticUpdateFailed, false, UiStrings.HomeAutomaticFailedTitle,
             Lines(UiStrings.FormatHomeLastTry(UiStrings.FormatHomeDate(last, facts.Now)),
-                UiStrings.SchedulingResultFailure),
-            UiStrings.HomeOpenHistory, NavigationPage.History, null));
+                notStarted ? UiStrings.HomeNotStarted : UiStrings.SchedulingResultFailure),
+            notStarted ? UiStrings.HomeOpenSchedule : UiStrings.HomeOpenHistory,
+            notStarted ? NavigationPage.ConfluenceScheduling : NavigationPage.History, null));
     }
 }

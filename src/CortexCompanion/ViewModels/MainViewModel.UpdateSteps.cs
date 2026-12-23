@@ -80,8 +80,7 @@ public sealed partial class MainViewModel
     {
         get
         {
-            DateTimeOffset? at = Report is null ? Sync.Freshness.LastIndexAt : Report.LastUsableUpdateAt;
-            if (at is not { } moment)
+            if (LastUsableUpdate is not { } moment)
             {
                 return string.Empty;
             }
@@ -129,7 +128,7 @@ public sealed partial class MainViewModel
         {
             if (_status is not null)
             {
-                await _status.ReadAsync();
+                await _status.ReadRequestedAsync();
             }
 
             _lastUpdateKey = null;

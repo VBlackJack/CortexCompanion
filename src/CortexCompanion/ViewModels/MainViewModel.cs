@@ -275,6 +275,9 @@ public sealed partial class MainViewModel : ViewModelBase
     private void OnRuntimeChanged(object? sender, CompanionRuntimeChangedEventArgs eventArgs)
     {
         CompanionRuntime runtime = eventArgs.Runtime;
+        // A runtime that could be applied ends the story of a start that failed.
+        _initializationFailed = false;
+        ForgetFollow();
         Sync.PropertyChanged -= OnOverviewChanged;
         Scheduling.PropertyChanged -= OnOverviewChanged;
         Pages.PropertyChanged -= OnSourceOverviewChanged;
@@ -301,6 +304,7 @@ public sealed partial class MainViewModel : ViewModelBase
         History.UpdateRuntime(runtime.CliPath, !IsReadOnly, TimeSpan.FromSeconds(Settings.CliTimeoutSeconds));
         Sync.PropertyChanged += OnOverviewChanged;
         Scheduling.PropertyChanged += OnOverviewChanged;
+        EvaluateFollow();
         RefreshOverview();
         if (IsReadOnly)
         {

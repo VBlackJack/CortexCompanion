@@ -562,6 +562,40 @@ public sealed class SchedulingViewModelTests
         Assert.IsNotNull(contract);
     }
 
+    [TestMethod]
+    [DataRow(2, null, false, ScheduledRunFailure.NotStarted)]
+    [DataRow(1, null, false, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(2, null, true, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(1, "SyncExit6", true, ScheduledRunFailure.DownloadFailed)]
+    [DataRow(1, "Win32Exception", true, ScheduledRunFailure.DownloadFailed)]
+    [DataRow(1, "ProcessStartReturnedFalse", true, ScheduledRunFailure.DownloadFailed)]
+    [DataRow(1, "OutputPersistenceFailed", true, ScheduledRunFailure.DownloadFailed)]
+    [DataRow(1, "IndexExit1", true, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(1, "CliMissing", true, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(1, "IOException", true, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(0, null, false, ScheduledRunFailure.None)]
+    public async Task TheFailureOfTheLastRunIsToldFromItsRecord(
+        int result, string? kind, bool started, ScheduledRunFailure expected)
+    {
+        using TemporaryDirectory temporary = new();
+        ScheduledRunPersistence persistence = new(Path.Combine(temporary.Path, "scheduled-runs"));
+        if (started)
+        {
+            ScheduledRunHandle handle = await persistence.CreateAsync();
+            if (kind is not null)
+            {
+                await persistence.CompleteAsync(handle, new ScheduledWorkerResult(result, DateTimeOffset.UtcNow, kind));
+            }
+        }
+
+        SchedulingViewModel viewModel = CreateViewModel(temporary,
+            new StubTaskScheduler(ActiveSnapshot(result) with { LastRunTime = DateTimeOffset.UtcNow }),
+            persistence: persistence);
+        await viewModel.InitializeAsync(false, CancellationToken.None);
+
+        Assert.AreEqual(expected, viewModel.LastRunFailure);
+    }
+
     private static ScheduledTaskSnapshot Snapshot(string state) => state switch
     {
         "absent" => ScheduledTaskSnapshot.Absent,

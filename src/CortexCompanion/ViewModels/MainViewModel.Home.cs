@@ -18,6 +18,12 @@ public sealed partial class MainViewModel
     private const int MaximumFailedReadings = 3;
     private static readonly TimeSpan OtherUpdateInterval = TimeSpan.FromSeconds(30);
 
+    // The task is read a little after its time, so that Windows had the time to start it.
+    private static readonly TimeSpan RunStartMargin = TimeSpan.FromSeconds(30);
+
+    // A pause does not count the time the computer sleeps: the clock is compared again after each step.
+    private static readonly TimeSpan MaximumWaitStep = TimeSpan.FromMinutes(1);
+
     private AttentionCommands _attentionCommands = null!;
     private IReadOnlyList<AttentionItem> _attention = [];
     private IReadOnlyList<AttentionItem> _visibleAttention = [];
@@ -38,6 +44,11 @@ public sealed partial class MainViewModel
     private UpdateStage _observedStage;
     private DateTimeOffset _stageSetAt;
     private DateTimeOffset _lastReadingAt;
+    private Action? _stopFollow;
+    private DateTimeOffset? _awaitedRun;
+    private DateTimeOffset? _readRun;
+    private bool _followsRun;
+    private Task? _endedRunRead;
 
     /// <summary>Raised when the Versions box must be brought into view.</summary>
     public event EventHandler? VersionsRequested;
@@ -64,14 +75,25 @@ public sealed partial class MainViewModel
             ? UiStrings.StartupInitializationError
             : CliHandshakePresenter.Format(_runtimeCoordinator.Current.Handshake),
         Activity = Activity,
-        Progress = Sync.HasProgress && !Sync.IsProgressIndeterminate
+        Progress = Sync.IsSyncRunning && Sync.HasProgress && !Sync.IsProgressIndeterminate
             ? UiStrings.FormatHomeProgress(Sync.ProgressCurrent, Sync.ProgressMaximum)
             : string.Empty,
-        LastUpdate = Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt,
+        LastUpdate = LastUsableUpdate,
+        OutdatedSince = _status is { IsReportOutdated: true } ? _status.LastGoodReadAt : null,
         Schedule = ScheduleLine,
         HasSourcesToCollect = HasSourcesToCollect,
         Now = Clock(),
     };
+
+    /// <summary>Gets whether a check of the documents that the user asked for is queued or running.</summary>
+    public bool IsReading => _status?.IsReading == true;
+
+    /// <summary>Gets when the documents were last updated, as the banner says it.</summary>
+    public string LastUpdateText => LastUsableUpdate is { } at
+        ? UiStrings.FormatHomeDate(at, Clock())
+        : UiStrings.ValueUnknown;
+
+    private DateTimeOffset? LastUsableUpdate => Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt;
 
     /// <summary>Gets everything that deserves a look and that the banner does not already show.</summary>
     public IReadOnlyList<AttentionItem> Attention => _attention;
@@ -129,7 +151,11 @@ public sealed partial class MainViewModel
             : Sync.Freshness.LastIndexAt is not null);
 
     /// <summary>Gets whether the two first steps are still to be done.</summary>
-    public bool ShowsGuide => !_isGuideFinished && DocumentsState != DocumentsState.Checking;
+    /// <remarks>Without Cortex or without readable settings the steps are unknown, not undone.</remarks>
+    public bool ShowsGuide => !_isGuideFinished &&
+        DocumentsState is not (DocumentsState.Checking or DocumentsState.CortexUnavailable) &&
+        Report?.State != CortexIndexState.ConfigurationInvalid &&
+        !(Report is null && Settings.IsFolderUnreadable);
 
     /// <summary>Gets whether a documents folder is chosen.</summary>
     public bool HasSetupFolder => !string.IsNullOrWhiteSpace(Report?.KnowledgeBasePath) ||
@@ -142,7 +168,7 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets whether the shared mode is configured.</summary>
     public bool IsSharedModeConfigured =>
-        string.Equals(Settings.SelectedServerMode.WireValue, ServerModeNames.Shared, StringComparison.Ordinal);
+        string.Equals(Settings.ServerConfig?.Mode, ServerModeNames.Shared, StringComparison.Ordinal);
 
     /// <summary>Gets or sets whether the Versions box is open.</summary>
     public bool IsVersionsExpanded
@@ -153,9 +179,12 @@ public sealed partial class MainViewModel
 
     private bool IsUpdatingElsewhere => !_updateFlow.IsRunning && Report is { UpdateInProgress: true };
 
+    // The stages that end an update are said by the page that shows their result, not while it closes.
     private string Activity => _updateFlow.IsRunning
-        ? DocumentsStateRules.Describe(_updateFlow.Stage)
-        : Sync.IsSyncRunning
+        ? _updateFlow.Stage is UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Indexing
+            ? DocumentsStateRules.Describe(_updateFlow.Stage)
+            : string.Empty
+        : Sync.IsSyncRunning || IsReadingEndedRun
             ? Sync.LastRun?.Handle.RunKind == SyncRunKind.Confluence
                 ? UiStrings.FlowCollecting
                 : UiStrings.FlowIndexing
@@ -168,7 +197,7 @@ public sealed partial class MainViewModel
         { DisplayState: ScheduledTaskDisplayState.Absent or ScheduledTaskDisplayState.Disabled } =>
             UiStrings.HomeAutomaticOff,
         { IsEnabled: false } => UiStrings.HomeAutomaticOff,
-        { NextRunTime: { } next } => UiStrings.FormatHomeNextUpdate(UiStrings.FormatHomeDate(next, Clock())),
+        { NextRunTime: { } next } when next > Clock() => UiStrings.FormatHomeNextUpdate(UiStrings.FormatHomeDate(next, Clock())),
         _ => string.Empty,
     };
 
@@ -232,7 +261,7 @@ public sealed partial class MainViewModel
         {
             Report = Report,
             SettingsUnreadable = Settings.IsFolderUnreadable,
-            UpdateRunning = _updateFlow.IsRunning || Sync.IsSyncRunning || Report is { UpdateInProgress: true } ||
+            UpdateRunning = _updateFlow.IsRunning || Sync.IsSyncRunning || IsReadingEndedRun || Report is { UpdateInProgress: true } ||
                 _updateFlow.Stage == UpdateStage.OtherUpdateRunning,
             Stage = _updateFlow.Stage,
             LastRun = Sync.LastRun,
@@ -242,7 +271,7 @@ public sealed partial class MainViewModel
             Pat = Sync.LastPat,
             ConfluenceConfigPath = Pages.ConfigPath,
             Schedule = Scheduling.TaskSnapshot,
-            ScheduleLastRunFailed = Scheduling.HasLastRunFailed,
+            ScheduleFailure = Scheduling.LastRunFailure,
             MissingSections = Report?.MissingSections ?? (HasMissingSectionRoots
                 ? [.. Settings.SectionRoots.Where(item => item.IsMissing).Select(item => item.Section)]
                 : []),
@@ -322,6 +351,7 @@ public sealed partial class MainViewModel
             (Report is null ? Sync.Freshness.LastIndexAt is not null : HasSetupIndex);
         ProjectAttention();
         OnPropertyChanged(nameof(Banner));
+        OnPropertyChanged(nameof(LastUpdateText));
         OnPropertyChanged(nameof(ShowsSearchBox));
         OnPropertyChanged(nameof(ShowsGuide));
         OnPropertyChanged(nameof(HasSetupFolder));
@@ -350,6 +380,7 @@ public sealed partial class MainViewModel
         bool ended = _updateFlow.Stage switch
         {
             UpdateStage.IndexFailed => HasSucceededSince(SyncRunKind.LocalDocuments) ||
+                Report?.LastUsableUpdateAt > _stageSetAt ||
                 _lastReadingAt > _stageSetAt && Report?.State == CortexIndexState.Current,
             UpdateStage.DownloadFailed or UpdateStage.DownloadUnavailable =>
                 HasSucceededSince(SyncRunKind.Confluence) || Sync.LastHealth?.LastSuccessAt > _stageSetAt,
@@ -419,7 +450,7 @@ public sealed partial class MainViewModel
             {
                 await Delay(OtherUpdateInterval, cancellationToken);
                 if (cancellationToken.IsCancellationRequested || _status is null) { return; }
-                await _status.ReadAsync(CancellationToken.None);
+                await _status.ReadInBackgroundAsync(CancellationToken.None);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -438,11 +469,138 @@ public sealed partial class MainViewModel
         }
     }
 
+    // Until the report that follows a run is read, the old one must not ask for the work just done.
+    private void ReadEndedRun()
+    {
+        if (_status is null) { return; }
+        Task read = _status.ReadAfterChangeAsync();
+        if (read.IsCompleted) { return; }
+        _endedRunRead = read;
+        _ = ReleaseEndedRunAsync(read);
+    }
+
+    private async Task ReleaseEndedRunAsync(Task read)
+    {
+        try
+        {
+            await read;
+        }
+        catch (Exception exception)
+        {
+            // Whatever stopped the reading, the page must not stay on "updating".
+            Logging.FileLogger.Error("The documents could not be read after a run", exception);
+        }
+
+        // A replaced runtime or a later run owns the state now.
+        if (_endedRunRead != read) { return; }
+        _endedRunRead = null;
+        RefreshOverview();
+        EvaluateWatch();
+    }
+
+    // The task is followed from the time it was due until it ends, whatever page is shown.
+    private void EvaluateFollow()
+    {
+        if (Scheduling.TaskSnapshot is { } task)
+        {
+            _followsRun |= task.IsRunning;
+            if (task is not { Exists: true, IsOwned: true, IsEnabled: true })
+            {
+                _awaitedRun = null;
+            }
+            // A time that is due and not read yet stays, whatever the task announces next.
+            else if (task.NextRunTime is { } next && next > Clock() && next != _readRun && !(_awaitedRun <= Clock()))
+            {
+                _awaitedRun = next;
+            }
+        }
+
+        if (_isClosed || _isMinimized || !_followsRun && _awaitedRun is null)
+        {
+            _stopFollow?.Invoke();
+            _stopFollow = null;
+        }
+        else if (_stopFollow is null)
+        {
+            CancellationTokenSource source = new();
+            _stopFollow = source.Cancel;
+            _ = FollowAsync(source);
+        }
+    }
+
+    // What was awaited belonged to the screens that are replaced.
+    private void ForgetFollow()
+    {
+        _stopFollow?.Invoke();
+        _stopFollow = null;
+        _awaitedRun = null;
+        _readRun = null;
+        _followsRun = false;
+    }
+
+    private async Task FollowAsync(CancellationTokenSource source)
+    {
+        CancellationToken cancellationToken = source.Token;
+        Action stop = source.Cancel;
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested && (_followsRun || _awaitedRun is not null))
+            {
+                DateTimeOffset? due = _followsRun ? null : _awaitedRun;
+                TimeSpan pause = due is { } time ? time + RunStartMargin - Clock() : OtherUpdateInterval;
+                if (pause > TimeSpan.Zero)
+                {
+                    await Delay(pause < MaximumWaitStep ? pause : MaximumWaitStep, cancellationToken);
+                    if (due is not null || cancellationToken.IsCancellationRequested) { continue; }
+                }
+
+                bool read = await Scheduling.ReadQuietlyAsync();
+                if (cancellationToken.IsCancellationRequested) { return; }
+                if (due is not null)
+                {
+                    // Not read, for instance while the schedule is saved: the time stays due.
+                    if (!read)
+                    {
+                        await Delay(OtherUpdateInterval, cancellationToken);
+                        continue;
+                    }
+
+                    _readRun = due;
+                    _awaitedRun = null;
+                    _followsRun = true;
+                }
+
+                if (Scheduling.TaskSnapshot?.IsRunning == true) { continue; }
+                _followsRun = false;
+                // What the run wrote is read once, then the next time is awaited.
+                if (Sync.RefreshCommand.CanExecute(null)) { Sync.RefreshCommand.Execute(null); }
+                if (_status is not null) { await _status.ReadInBackgroundAsync(CancellationToken.None); }
+                if (cancellationToken.IsCancellationRequested) { return; }
+                RefreshOverview();
+                EvaluateFollow();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Nothing is left to follow.
+        }
+        catch (Exception exception)
+        {
+            Logging.FileLogger.Error("The automatic update could not be followed", exception);
+        }
+        finally
+        {
+            if (_stopFollow == stop) { _stopFollow = null; }
+            source.Dispose();
+        }
+    }
+
     /// <summary>Pauses the readings while the window is minimized.</summary>
     public void SetMinimized(bool minimized)
     {
         _isMinimized = minimized;
         EvaluateWatch();
+        EvaluateFollow();
     }
 
     /// <summary>Stops the readings for good when the window closes.</summary>
@@ -450,6 +608,7 @@ public sealed partial class MainViewModel
     {
         _isClosed = true;
         EvaluateWatch();
+        EvaluateFollow();
     }
 
     private static void SelectInExplorer(string path) => Process.Start(new ProcessStartInfo

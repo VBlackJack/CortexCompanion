@@ -15,11 +15,26 @@
             <controls:PageHeader Title="{x:Static localization:UiStrings.HomeTitle}"
                                  Description="{x:Static localization:UiStrings.HomeIntro}">
                 <controls:PageHeader.Actions>
-                    <Button Content="{x:Static localization:UiStrings.HomeRefresh}"
-                            AutomationProperties.Name="{x:Static localization:UiStrings.HomeRefresh}"
-                            Command="{Binding RefreshOverviewCommand}"
-                            controls:Icon.Glyph="{StaticResource GlyphRefresh}"
-                            Style="{StaticResource SecondaryButtonStyle}" />
+                    <controls:ActionRow>
+                        <!-- Hidden, not collapsed: the button does not move while a check runs. -->
+                        <TextBlock Text="{x:Static localization:UiStrings.StatusChecking}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsReading}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Content="{x:Static localization:UiStrings.HomeRefresh}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.HomeRefresh}"
+                                Command="{Binding RefreshOverviewCommand}"
+                                controls:Icon.Glyph="{StaticResource GlyphRefresh}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </controls:ActionRow>
                 </controls:PageHeader.Actions>
             </controls:PageHeader>
             <controls:StatusBanner IsQuiet="True"
@@ -65,7 +80,7 @@
             <StackPanel Visibility="{Binding HasAttention, Converter={StaticResource BooleanToVisibilityConverter}}"
                         Margin="{StaticResource MarginCardBottom}">
                 <TextBlock Text="{x:Static localization:UiStrings.HomeToLookAt}" Style="{StaticResource SectionTitleStyle}" />
-                <ItemsControl ItemsSource="{Binding VisibleAttention}" IsTabStop="False">
+                <ItemsControl x:Name="AttentionList" ItemsSource="{Binding VisibleAttention}" IsTabStop="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type models:AttentionItem}">
                             <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginChoiceBottom}">
@@ -93,7 +108,9 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Content="{Binding ShowAllAttentionText}"
+                <Button x:Name="ShowAllButton"
+                        Content="{Binding ShowAllAttentionText}"
+                        Click="OnShowAllClick"
                         AutomationProperties.Name="{Binding ShowAllAttentionText}"
                         Command="{Binding ShowAllAttentionCommand}"
                         Visibility="{Binding HasMoreAttention, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -154,7 +171,7 @@
                         <UniformGrid Columns="2">
                             <StackPanel Margin="{StaticResource MarginInlineSm}">
                                 <TextBlock Text="{x:Static localization:UiStrings.HomeIndex}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Sync.Freshness.LastIndex}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                                <TextBlock Text="{Binding LastUpdateText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="{x:Static localization:UiStrings.HomeCollection}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />

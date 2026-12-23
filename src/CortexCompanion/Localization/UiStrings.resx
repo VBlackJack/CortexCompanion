@@ -745,6 +745,10 @@ Copies kept: {1:N0}.</value></data>
   <data name="HomeDownloadFailedTitle" xml:space="preserve"><value>The Confluence pages could not be downloaded</value></data>
   <data name="HomeDownloadFailedDetail" xml:space="preserve"><value>Your other documents are still updated. Check the network and your Confluence access.</value></data>
   <data name="HomeAutomaticFailedTitle" xml:space="preserve"><value>The last automatic update failed</value></data>
+  <data name="HomeLastCheckFailed" xml:space="preserve"><value>The last check did not succeed. Last successful check: {0}</value></data>
+  <data name="HomeNotStarted" xml:space="preserve"><value>Windows could not start it. Save the schedule again.</value></data>
+  <data name="HomeScheduleToSaveTitle" xml:space="preserve"><value>The automatic update must be saved again</value></data>
+  <data name="HomeOpenSchedule" xml:space="preserve"><value>Open Schedule</value></data>
   <data name="HomeLastTry" xml:space="preserve"><value>Last try: {0}</value></data>
   <data name="HomeSectionMissingTitle" xml:space="preserve"><value>A section folder cannot be found</value></data>
   <data name="HomeSectionMissingDetail" xml:space="preserve"><value>Its documents stay searchable but are no longer updated.</value></data>

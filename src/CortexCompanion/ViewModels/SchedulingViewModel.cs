@@ -33,7 +33,8 @@ public sealed class SchedulingViewModel : ViewModelBase
     private CancellationToken _applicationCancellation;
     private ScheduledTaskSnapshot _snapshot = ScheduledTaskSnapshot.Absent;
     private ScheduledTaskSnapshot? _taskSnapshot;
-    private bool _hasLastRunFailed;
+    private ScheduledRunFailure _lastRunFailure;
+    private int _work;
     private SchedulingPresetOption _selectedPreset;
     private string _startTimeText = AppConstants.ScheduledTaskDefaultStartTime;
     private string _startTimeBaseline = AppConstants.ScheduledTaskDefaultStartTime;
@@ -119,11 +120,11 @@ public sealed class SchedulingViewModel : ViewModelBase
         private set => SetProperty(ref _taskSnapshot, value);
     }
 
-    /// <summary>Gets whether the latest run of the task ended on a failure.</summary>
-    public bool HasLastRunFailed
+    /// <summary>Gets how the latest run of the task failed, when it did.</summary>
+    public ScheduledRunFailure LastRunFailure
     {
-        get => _hasLastRunFailed;
-        private set => SetProperty(ref _hasLastRunFailed, value);
+        get => _lastRunFailure;
+        private set => SetProperty(ref _lastRunFailure, value);
     }
 
     /// <summary>Gets the two supported localized presets.</summary>
@@ -253,6 +254,7 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             if (SetProperty(ref _isBusy, value))
             {
+                if (value) { _work++; }
                 NotifyCommandAvailability();
             }
         }
@@ -324,22 +326,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             ScheduledTaskSnapshot snapshot = await _taskScheduler.ReadAsync(
                 _contract,
                 _applicationCancellation);
-            _snapshot = snapshot;
-            _targetAllowsMutation = !snapshot.Exists || snapshot.IsOwned;
-            await ApplySnapshotAsync(snapshot);
-            if (snapshot.Preset is not null)
-            {
-                bool hasDraft = _presetBaseline is not null && SelectedPreset.Value != _presetBaseline;
-                _presetBaseline = snapshot.Preset;
-                if (!hasDraft) { SelectedPreset = Presets.Single(option => option.Value == snapshot.Preset.Value); }
-            }
-
-            if (snapshot.StartTime is not null)
-            {
-                bool hasDraft = StartTimeText != _startTimeBaseline;
-                _startTimeBaseline = snapshot.StartTime.Value.ToString(TimeFormat, CultureInfo.InvariantCulture);
-                if (!hasDraft) { StartTimeText = _startTimeBaseline; }
-            }
+            Apply(snapshot, await ObserveRunAsync(snapshot));
 
             if (clearOperationMessage)
             {
@@ -360,7 +347,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             LastRunText = UiStrings.ValueUnknown;
             LastResultText = UiStrings.ValueUnknown;
             ExecutionText = UiStrings.ValueNone;
-            ApplyBanner(_snapshot);
+            ApplyBanner(_snapshot, ScheduledRunFailure.None);
             SetOperationMessage(
                 exception is TaskSchedulerCollisionException
                     ? UiStrings.SchedulingStateCollision
@@ -371,6 +358,62 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             IsBusy = false;
             NotifyCommandAvailability();
+        }
+    }
+
+    /// <summary>Reads the task again without the user asking: no message, no draft and no button changes.</summary>
+    /// <returns>Whether the answer was applied; a failure is only logged.</returns>
+    public async Task<bool> ReadQuietlyAsync()
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        int work = _work;
+        try
+        {
+            ScheduledTaskSnapshot snapshot = await _taskScheduler.ReadAsync(_contract, _applicationCancellation);
+            RunObservation run = await ObserveRunAsync(snapshot);
+            // A save or a removal that started meanwhile knows better than this answer.
+            if (IsBusy || work != _work)
+            {
+                return false;
+            }
+
+            Apply(snapshot, run);
+            NotifyCommandAvailability();
+            return true;
+        }
+        catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is TaskSchedulerServiceException or
+                                          TaskSchedulerCollisionException or IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("Scheduling task state could not be read again", exception);
+            return false;
+        }
+    }
+
+    private void Apply(ScheduledTaskSnapshot snapshot, RunObservation run)
+    {
+        _snapshot = snapshot;
+        _targetAllowsMutation = !snapshot.Exists || snapshot.IsOwned;
+        ApplySnapshot(snapshot, run);
+        if (snapshot.Preset is not null)
+        {
+            bool hasDraft = _presetBaseline is not null && SelectedPreset.Value != _presetBaseline;
+            _presetBaseline = snapshot.Preset;
+            if (!hasDraft) { SelectedPreset = Presets.Single(option => option.Value == snapshot.Preset.Value); }
+        }
+
+        if (snapshot.StartTime is not null)
+        {
+            bool hasDraft = StartTimeText != _startTimeBaseline;
+            _startTimeBaseline = snapshot.StartTime.Value.ToString(TimeFormat, CultureInfo.InvariantCulture);
+            if (!hasDraft) { StartTimeText = _startTimeBaseline; }
         }
     }
 
@@ -456,7 +499,15 @@ public sealed class SchedulingViewModel : ViewModelBase
         await RefreshCoreAsync(clearOperationMessage: false);
     }
 
-    private async Task ApplySnapshotAsync(ScheduledTaskSnapshot snapshot)
+    // Everything that needs a file is read before anything is published.
+    private async Task<RunObservation> ObserveRunAsync(ScheduledTaskSnapshot snapshot)
+    {
+        string execution = snapshot.IsRunning ? await DescribeRunningAsync(snapshot) : UiStrings.ValueNone;
+        bool unconfirmed = await IsFromPreviousVersionAsync(snapshot);
+        return new(execution, unconfirmed, await ClassifyFailureAsync(snapshot, unconfirmed));
+    }
+
+    private void ApplySnapshot(ScheduledTaskSnapshot snapshot, RunObservation run)
     {
         StateText = snapshot.DisplayState switch
         {
@@ -468,14 +519,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             ScheduledTaskDisplayState.ReadError => UiStrings.SchedulingStateReadError,
             _ => UiStrings.SchedulingStateReadError,
         };
-        if (snapshot.IsRunning)
-        {
-            await ApplyRunningStateAsync(snapshot);
-        }
-        else
-        {
-            ExecutionText = UiStrings.ValueNone;
-        }
+        ExecutionText = run.ExecutionText;
 
         NextRunText = snapshot.NextRunTime is null
             ? UiStrings.ValueNone
@@ -488,12 +532,50 @@ public sealed class SchedulingViewModel : ViewModelBase
             : snapshot.LastRunTime is null
                 ? UiStrings.ValueUnknown
                 : UiStrings.FormatSchedulingDateTime(snapshot.LastRunTime.Value);
-        _isLastResultUnconfirmed = await IsFromPreviousVersionAsync(snapshot);
+        _isLastResultUnconfirmed = run.IsUnconfirmed;
         LastResultText = _isLastResultUnconfirmed
             ? UiStrings.ValueUnknown
             : FormatLastResult(snapshot.LastTaskResult);
-        ApplyBanner(snapshot);
+        ApplyBanner(snapshot, run.Failure);
     }
+
+    private async Task<ScheduledRunFailure> ClassifyFailureAsync(ScheduledTaskSnapshot snapshot, bool unconfirmed)
+    {
+        if (snapshot.DisplayState is ScheduledTaskDisplayState.Absent or ScheduledTaskDisplayState.Collision
+                or ScheduledTaskDisplayState.ReadError ||
+            snapshot.IsRunning || unconfirmed || !IsFailure(snapshot.LastTaskResult))
+        {
+            return ScheduledRunFailure.None;
+        }
+
+        if (snapshot.LastRunTime is not { } lastRunTime)
+        {
+            return ScheduledRunFailure.DocumentsFailed;
+        }
+
+        bool Matches(DateTimeOffset startedAt) =>
+            (startedAt - lastRunTime).Duration() <= AppConstants.ScheduledRunMatchWindow;
+
+        (ScheduledRunState State, ScheduledWorkerResult Result)? record =
+            await _runPersistence.ReadLatestCompletedAsync(_applicationCancellation);
+        if (record is { } run && Matches(run.State.StartedAt))
+        {
+            return IsDownloadFailure(run.Result.FailureKind)
+                ? ScheduledRunFailure.DownloadFailed
+                : ScheduledRunFailure.DocumentsFailed;
+        }
+
+        // Result 1 is an answer of Companion itself: without any record it still did start.
+        DateTimeOffset? started = await _runPersistence.ReadLatestStartedAtAsync(_applicationCancellation);
+        return snapshot.LastTaskResult == TaskFailed || started is { } at && Matches(at)
+            ? ScheduledRunFailure.DocumentsFailed
+            : ScheduledRunFailure.NotStarted;
+    }
+
+    // What the worker writes when the download itself could not be run or did not succeed.
+    private static bool IsDownloadFailure(string? kind) =>
+        kind is "ProcessStartReturnedFalse" or "Win32Exception" or "OutputPersistenceFailed" ||
+        kind?.StartsWith("SyncExit", StringComparison.Ordinal) == true;
 
     // A previous version wrote "success" or "skipped" without saying what it indexed: the number
     // Windows kept for that run must not be read with the words of this version.
@@ -514,14 +596,15 @@ public sealed class SchedulingViewModel : ViewModelBase
             run.Result.FailureKind is null;
     }
 
-    private void ApplyBanner(ScheduledTaskSnapshot snapshot)
+    private void ApplyBanner(ScheduledTaskSnapshot snapshot, ScheduledRunFailure failure)
     {
         bool ownsTask = snapshot.Exists && snapshot.IsOwned;
         bool isOn = ownsTask && snapshot.IsEnabled && snapshot.DisplayState != ScheduledTaskDisplayState.Disabled;
         HasOwnedTask = ownsTask;
         PrimaryActionText = isOn ? UiStrings.SchedulingSaveChanges : UiStrings.SchedulingCreateOrUpdate;
+        // Written once, before the task: an unchanged failure never passes through "none".
+        LastRunFailure = failure;
         TaskSnapshot = snapshot;
-        HasLastRunFailed = false;
         switch (snapshot.DisplayState)
         {
             case ScheduledTaskDisplayState.Collision:
@@ -538,7 +621,6 @@ public sealed class SchedulingViewModel : ViewModelBase
         bool needsSaving = snapshot.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration;
         bool unconfirmed = _isLastResultUnconfirmed;
         bool lastFailed = !snapshot.IsRunning && !unconfirmed && IsFailure(snapshot.LastTaskResult);
-        HasLastRunFailed = lastFailed;
         List<string> detail = [];
         if (needsSaving)
         {
@@ -578,7 +660,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     private static bool IsFailure(int? result) =>
         result is not (null or TaskSucceeded or TaskSkipped or TaskIsRunning or TaskHasNotRun);
 
-    private async Task ApplyRunningStateAsync(ScheduledTaskSnapshot snapshot)
+    private async Task<string> DescribeRunningAsync(ScheduledTaskSnapshot snapshot)
     {
         DateTimeOffset? startedAt = snapshot.LastRunTime;
         bool approximate = false;
@@ -588,7 +670,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             approximate = startedAt is not null;
         }
 
-        ExecutionText = startedAt is null
+        return startedAt is null
             ? UiStrings.SchedulingRunning
             : approximate
                 ? UiStrings.FormatSchedulingRunningSinceApproximate(startedAt.Value)
@@ -605,6 +687,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         TaskSkipped => UiStrings.SchedulingResultNothingToDo,
         _ => UiStrings.FormatSchedulingResultUnexpected(unchecked((uint)result.Value)),
     };
+
+    private readonly record struct RunObservation(string ExecutionText, bool IsUnconfirmed, ScheduledRunFailure Failure);
 
     private void NotifyCommandAvailability()
     {

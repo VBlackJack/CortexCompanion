@@ -27,6 +27,9 @@ public enum AttentionCause
     /// <summary>The last automatic update failed.</summary>
     AutomaticUpdateFailed,
 
+    /// <summary>The automatic update must be saved again.</summary>
+    AutomaticUpdateToSave,
+
     /// <summary>A section folder cannot be found.</summary>
     SectionFolderMissing,
 

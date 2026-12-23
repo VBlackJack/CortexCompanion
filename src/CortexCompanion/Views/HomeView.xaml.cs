@@ -70,6 +70,20 @@ public partial class HomeView : UserControl
         }
     }
 
+    // Raised before the command: the lines counted here are the ones already shown.
+    private void OnShowAllClick(object sender, RoutedEventArgs e)
+    {
+        if (!ShowAllButton.IsKeyboardFocused) { return; }
+        int shown = AttentionList.Items.Count;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (AttentionList.ItemContainerGenerator.ContainerFromIndex(shown) is UIElement line)
+            {
+                _ = line.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }
+        });
+    }
+
     private void OnMainButtonVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if ((bool)e.NewValue || !IsVisible || !MainButton.IsKeyboardFocused) { return; }

@@ -20,10 +20,20 @@ public sealed partial class MainViewModel
     public ICommand UpdateDocumentsCommand => _updateDocuments;
 
     /// <summary>Gets the observed state of the documents, recovery taking priority over indexing.</summary>
-    public DocumentsState DocumentsState => DocumentsStateRules.Evaluate(
+    public DocumentsState DocumentsState
+    {
+        get
+        {
+            DocumentsState state = EvaluateDocumentsState();
+            // Sources that were not read yet may still ask for a download: nothing is promised meanwhile.
+            return state == DocumentsState.Ready && Pages.IsFirstSourceReadPending ? DocumentsState.Checking : state;
+        }
+    }
+
+    private DocumentsState EvaluateDocumentsState() => DocumentsStateRules.Evaluate(
         IsChecking,
         Settings.IsCliReady,
-        _updateFlow.IsRunning || Sync.IsSyncRunning || Report is { UpdateInProgress: true } ||
+        _updateFlow.IsRunning || Sync.IsSyncRunning || IsReadingEndedRun || Report is { UpdateInProgress: true } ||
             _updateFlow.Stage == UpdateStage.OtherUpdateRunning,
         Report?.State,
         Settings.HasNoSavedFolder,
@@ -32,10 +42,13 @@ public sealed partial class MainViewModel
 
     private CortexStatusSnapshot? Report => _status?.Snapshot;
 
+    private bool IsReadingEndedRun => _endedRunRead is not null;
+
     // Not known yet is not the same as missing.
     private bool IsChecking => !Settings.IsCliReady
         ? IsInitializing
-        : _status is { HasRead: false } || Report is null && Settings.IsFolderPending;
+        : _status is { HasRead: false } ||
+            Report is null && (Settings.IsFolderPending || Pages.IsFirstSourceReadPending);
 
     /// <summary>Reports <see cref="DocumentsState"/> in words.</summary>
     public string DocumentsStatus => Banner.Title;
@@ -126,7 +139,7 @@ public sealed partial class MainViewModel
         _updateDocuments = CreateReportedCommand(() => _updateFlow.RunAsync(requireDownload: false),
             () => (Settings.HasSavedKnowledgeBase || Report is { KnowledgeBaseExists: true }) &&
                 !Settings.IsBusy && !Sync.IsSyncRunning &&
-                !Pages.IsApplyingSources && !Pages.IsBusy && !_updateFlow.IsRunning);
+                !Pages.IsApplyingSources && !Pages.IsBusy && !_updateFlow.IsRunning && !IsReadingEndedRun);
         _updateDocuments.ExecutionFailed += (_, _) => _updateFlow.ReportFailure(UpdateStage.IndexFailed);
         InitializeUpdateSteps();
         ConfigureSourceExperience();
@@ -137,10 +150,12 @@ public sealed partial class MainViewModel
         Sync.PropertyChanged += OnOverviewChanged;
         ContinueSetupCommand = CreateReportedCommand(ContinueAsync, () =>
             Banner.Action != HomeAction.Update || _updateDocuments.CanExecute(null));
+        // The last change of an update is raised while its command still runs: only the command says when it ended.
+        _updateDocuments.CanExecuteChanged += (_, _) => ((AsyncRelayCommand)ContinueSetupCommand).RaiseCanExecuteChanged();
         RefreshOverviewCommand = CreateReportedCommand(() =>
         {
             // The one explicit request to look again, however recent the latest reads are.
-            _ = _status?.ReadAsync();
+            _ = _status?.ReadRequestedAsync();
             RefreshDestination(NavigationPage.Home);
             if (Settings.RefreshCommand.CanExecute(null)) { Settings.RefreshCommand.Execute(null); }
             return Task.CompletedTask;
@@ -220,7 +235,8 @@ public sealed partial class MainViewModel
     private void OnSourceOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(PagesViewModel.HasSourceError) or nameof(PagesViewModel.SourceReadiness)
-            or nameof(PagesViewModel.IsApplyingSources) or nameof(PagesViewModel.HasConfluenceConfiguration))
+            or nameof(PagesViewModel.IsApplyingSources) or nameof(PagesViewModel.HasConfluenceConfiguration)
+            or nameof(PagesViewModel.IsFirstSourceReadPending))
         { RaiseDocumentsState(); }
         else if (e.PropertyName == nameof(PagesViewModel.IsBusy))
         { _updateDocuments.RaiseCanExecuteChanged(); }
@@ -228,6 +244,11 @@ public sealed partial class MainViewModel
 
     private void OnOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // Test the values: the same names are also raised before Cortex was checked.
+        if (ReferenceEquals(sender, Settings) && IsInitializing && (Settings.IsCliReady || Settings.NeedsCliSetup))
+        { IsInitializing = false; }
+        if (ReferenceEquals(sender, Scheduling) && e.PropertyName == nameof(SchedulingViewModel.TaskSnapshot))
+        { EvaluateFollow(); }
         if (ReferenceEquals(sender, Settings) && e.PropertyName == nameof(SettingsViewModel.HomeServerModeText))
         { GiveSearchItsServiceSettings(); }
         if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) &&
@@ -236,7 +257,7 @@ public sealed partial class MainViewModel
         // An update started from another page ends here; the flow reads for its own.
         if (e.PropertyName == nameof(SyncViewModel.IsSyncRunning) && ReferenceEquals(sender, Sync) &&
             !Sync.IsSyncRunning && !_updateFlow.IsRunning)
-        { _ = _status?.ReadAfterChangeAsync(); }
+        { ReadEndedRun(); }
         // The health file is read with this screen, and a run may end without the screen seeing it run.
         if (ReferenceEquals(sender, Sync)) { ForgetEndedFailure(); }
         RefreshOverview();
@@ -244,13 +265,27 @@ public sealed partial class MainViewModel
 
     private void ObserveStatus(CompanionRuntimeStatus? status)
     {
-        if (_status is not null) { _status.Changed -= OnStatusRead; }
+        if (_status is not null)
+        {
+            _status.Changed -= OnStatusRead;
+            _status.IsReadingChanged -= OnIsReadingChanged;
+        }
+
         _status = status;
-        if (_status is not null) { _status.Changed += OnStatusRead; }
+        _endedRunRead = null;
+        if (_status is not null)
+        {
+            _status.Changed += OnStatusRead;
+            _status.IsReadingChanged += OnIsReadingChanged;
+        }
+
+        OnPropertyChanged(nameof(IsReading));
         _failedReadings = 0;
         _wasUpdatingElsewhere = false;
         EvaluateWatch();
     }
+
+    private void OnIsReadingChanged(object? sender, EventArgs eventArgs) => OnPropertyChanged(nameof(IsReading));
 
     private void OnStatusRead(object? sender, EventArgs eventArgs)
     {
