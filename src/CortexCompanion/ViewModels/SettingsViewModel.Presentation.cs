@@ -44,6 +44,9 @@ public enum AiToolsState
     /// <summary>At least one AI tool is not connected.</summary>
     NeedsConnection,
 
+    /// <summary>No AI tool is known to be broken, but at least one did not answer.</summary>
+    Unconfirmed,
+
     /// <summary>No AI tool was found.</summary>
     NoneFound,
 

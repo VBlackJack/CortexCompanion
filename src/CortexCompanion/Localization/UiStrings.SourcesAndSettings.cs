@@ -98,6 +98,9 @@ public static partial class UiStrings
     public static string FormatSettingsHealthRestart(object value) =>
         string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(GetString("SettingsHealthRestart")), value);
 
+    /// <summary>Gets the SettingsHealthUnconfirmed text.</summary>
+    public static string SettingsHealthUnconfirmed => GetString(nameof(SettingsHealthUnconfirmed));
+
     /// <summary>Formats the SettingsHealthNotConnected text.</summary>
     public static string FormatSettingsHealthNotConnected(object value) =>
         string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(GetString("SettingsHealthNotConnected")), value);

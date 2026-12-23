@@ -19,6 +19,27 @@ public static class ButtonEmphasis
         typeof(ButtonEmphasis),
         new PropertyMetadata(false, OnIsMainChanged));
 
+    /// <summary>Identifies the Yields attached property.</summary>
+    public static readonly DependencyProperty YieldsProperty = DependencyProperty.RegisterAttached(
+        "Yields",
+        typeof(bool),
+        typeof(ButtonEmphasis),
+        new PropertyMetadata(false, OnIsMainChanged));
+
+    /// <summary>Gets whether another button takes the place of this one as the main action.</summary>
+    public static bool GetYields(DependencyObject button)
+    {
+        ArgumentNullException.ThrowIfNull(button);
+        return (bool)button.GetValue(YieldsProperty);
+    }
+
+    /// <summary>Sets whether another button takes the place of this one as the main action.</summary>
+    public static void SetYields(DependencyObject button, bool value)
+    {
+        ArgumentNullException.ThrowIfNull(button);
+        button.SetValue(YieldsProperty, value);
+    }
+
     /// <summary>Gets whether the button is the main action of its page.</summary>
     public static bool GetIsMain(DependencyObject button)
     {
@@ -37,7 +58,7 @@ public static class ButtonEmphasis
     {
         if (target is Button button)
         {
-            button.SetResourceReference(FrameworkElement.StyleProperty, (bool)e.NewValue ? MainStyleKey : OtherStyleKey);
+            button.SetResourceReference(FrameworkElement.StyleProperty, GetIsMain(button) && !GetYields(button) ? MainStyleKey : OtherStyleKey);
         }
     }
 }

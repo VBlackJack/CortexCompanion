@@ -103,7 +103,9 @@ internal static class SourcesStubs
     public static async Task<SettingsHarness> SettingsAsync(
         string root,
         ConfigClient? config = null,
-        bool wholeFolder = true)
+        bool wholeFolder = true,
+        string secondEntry = "OK",
+        int failures = 0)
     {
         string cli = Path.Combine(root, "cortex.exe");
         await File.WriteAllBytesAsync(cli, [0x4d, 0x5a]);
@@ -131,7 +133,7 @@ internal static class SourcesStubs
             new CredentialTargets(),
             new CredentialStore(),
             new RootConfirmations(),
-            doctorClient: new Doctor(),
+            doctorClient: new Doctor(secondEntry, failures),
             clipboardService: new Clipboard());
         await settings.InitializeAsync(new SettingsLoadResult(saved, SettingsLoadState.Loaded));
         return new SettingsHarness(settings, config);
@@ -210,7 +212,7 @@ internal static class SourcesStubs
             throw new NotSupportedException();
     }
 
-    private sealed class Doctor : ICortexDoctorClient
+    private sealed class Doctor(string secondEntry, int failures) : ICortexDoctorClient
     {
         public Task<DoctorReport> RunDoctorAsync(string cliPath, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
@@ -218,7 +220,7 @@ internal static class SourcesStubs
             {
                 ["OK"] = 3,
                 ["WARN"] = 0,
-                ["FAIL"] = 0,
+                ["FAIL"] = failures,
                 ["SKIP"] = 0,
                 ["UNKNOWN"] = 0,
                 ["INFO"] = 0,
@@ -228,9 +230,11 @@ internal static class SourcesStubs
                 new DoctorCheck("client.claude-desktop.binary", "OK", "present"),
                 new DoctorCheck("client.claude-desktop.entry", "OK", "present"),
                 new DoctorCheck("client.claude-desktop.paths", "OK", "valid"),
+                new DoctorCheck("client.claude-code.entry", secondEntry, "fixture"),
+                new DoctorCheck("client.claude-code.paths", secondEntry == "OK" ? "OK" : "SKIP", "fixture"),
             ]);
             return Task.FromResult(new DoctorReport(
-                1, "2026.1202.1", true, "2026-12-03T12:00:00+00:00", new DoctorSummary(counts, 0, 0), [clients]));
+                1, "2026.1202.1", true, "2026-12-03T12:00:00+00:00", new DoctorSummary(counts, failures, 0), [clients]));
         }
 
         public Task<ClientRegistrationReport> RegisterAllClientsAsync(string cliPath, TimeSpan timeout, CancellationToken cancellationToken = default) =>

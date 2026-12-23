@@ -47,8 +47,15 @@ internal static class SourcesAndSettingsViewChecks
         PagesView view = new() { DataContext = nothing };
         using Host host = Host.Show(owner, view, new Shell(noFolder));
         AssertOneMainButton(host, view, "no folder");
+        AssertMain(view, UiStrings.SourcesChooseFolder);
+        Assert.IsTrue(Named(view, UiStrings.SourcesAddFirst).IsVisible, "Adding pages stays possible.");
+        nothing.ShowAddSourceCommand.Execute(null);
+        AssertOneMainButton(host, view, "no folder, form open");
+        AssertMain(view, UiStrings.FlowInspect);
+        nothing.ShowAddSource = false;
         host.Window.DataContext = new Shell(withFolder);
         AssertOneMainButton(host, view, "folder only");
+        AssertMain(view, UiStrings.SourcesAddFirst);
         view.DataContext = sources;
         AssertOneMainButton(host, view, "sources up to date");
         filled.Status = filled.Status with { SelectionCurrent = false };
@@ -64,10 +71,16 @@ internal static class SourcesAndSettingsViewChecks
     private static void AssertOneMainButton(Host host, FrameworkElement view, string state)
     {
         host.Settle();
-        Button[] main = [.. Descendants(view).OfType<Button>().Where(button =>
-            button.IsVisible && ReferenceEquals(button.Style, button.TryFindResource("PrimaryButtonStyle")))];
+        Button[] main = MainButtons(view);
         Assert.HasCount(1, main, $"{state}: {string.Join(", ", main.Select(button => button.Content))}");
     }
+
+    private static void AssertMain(FrameworkElement view, string label) =>
+        Assert.AreEqual(label, AutomationProperties.GetName(MainButtons(view).Single()));
+
+    private static Button[] MainButtons(FrameworkElement view) =>
+        [.. Descendants(view).OfType<Button>().Where(button =>
+            button.IsVisible && ReferenceEquals(button.Style, button.TryFindResource("PrimaryButtonStyle")))];
 
     private static void VerifySettingsControls(Window owner, string root)
     {

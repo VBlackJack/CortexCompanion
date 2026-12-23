@@ -333,6 +333,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsHealthNoneFound" xml:space="preserve"><value>Aucun outil d'IA n'a été trouvé sur cet ordinateur.</value></data>
   <data name="SettingsHealthRestart" xml:space="preserve"><value>Redémarrez {0} pour charger Cortex.</value></data>
   <data name="SettingsHealthNotConnected" xml:space="preserve"><value>{0} n'a pas pu être connecté. Ouvrez Diagnostic pour voir pourquoi.</value></data>
+  <data name="SettingsHealthUnconfirmed" xml:space="preserve"><value>Certains outils d'IA n'ont pas répondu à temps. Vérifiez de nouveau quand l'ordinateur sera moins occupé.</value></data>
   <data name="SettingsIntroduction" xml:space="preserve"><value>Dossier, outils d'IA, apparence et connexion.</value></data>
   <data name="SettingsLoading" xml:space="preserve"><value>Initialisation de Cortex Companion en cours...</value></data>
   <data name="SettingsCliTitle" xml:space="preserve"><value>Connecter Cortex</value></data>

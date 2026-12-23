@@ -251,6 +251,47 @@ public sealed partial class SourcesAndSettingsStateTests
     }
 
     [TestMethod]
+    public async Task AToolThatDidNotAnswerIsNotOneToConnect()
+    {
+        using TemporaryDirectory temporary = new();
+        SettingsViewModel settings = (await SourcesStubs.SettingsAsync(temporary.Path, secondEntry: "WARN")).Settings;
+
+        await SourcesStubs.ExecuteAsync(settings.CheckHealthCommand);
+
+        Assert.AreEqual(AiToolsState.Unconfirmed, settings.AiToolsState);
+        Assert.IsFalse(settings.ShowsConnectAiTools);
+        Assert.IsTrue(settings.ShowsAiToolsCheck);
+        Assert.AreEqual(UiStrings.SettingsHealthCheckNow, settings.AiToolsCheckText);
+        Assert.AreEqual(SettingsMainAction.None, settings.MainAction);
+        Assert.AreEqual(UiStrings.SettingsHealthUnconfirmed, settings.HealthStatusText);
+    }
+
+    [TestMethod]
+    public async Task AFailureKeepsItsSentenceWhenAToolDidNotAnswer()
+    {
+        using TemporaryDirectory temporary = new();
+        SettingsViewModel settings =
+            (await SourcesStubs.SettingsAsync(temporary.Path, secondEntry: "WARN", failures: 1)).Settings;
+
+        await SourcesStubs.ExecuteAsync(settings.CheckHealthCommand);
+
+        Assert.AreEqual(UiStrings.FormatSettingsHealthAttentionNeeded(1), settings.HealthStatusText);
+    }
+
+    [TestMethod]
+    public async Task ABrokenToolIsOneToConnect()
+    {
+        using TemporaryDirectory temporary = new();
+        SettingsViewModel settings =
+            (await SourcesStubs.SettingsAsync(temporary.Path, secondEntry: "FAIL", failures: 1)).Settings;
+
+        await SourcesStubs.ExecuteAsync(settings.CheckHealthCommand);
+
+        Assert.AreEqual(AiToolsState.NeedsConnection, settings.AiToolsState);
+        Assert.IsTrue(settings.ShowsConnectAiTools);
+    }
+
+    [TestMethod]
     public void EveryHandshakeStatusKeepsItsOwnSentence()
     {
         string[] sentences = [.. Enum.GetValues<CliHandshakeStatus>().Select(status =>

@@ -296,10 +296,15 @@ public sealed partial class SettingsViewModel
 
         AiClientHealthItem[] found = [.. DetectedClients.Where(client => client.State != AiClientHealthState.NotInstalled)];
         AiToolsState = found.Length == 0 ? AiToolsState.NoneFound
+            : found.Any(client => client.State == AiClientHealthState.NeedsRepair) ? AiToolsState.NeedsConnection
             : found.All(client => client.State == AiClientHealthState.Connected) ? AiToolsState.AllConnected
-            : AiToolsState.NeedsConnection;
+            : AiToolsState.Unconfirmed;
+        // A tool that did not answer in time is not one to connect; a failure keeps its own sentence.
         string summary = statusOverride ??
-            (found.Length == 0 ? UiStrings.SettingsHealthNoneFound : FormatHealthSummary(report));
+            (found.Length == 0 ? UiStrings.SettingsHealthNoneFound
+                : AiToolsState == AiToolsState.Unconfirmed && report.Summary.Failures == 0
+                    ? UiStrings.SettingsHealthUnconfirmed
+                    : FormatHealthSummary(report));
         HealthStatusText = summary;
         StatusSeverity healthSeverity = HealthSeverityOf(report);
         SetStatus(

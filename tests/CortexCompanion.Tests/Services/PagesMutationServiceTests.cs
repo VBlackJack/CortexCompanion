@@ -133,9 +133,10 @@ public sealed class PagesMutationServiceTests
         FakeConfigStore store = new(WholeSpaceSnapshot(schemaVersion: 1));
         PagesMutationService service = new(cli, store, new FakeConfirmations());
 
-        await Assert.ThrowsAsync<PageMutationRejectedException>(() =>
+        PageMutationRejectedException rejected = await Assert.ThrowsAsync<PageMutationRejectedException>(() =>
             service.AddPageAsync("123", false, CancellationToken.None));
 
+        Assert.AreEqual(PageMutationRejectionReason.WholeSpaceCovered, rejected.Reason);
         Assert.AreEqual(0, store.WriteCalls);
     }
 
