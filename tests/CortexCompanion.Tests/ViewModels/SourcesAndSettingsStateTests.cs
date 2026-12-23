@@ -205,6 +205,88 @@ public sealed partial class SourcesAndSettingsStateTests
     }
 
     [TestMethod]
+    [DataRow(UpdateStage.OtherUpdateRunning)]
+    [DataRow(UpdateStage.IndexFailed)]
+    public async Task AnUpdateThatIsOverLeavesNoFailedBannerAndNoLine(UpdateStage outcome)
+    {
+        using TemporaryDirectory temporary = new();
+        PagesViewModel model = await AfterAnUpdateAsync(temporary, outcome, selectionCurrent: true);
+
+        model.ForgetUpdateFailure();
+
+        Assert.AreEqual(SourceNotice.None, model.Notice, model.NoticeText);
+        Assert.IsFalse(model.CanOfferRetry);
+        Assert.IsFalse(model.CanOfferReconnect);
+        Assert.IsFalse(model.RetrySourceCommand.CanExecute(null));
+        Assert.AreEqual(string.Empty, model.ShownStateMessage, "The message that was quiet is quiet again.");
+    }
+
+    [TestMethod]
+    public async Task ForgettingAnUpdateKeepsTheBannerOfChangedSources()
+    {
+        using TemporaryDirectory temporary = new();
+        PagesViewModel model = await AfterAnUpdateAsync(temporary, UpdateStage.OtherUpdateRunning, selectionCurrent: false);
+
+        model.ForgetUpdateFailure();
+
+        Assert.AreEqual(SourceNotice.SourcesChanged, model.Notice);
+    }
+
+    [TestMethod]
+    public async Task AStoppedUpdateKeepsItsBanner()
+    {
+        using TemporaryDirectory temporary = new();
+        PagesViewModel model = await AfterAnUpdateAsync(temporary, UpdateStage.Stopped, selectionCurrent: true);
+
+        model.ForgetUpdateFailure();
+
+        Assert.AreEqual(SourceNotice.UpdateFailed, model.Notice);
+        Assert.IsTrue(model.IsUpdateMain);
+    }
+
+    [TestMethod]
+    public async Task ForgettingAnUpdateKeepsAFailedReadAndItsRetry()
+    {
+        using TemporaryDirectory temporary = new();
+        SourcesStubs.PagesClient client = new() { Pages = () => Task.FromResult(SourcesStubs.Read("100")) };
+        (PagesViewModel model, _, _) = await SourcesStubs.PagesAsync(temporary.Path, client);
+        model.ApplySourcesAsync = () => Task.CompletedTask;
+        client.Pages = () => Task.FromResult(SourcesStubs.Failure());
+        model.BeginSourceUpdate();
+        await model.EndSourceUpdateAsync(UpdateStage.IndexFailed);
+
+        model.ForgetUpdateFailure();
+
+        Assert.IsTrue(model.HasSourceError);
+        Assert.IsTrue(model.CanOfferRetry);
+        Assert.AreNotEqual(UiStrings.SourcesSyncFailure, model.ShownStateMessage);
+        Assert.AreEqual(SourceNotice.None, model.Notice);
+    }
+
+    // The latest local run on record did not succeed: the state that keeps a failed banner up.
+    private static async Task<PagesViewModel> AfterAnUpdateAsync(
+        TemporaryDirectory temporary, UpdateStage outcome, bool selectionCurrent)
+    {
+        SourcesStubs.PagesClient client = new()
+        {
+            Pages = () => Task.FromResult(SourcesStubs.Read("100")),
+            Status = new SourceStatusContract
+            {
+                ContractVersion = 1,
+                SelectionCurrent = selectionCurrent,
+                GenerationId = "new",
+                Status = "ok",
+            },
+        };
+        (PagesViewModel model, _, _) = await SourcesStubs.PagesAsync(temporary.Path, client);
+        model.ApplySourcesAsync = () => Task.CompletedTask;
+        model.SetIndexEvidence(new IndexFreshness("new", "new", "today", IndexFreshnessState.Current));
+        model.BeginSourceUpdate();
+        await model.EndSourceUpdateAsync(outcome);
+        return model;
+    }
+
+    [TestMethod]
     public async Task SettingsShowsNoBannerWhenAllIsWell()
     {
         using TemporaryDirectory temporary = new();

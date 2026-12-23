@@ -96,12 +96,27 @@ public sealed partial class PagesViewModel
     private void ClearSourceError() { _errorFromUpdate = false; HasSourceError = false; }
     private bool _errorFromUpdate;
     private string _messageBeforeOutcome = string.Empty;
+    private bool _quietBeforeOutcome;
+    private bool _readFailedBeforeOutcome;
     /// <summary>Removes what an update wrote on the page once that failure or wait has ended.</summary>
     public void ForgetUpdateFailure()
     {
         if (!_errorFromUpdate) { return; }
-        ClearSourceError();
+        if (_readFailedBeforeOutcome)
+        {
+            // The sources could not be read either: that failure is not over because the update is.
+            _errorFromUpdate = false;
+            _retryAction = RefreshAsync;
+        }
+        else
+        {
+            ClearSourceError();
+            // The banner must not go on offering an update that is over.
+            if (IsUpdateRetryPending) { _retryAction = null; }
+        }
+
         StateMessage = _messageBeforeOutcome;
+        _isStateQuiet = _quietBeforeOutcome;
         NotifySourceState();
     }
 
@@ -123,6 +138,8 @@ public sealed partial class PagesViewModel
         IsApplyingSources = false;
         await RefreshAsync();
         _messageBeforeOutcome = StateMessage;
+        _quietBeforeOutcome = _isStateQuiet;
+        _readFailedBeforeOutcome = HasSourceError;
         if (outcome == UpdateStage.Done)
         {
             if (_sourceStatus?.SelectionCurrent == true) { SourceAdded = false; ClearSourceError(); }
