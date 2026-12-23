@@ -165,7 +165,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SyncStepInProgress" xml:space="preserve"><value>En cours</value></data>
   <data name="SyncStepDone" xml:space="preserve"><value>Terminé</value></data>
   <data name="SyncStepFailed" xml:space="preserve"><value>Échec</value></data>
-  <data name="SyncStepStopped" xml:space="preserve"><value>Arrêtée</value></data>
+  <data name="SyncStepStopped" xml:space="preserve"><value>Arrêté</value></data>
   <data name="SyncClosingLosesStep" xml:space="preserve"><value>Si vous fermez Companion maintenant, le téléchargement se termine mais les documents ne sont pas ajoutés à la recherche.</value></data>
   <data name="SyncSeeHistory" xml:space="preserve"><value>Voir l'historique</value></data>
   <data name="SyncSearchDocuments" xml:space="preserve"><value>Rechercher dans mes documents</value></data>
@@ -187,10 +187,10 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HistoryReasonSectionUnavailable" xml:space="preserve"><value>Ce dossier de section est introuvable. Ses documents restent consultables mais ne sont plus mis à jour.</value></data>
   <data name="HistoryReasonInvalidSettings" xml:space="preserve"><value>Un réglage n'est pas valide. Vérifiez les Réglages.</value></data>
   <data name="HistoryReasonNotSaved" xml:space="preserve"><value>L'enregistrement dans la recherche a échoué. Relancez la mise à jour.</value></data>
-  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>L'index de recherche a été construit par une autre version de Cortex. Relancer la mise à jour ne le répare pas : il faut le supprimer et le reconstruire, voir "Repartir de zéro" dans le guide d'utilisation.</value></data>
+  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>L'index de recherche a été construit par une autre version de Cortex. Relancer la mise à jour ne le répare pas : il faut le supprimer et le reconstruire, voir "Repartir de zéro" dans le guide d'utilisation de Cortex.</value></data>
   <data name="HistoryReasonInconsistentGeneration" xml:space="preserve"><value>Les pages Confluence téléchargées sont incomplètes. Relancez la mise à jour.</value></data>
   <data name="HistoryReasonUnexpected" xml:space="preserve"><value>Un problème inattendu a arrêté la mise à jour. Relancez-la.</value></data>
-  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>L'index de recherche est encore dans son ancien dossier et doit d'abord être déplacé : voir la page Configuration de la documentation.</value></data>
+  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>L'index de recherche est encore dans son ancien dossier et doit d'abord être déplacé : voir la page Configuration de la documentation de Cortex.</value></data>
   <data name="HistoryReasonOther" xml:space="preserve"><value>Problème inattendu ({0}).</value></data>
   <data name="HistoryConfluencePage" xml:space="preserve"><value>Page Confluence {0}</value></data>
   <data name="HistoryMoreOne" xml:space="preserve"><value>et 1 autre</value></data>
@@ -589,7 +589,6 @@ Copies conservées : {1:N0}.</value></data>
   <data name="FlowUnexpectedFailure" xml:space="preserve"><value>La source n'a pas été ajoutée. Votre lien est conservé. Réessayez.</value></data>
   <data name="FlowExistingScope" xml:space="preserve"><value>Cet espace a déjà des pages suivies autrement. Choisissez la même option, ou modifiez sa sélection dans la liste.</value></data>
   <data name="FlowOverrides" xml:space="preserve"><value>Certains réglages Confluence sont imposés par des variables Windows : cette page ne peut pas les modifier. Voir Détails techniques.</value></data>
-  <data name="FlowSearch" xml:space="preserve"><value>3. Rechercher un document</value></data>
   <data name="FlowSources" xml:space="preserve"><value>Mes sources</value></data>
   <data name="FlowAdvanced" xml:space="preserve"><value>Détails techniques</value></data>
   <data name="FlowConfirmCount" xml:space="preserve"><value>Ajouter ces {0} pages</value></data>
@@ -599,8 +598,8 @@ Copies conservées : {1:N0}.</value></data>
   <data name="FlowCollecting" xml:space="preserve"><value>Lecture des documents Confluence...</value></data>
   <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Confluence n'a pas pu être lu. Les documents déjà présents sur cet ordinateur ont été mis à jour.</value></data>
   <data name="FlowIndexing" xml:space="preserve"><value>Préparation des documents pour la recherche...</value></data>
-  <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Disponibilité dans la recherche non confirmée. Consultez le résultat de l'indexation ci-dessous.</value></data>
-  <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexés. Vous pouvez maintenant rechercher un document.</value></data>
+  <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Companion ne peut pas confirmer que vos documents sont dans la recherche. Consultez le résultat ci-dessous.</value></data>
+  <data name="FlowSearchReady" xml:space="preserve"><value>Vos documents sont ajoutés à la recherche. Vous pouvez maintenant rechercher un document.</value></data>
   <data name="ManageEdit" xml:space="preserve"><value>Modifier</value></data>
   <data name="SpaceEditAccessibleName" xml:space="preserve"><value>Modifier la sélection : {0}</value></data>
   <data name="ManageRemove" xml:space="preserve"><value>Retirer de Cortex</value></data>
@@ -687,7 +686,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="HomeNeverTitle" xml:space="preserve"><value>Vos documents ne sont pas encore prêts pour la recherche</value></data>
   <data name="HomeNeverDetail" xml:space="preserve"><value>La première mise à jour peut prendre du temps. Vous pouvez continuer à travailler.</value></data>
   <data name="HomeIndexRenewTitle" xml:space="preserve"><value>L'index de recherche doit être renouvelé</value></data>
-  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>La recherche ne fonctionne pas d'ici là. L'index doit être supprimé, puis reconstruit : voir "Repartir de zéro" dans le guide d'utilisation.</value></data>
+  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>La recherche ne fonctionne pas d'ici là. L'index doit être supprimé, puis reconstruit : voir "Repartir de zéro" dans le guide d'utilisation de Cortex.</value></data>
   <data name="HomeRebuildTitle" xml:space="preserve"><value>Cortex doit relire tous vos documents</value></data>
   <data name="HomeRebuildOne" xml:space="preserve"><value>{0} document. Cela peut prendre du temps ; la recherche continue de fonctionner. C'est nécessaire une seule fois, après certaines nouvelles versions.</value></data>
   <data name="HomeRebuildMany" xml:space="preserve"><value>{0} documents. Cela peut prendre du temps ; la recherche continue de fonctionner. C'est nécessaire une seule fois, après certaines nouvelles versions.</value></data>
@@ -783,11 +782,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Vos réglages n'ont pas pu être actualisés. Les dernières valeurs restent affichées.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>Une connexion ou une source demande votre attention.</value></data>
   <data name="ExperienceChecking" xml:space="preserve"><value>Vérification des sources avant la mise à jour...</value></data>
-  <data name="ExperienceLocal" xml:space="preserve"><value>Documents locaux</value></data>
   <data name="ExperienceLocalEmpty" xml:space="preserve"><value>Aucun dossier documentaire enregistré pour le moment.</value></data>
-  <data name="ExperienceEditFolder" xml:space="preserve"><value>Choisir ou modifier le dossier</value></data>
-  <data name="ExperienceConfluence" xml:space="preserve"><value>Sources Confluence</value></data>
-  <data name="ExperienceTechnical" xml:space="preserve"><value>Connexion Cortex et réglages avancés</value></data>
   <data name="ExperienceSeparate" xml:space="preserve"><value>Lancer une seule étape</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Redimensionner les résultats et leur aperçu</value></data>
   <data name="ExperienceSelection" xml:space="preserve"><value>Pages choisies : {0}. Sous-pages incluses : {1}. {2}.</value></data>
@@ -797,7 +792,6 @@ Copies conservées : {1:N0}.</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} pages observées dans l'espace entier.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>État détaillé</value></data>
   <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Télécharge les nouvelles pages Confluence, puis ajoute à la recherche les documents nouveaux ou modifiés.</value></data>
-  <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choisissez le dossier contenant vos documents. Enregistrez-le, puis mettez à jour vos documents pour les retrouver dans la recherche.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>La réponse de la source dépasse la taille prise en charge. Aucune sélection partielle n'a été chargée.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Préparation de la sélection à confirmer. Vous pouvez annuler cette lecture sans enregistrer vos modifications.</value></data>
   <data name="PagesConfigInvalid" xml:space="preserve"><value>Les réglages Confluence sont abîmés. Corrigez le fichier, ou renommez-le et ajoutez de nouveau vos pages ici. Son emplacement est sous Détails techniques.</value></data>
@@ -852,7 +846,6 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Enregistrez d'abord votre dossier de documents.</value></data>
   <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>Ce choix est illisible tant que les réglages de Cortex sont abîmés.</value></data>
   <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>Ce choix n'a pas pu être lu. Actualisez pour réessayer.</value></data>
-  <data name="SettingsServerConfigReady" xml:space="preserve"><value>Mode enregistré : {0} (arrêt après {1} s d'inactivité).</value></data>
   <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Changer la façon dont vos outils d'IA utilisent Cortex</value></data>
   <data name="SettingsServerModeConfirm" xml:space="preserve"><value>"{0}" sera enregistré. Redémarrez vos outils d'IA pour l'appliquer.</value></data>
   <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>"{0}" sera enregistré. Redémarrez vos outils d'IA pour l'appliquer. Le service partagé fonctionne : il s'arrête tout seul quand personne ne l'utilise.</value></data>

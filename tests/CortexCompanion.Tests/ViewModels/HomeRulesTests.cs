@@ -287,6 +287,34 @@ public sealed class HomeRulesTests
     }
 
     [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void AnInterruptedAutomaticUpdateIsSaidOnceWithTheUpdateAsItsButton(bool bannerSaysIt, bool listed)
+    {
+        AttentionFacts facts = FactsOf(AttentionCause.AutomaticUpdateFailed) with
+        {
+            ScheduleFailure = ScheduledRunFailure.Interrupted,
+            Report = new(CortexIndexState.Outdated)
+            {
+                Notices = bannerSaysIt ? [new("update_interrupted", null)] : [],
+            },
+        };
+
+        AttentionItem? item = AttentionItems.Build(facts, Commands)
+            .SingleOrDefault(entry => entry.Cause == AttentionCause.AutomaticUpdateFailed);
+
+        Assert.AreEqual(listed, item is not null);
+        if (item is not null)
+        {
+            Assert.AreEqual(UiStrings.HomeInterruptedTitle, item.Title);
+            Assert.Contains(UiStrings.HomeInterruptedDetail, item.Detail, StringComparison.Ordinal);
+            Assert.AreEqual(UiStrings.ExperienceUpdate, item.ActionLabel);
+            Assert.AreSame(Commands.Update, item.Command);
+            Assert.IsNull(item.Destination);
+        }
+    }
+
+    [TestMethod]
     public void AScheduleToSaveAgainTakesThePlaceOfItsFailure()
     {
         AttentionFacts failed = FactsOf(AttentionCause.AutomaticUpdateFailed);

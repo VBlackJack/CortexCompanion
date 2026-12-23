@@ -567,8 +567,14 @@ public sealed class SchedulingViewModel : ViewModelBase
 
         // Result 1 is an answer of Companion itself: without any record it still did start.
         DateTimeOffset? started = await _runPersistence.ReadLatestStartedAtAsync(_applicationCancellation);
-        return snapshot.LastTaskResult == TaskFailed || started is { } at && Matches(at)
-            ? ScheduledRunFailure.DocumentsFailed
+        if (snapshot.LastTaskResult == TaskFailed)
+        {
+            return ScheduledRunFailure.DocumentsFailed;
+        }
+
+        // A start without a result: the run was cut off, by a shutdown for example.
+        return started is { } at && Matches(at)
+            ? ScheduledRunFailure.Interrupted
             : ScheduledRunFailure.NotStarted;
     }
 

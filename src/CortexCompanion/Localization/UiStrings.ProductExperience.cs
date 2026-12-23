@@ -9,24 +9,14 @@ public static partial class UiStrings
     public static string ExperienceDetails => GetString(nameof(ExperienceDetails));
     /// <summary>Gets localized ExperienceUpdateHelp text.</summary>
     public static string ExperienceUpdateHelp => GetString(nameof(ExperienceUpdateHelp));
-    /// <summary>Gets localized ExperienceFolderHelp text.</summary>
-    public static string ExperienceFolderHelp => GetString(nameof(ExperienceFolderHelp));
     /// <summary>Gets localized ExperienceUpdate text.</summary>
     public static string ExperienceUpdate => GetString(nameof(ExperienceUpdate));
     /// <summary>Gets localized ExperienceAttention text.</summary>
     public static string ExperienceAttention => GetString(nameof(ExperienceAttention));
     /// <summary>Gets localized ExperienceChecking text.</summary>
     public static string ExperienceChecking => GetString(nameof(ExperienceChecking));
-    /// <summary>Gets localized ExperienceLocal text.</summary>
-    public static string ExperienceLocal => GetString(nameof(ExperienceLocal));
     /// <summary>Gets localized ExperienceLocalEmpty text.</summary>
     public static string ExperienceLocalEmpty => GetString(nameof(ExperienceLocalEmpty));
-    /// <summary>Gets localized ExperienceEditFolder text.</summary>
-    public static string ExperienceEditFolder => GetString(nameof(ExperienceEditFolder));
-    /// <summary>Gets localized ExperienceConfluence text.</summary>
-    public static string ExperienceConfluence => GetString(nameof(ExperienceConfluence));
-    /// <summary>Gets localized ExperienceTechnical text.</summary>
-    public static string ExperienceTechnical => GetString(nameof(ExperienceTechnical));
     /// <summary>Gets localized ExperienceSeparate text.</summary>
     public static string ExperienceSeparate => GetString(nameof(ExperienceSeparate));
     /// <summary>Gets localized ExperienceResize text.</summary>

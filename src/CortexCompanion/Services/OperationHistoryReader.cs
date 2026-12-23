@@ -269,8 +269,11 @@ public sealed class OperationHistoryReader(AppPaths paths)
             }
         }
 
+        // After a failed download the record of the pages speaks of an older one.
+        bool downloaded = result?.FailureKind is not { } failureKind ||
+            failureKind.StartsWith(IndexKindPrefix, StringComparison.Ordinal);
         int? pagesNotRead = null;
-        if (outcome == HistoryOutcome.Succeeded)
+        if (outcome == HistoryOutcome.Succeeded || outcome == HistoryOutcome.Partial && downloaded)
         {
             pagesNotRead = ReadPagesNotRead(await ReadDownloadOutputAsync(directory, token));
             outcome = pagesNotRead is null ? outcome : HistoryOutcome.Partial;

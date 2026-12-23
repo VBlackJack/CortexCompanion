@@ -796,7 +796,9 @@ public sealed partial class SettingsViewModelTests
         TestSectionRootsClient? sectionRoots = null,
         NullFileDialogs? fileDialogs = null,
         TestSectionRootConfirmations? sectionRootConfirmations = null,
-        ICortexStatusClient? status = null)
+        ICortexStatusClient? status = null,
+        PagesViewModel? pages = null,
+        IConfluenceCredentialTargetProvider? targets = null)
     {
         string settingsPath = Path.Combine(temporary.Path, "state", "settings.json");
         SettingsStore store = new(settingsPath);
@@ -804,11 +806,13 @@ public sealed partial class SettingsViewModelTests
         await store.SaveAsync(settings);
         CompanionRuntime runtime = CreateCompatibleRuntime(temporary.Path, cliPath);
         if (sync is not null) { runtime = runtime with { Sync = sync }; }
+        if (pages is not null) { runtime = runtime with { Pages = pages }; }
         if (status is not null) { runtime = runtime with { Status = new CompanionRuntimeStatus(status, cliPath) }; }
         TestRuntimeCoordinator coordinator = new(runtime);
         TestConfigClient configClient = new(temporary.Path);
         TestSectionRootsClient sectionRootsClient = sectionRoots ?? new TestSectionRootsClient();
-        TestCredentialTargetProvider credentialTargetProvider = new("cortex-confluence");
+        IConfluenceCredentialTargetProvider credentialTargetProvider =
+            targets ?? new TestCredentialTargetProvider("cortex-confluence");
         TestCredentialStore credentialStore = new();
         SettingsViewModel viewModel = new(
             store,

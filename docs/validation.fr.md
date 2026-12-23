@@ -90,7 +90,7 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Mettre à jour sans Confluence | Pas d'étape de téléchargement |
 | Mettre à jour avec Confluence | **Télécharger depuis Confluence**, puis **Ajouter les documents à la recherche** |
 | Faire échouer le téléchargement | Les documents sont quand même mis à jour et la phrase du téléchargement reste |
-| Choisir **Arrêter** sous l'étape en cours | Une question est posée ; **Laisser continuer** ne change rien ; une étape arrêtée affiche **Arrêtée** |
+| Choisir **Arrêter** sous l'étape en cours | Une question est posée ; **Laisser continuer** ne change rien ; une étape arrêtée affiche **Arrêté** |
 | Ouvrir **Lancer une seule étape** | Seulement avec Confluence : **Télécharger depuis Confluence seulement** et **Ajouter les documents à la recherche seulement** |
 | Fermer la fenêtre pendant un téléchargement dont l'étape des documents n'a pas commencé | **Une opération est en cours** demande **Rester** ou **Fermer** |
 | Fermer la fenêtre pendant la dernière étape | Pas de question ; l'étape continue |

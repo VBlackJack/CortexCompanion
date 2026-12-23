@@ -565,7 +565,7 @@ public sealed class SchedulingViewModelTests
     [TestMethod]
     [DataRow(2, null, false, ScheduledRunFailure.NotStarted)]
     [DataRow(1, null, false, ScheduledRunFailure.DocumentsFailed)]
-    [DataRow(2, null, true, ScheduledRunFailure.DocumentsFailed)]
+    [DataRow(2, null, true, ScheduledRunFailure.Interrupted)]
     [DataRow(1, "SyncExit6", true, ScheduledRunFailure.DownloadFailed)]
     [DataRow(1, "Win32Exception", true, ScheduledRunFailure.DownloadFailed)]
     [DataRow(1, "ProcessStartReturnedFalse", true, ScheduledRunFailure.DownloadFailed)]

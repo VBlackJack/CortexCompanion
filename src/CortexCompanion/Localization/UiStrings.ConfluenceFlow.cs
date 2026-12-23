@@ -81,9 +81,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized FlowOverrides text.</summary>
     public static string FlowOverrides => GetString(nameof(FlowOverrides));
 
-    /// <summary>Gets the localized FlowSearch text.</summary>
-    public static string FlowSearch => GetString(nameof(FlowSearch));
-
     /// <summary>Gets the localized FlowSources text.</summary>
     public static string FlowSources => GetString(nameof(FlowSources));
 

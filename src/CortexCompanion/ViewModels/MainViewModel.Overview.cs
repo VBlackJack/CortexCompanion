@@ -321,6 +321,7 @@ public sealed partial class MainViewModel
     private void RefreshOverview()
     {
         Pages.SetIndexEvidence(_updateFlow.Evidence);
+        Pages.SetLastDownload(Sync.LastHealth);
         Pages.SetRuntimeBusy(Sync.IsSyncRunning);
         RaiseDocumentsState();
         OnPropertyChanged(nameof(LocalSourcePath));

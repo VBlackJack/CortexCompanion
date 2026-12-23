@@ -187,10 +187,10 @@ Copies kept: {1:N0}.</value></data>
   <data name="HistoryReasonSectionUnavailable" xml:space="preserve"><value>This section folder was not found. Its documents stay searchable but are no longer updated.</value></data>
   <data name="HistoryReasonInvalidSettings" xml:space="preserve"><value>A setting is not valid. Check Settings.</value></data>
   <data name="HistoryReasonNotSaved" xml:space="preserve"><value>It could not be saved in the search. Update your documents again.</value></data>
-  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>The search index was built by another version of Cortex. Updating again does not repair it: it must be deleted and built again, see "Start from scratch" in the user guide.</value></data>
+  <data name="HistoryReasonIncompatibleIndex" xml:space="preserve"><value>The search index was built by another version of Cortex. Updating again does not repair it: it must be deleted and built again, see "Start from scratch" in the Cortex user guide.</value></data>
   <data name="HistoryReasonInconsistentGeneration" xml:space="preserve"><value>The downloaded Confluence pages are incomplete. Update your documents again.</value></data>
   <data name="HistoryReasonUnexpected" xml:space="preserve"><value>Something unexpected stopped the update. Update your documents again.</value></data>
-  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>The search index is still in its old folder and must be moved first: see the Configuration page of the documentation.</value></data>
+  <data name="HistoryReasonDataMigration" xml:space="preserve"><value>The search index is still in its old folder and must be moved first: see the Configuration page of the Cortex documentation.</value></data>
   <data name="HistoryReasonOther" xml:space="preserve"><value>Unexpected problem ({0}).</value></data>
   <data name="HistoryConfluencePage" xml:space="preserve"><value>Confluence page {0}</value></data>
   <data name="HistoryMoreOne" xml:space="preserve"><value>and 1 more</value></data>
@@ -589,7 +589,6 @@ Copies kept: {1:N0}.</value></data>
   <data name="FlowUnexpectedFailure" xml:space="preserve"><value>The source was not added. Your link is kept. Try again.</value></data>
   <data name="FlowExistingScope" xml:space="preserve"><value>This space already has pages followed in another way. Choose the same option, or change its selection in the list.</value></data>
   <data name="FlowOverrides" xml:space="preserve"><value>Some Confluence settings are set by Windows variables, so this page cannot change them. See Technical details.</value></data>
-  <data name="FlowSearch" xml:space="preserve"><value>3. Search for a document</value></data>
   <data name="FlowSources" xml:space="preserve"><value>My sources</value></data>
   <data name="FlowAdvanced" xml:space="preserve"><value>Technical details</value></data>
   <data name="FlowConfirmCount" xml:space="preserve"><value>Add these {0} pages</value></data>
@@ -599,8 +598,8 @@ Copies kept: {1:N0}.</value></data>
   <data name="FlowCollecting" xml:space="preserve"><value>Reading Confluence documents...</value></data>
   <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Confluence could not be read. The documents already on this computer were updated.</value></data>
   <data name="FlowIndexing" xml:space="preserve"><value>Preparing documents for search...</value></data>
-  <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Availability in search not confirmed. Check the indexing result below.</value></data>
-  <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexed. You can now search for a document.</value></data>
+  <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Companion cannot confirm that your documents are in the search. Check the result below.</value></data>
+  <data name="FlowSearchReady" xml:space="preserve"><value>Your documents are added to the search. You can now search for a document.</value></data>
   <data name="ManageEdit" xml:space="preserve"><value>Change</value></data>
   <data name="SpaceEditAccessibleName" xml:space="preserve"><value>Change the selection: {0}</value></data>
   <data name="ManageRemove" xml:space="preserve"><value>Remove from Cortex</value></data>
@@ -687,7 +686,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HomeNeverTitle" xml:space="preserve"><value>Your documents are not ready to search yet</value></data>
   <data name="HomeNeverDetail" xml:space="preserve"><value>The first update can take a while. You can keep working.</value></data>
   <data name="HomeIndexRenewTitle" xml:space="preserve"><value>The search index must be renewed</value></data>
-  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>Search does not work until then. The index must be deleted, then built again: see "Start from scratch" in the user guide.</value></data>
+  <data name="HomeIndexRenewDetail" xml:space="preserve"><value>Search does not work until then. The index must be deleted, then built again: see "Start from scratch" in the Cortex user guide.</value></data>
   <data name="HomeRebuildTitle" xml:space="preserve"><value>Cortex must read all your documents again</value></data>
   <data name="HomeRebuildOne" xml:space="preserve"><value>{0} document. This can take a while; searches keep working. It happens once, after some new versions.</value></data>
   <data name="HomeRebuildMany" xml:space="preserve"><value>{0} documents. This can take a while; searches keep working. It happens once, after some new versions.</value></data>
@@ -783,11 +782,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="StatusSettingsNotRefreshed" xml:space="preserve"><value>Your settings could not be refreshed. The last values are shown.</value></data>
   <data name="ExperienceAttention" xml:space="preserve"><value>A connection or source needs your attention.</value></data>
   <data name="ExperienceChecking" xml:space="preserve"><value>Checking sources before updating...</value></data>
-  <data name="ExperienceLocal" xml:space="preserve"><value>Local documents</value></data>
   <data name="ExperienceLocalEmpty" xml:space="preserve"><value>No document folder has been saved yet.</value></data>
-  <data name="ExperienceEditFolder" xml:space="preserve"><value>Choose or change the folder</value></data>
-  <data name="ExperienceConfluence" xml:space="preserve"><value>Confluence sources</value></data>
-  <data name="ExperienceTechnical" xml:space="preserve"><value>Cortex connection and advanced settings</value></data>
   <data name="ExperienceSeparate" xml:space="preserve"><value>Run one step only</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Resize results and preview</value></data>
   <data name="ExperienceSelection" xml:space="preserve"><value>Pages chosen: {0}. Subpages included: {1}. {2}.</value></data>
@@ -797,7 +792,6 @@ Copies kept: {1:N0}.</value></data>
   <data name="ExperienceWholeCount" xml:space="preserve"><value>{0} observed pages in the whole space.</value></data>
   <data name="ExperienceDetails" xml:space="preserve"><value>Detailed status</value></data>
   <data name="ExperienceUpdateHelp" xml:space="preserve"><value>Downloads the new Confluence pages, then adds new and changed documents to the search.</value></data>
-  <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choose the folder containing your documents. Save it, then update your documents to make them searchable.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>The source response exceeds the supported size. No partial selection has been loaded.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Preparing the selection review. You can cancel this read without saving your changes.</value></data>
   <data name="PagesConfigInvalid" xml:space="preserve"><value>The Confluence settings are damaged. Correct the file, or rename it and add your pages again here. Its location is under Technical details.</value></data>
@@ -852,7 +846,6 @@ Copies kept: {1:N0}.</value></data>
   <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Save your documents folder first.</value></data>
   <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>This choice cannot be read while the Cortex settings are damaged.</value></data>
   <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>This choice could not be read. Refresh to try again.</value></data>
-  <data name="SettingsServerConfigReady" xml:space="preserve"><value>Saved mode: {0} (idle exit after {1} s).</value></data>
   <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Change how your AI tools use Cortex</value></data>
   <data name="SettingsServerModeConfirm" xml:space="preserve"><value>"{0}" will be saved. Restart your AI tools to apply it.</value></data>
   <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>"{0}" will be saved. Restart your AI tools to apply it. The shared service is running: it stops by itself when nobody uses it.</value></data>

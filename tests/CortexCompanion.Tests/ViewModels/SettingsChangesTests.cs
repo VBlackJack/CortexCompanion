@@ -74,6 +74,21 @@ public sealed class SettingsChangesTests
     }
 
     [TestMethod]
+    public async Task AnUnexpectedFailureWhileSavingTheFolderLeavesNoSavingText()
+    {
+        using TemporaryDirectory temporary = new();
+        Fakes fakes = new(temporary);
+        SettingsViewModel settings = await fakes.CreateAsync();
+        fakes.OnWrite = () => throw new InvalidOperationException("Unexpected.");
+
+        await Change(settings, temporary, "folder");
+
+        Assert.AreEqual(1, fakes.Writes, "The failure is the one of the write.");
+        Assert.AreNotEqual(UiStrings.SettingsSavingKnowledgeBase, settings.StatusMessage);
+        Assert.IsFalse(settings.IsBusy);
+    }
+
+    [TestMethod]
     public async Task TheCancelButtonOfTheFolderHearsThatAChangeRuns()
     {
         using TemporaryDirectory temporary = new();

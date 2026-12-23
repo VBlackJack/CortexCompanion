@@ -815,7 +815,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 return false;
             }
 
-            SetStatus(UiStrings.SettingsSavingKnowledgeBase, StatusSeverity.Info);
+            SetShortStatus(UiStrings.SettingsSavingKnowledgeBase);
             CortexConfigMutationResult result = await _configClient.SetKnowledgeBasePathAsync(
                 cliPath,
                 Path.GetFullPath(submittedPath),

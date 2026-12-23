@@ -52,6 +52,9 @@ public enum ScheduledRunFailure
 
     /// <summary>Every other failure.</summary>
     DocumentsFailed,
+
+    /// <summary>The run started and ended without saying how.</summary>
+    Interrupted,
 }
 
 /// <summary>Defines the current absolute paths and identity expected by the scheduled task.</summary>

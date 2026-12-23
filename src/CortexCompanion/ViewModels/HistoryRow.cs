@@ -86,9 +86,10 @@ public sealed class HistoryRow : ViewModelBase
         {
             ChooseAction(entry);
         }
-        else if (followsNewestDocumentsRun && entry.Kind == HistoryKind.Confluence && IsTokenRefused(entry))
+        else if (followsNewestDocumentsRun && entry.Kind == HistoryKind.Confluence)
         {
-            OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
+            // The same update: its failed download is as recent as the documents above it.
+            _ = TryChooseDownloadAction(entry);
         }
     }
 
@@ -285,9 +286,9 @@ public sealed class HistoryRow : ViewModelBase
             {
                 OpenSection(PageSection.Sections, UiStrings.HomeOpenSettings);
             }
-            else if (IsTokenRefused(entry))
+            else
             {
-                OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
+                _ = TryChooseDownloadAction(entry);
             }
 
             return;
@@ -298,7 +299,20 @@ public sealed class HistoryRow : ViewModelBase
         {
             OpenSection(PageSection.DocumentsFolder, UiStrings.HomeOpenSettings);
         }
-        else if (IsTokenRefused(entry))
+        else if (!TryChooseDownloadAction(entry) && !NeedsMoreThanAnotherTry(entry))
+        {
+            ShowsRetry = true;
+        }
+    }
+
+    // An index to delete or to move: trying again changes nothing.
+    private static bool NeedsMoreThanAnotherTry(OperationHistoryEntry entry) => entry.Problems.Any(problem =>
+        problem.Code is HistoryText.IncompatibleIndex or HistoryText.DataMigrationRequired);
+
+    // The one button a download that was not done calls for; false when the download needs none.
+    private bool TryChooseDownloadAction(OperationHistoryEntry entry)
+    {
+        if (IsTokenRefused(entry))
         {
             OpenSection(PageSection.ReconnectConfluence, UiStrings.HomeReconnect);
         }
@@ -307,10 +321,16 @@ public sealed class HistoryRow : ViewModelBase
         {
             OpenSection(PageSection.AddConfluencePages, UiStrings.HomeOpenSources);
         }
-        else if (!Has(HistoryText.IncompatibleIndex, HistoryText.DataMigrationRequired))
+        else if ((entry.DownloadExitCode is not null || IsDownloadNotDone(entry)) && !NeedsMoreThanAnotherTry(entry))
         {
             ShowsRetry = true;
         }
+        else
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private void OpenSection(PageSection section, string label)

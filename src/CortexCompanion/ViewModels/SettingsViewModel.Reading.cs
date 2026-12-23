@@ -3,6 +3,7 @@
 
 using CortexCompanion.Constants;
 using CortexCompanion.Localization;
+using CortexCompanion.Logging;
 using CortexCompanion.Models;
 using CortexCompanion.Services;
 
@@ -13,6 +14,7 @@ public sealed partial class SettingsViewModel
 {
     private readonly CompanionRuntimeGate _reads = new();
     private CompanionRuntimeStatus? _observedStatus;
+    private PagesViewModel? _observedPages;
     private long? _readAt;
     private bool _hasCheckedCli;
     private bool _hasFailedToRead;
@@ -55,7 +57,50 @@ public sealed partial class SettingsViewModel
         if (_observedStatus is not null) { _observedStatus.Changed -= OnStatusRead; }
         _observedStatus = eventArgs.Runtime.Status;
         if (_observedStatus is not null) { _observedStatus.Changed += OnStatusRead; }
+        if (_observedPages is not null) { _observedPages.SourcesRead -= OnSourcesRead; }
+        _observedPages = eventArgs.Runtime.Pages;
+        _observedPages.SourcesRead += OnSourcesRead;
         NotifyPresentation();
+    }
+
+    /// <summary>Gets the latest read of the token place alone, completed when there was none.</summary>
+    internal Task CredentialTargetRead { get; private set; } = Task.CompletedTask;
+
+    // My sources read its file well: a place for the token that was not found before may exist now.
+    private void OnSourcesRead(object? sender, EventArgs eventArgs)
+    {
+        if (IsCliReady && ConfluenceCredentialTarget.Length == 0)
+        {
+            CredentialTargetRead = ReadCredentialTargetAloneAsync();
+        }
+    }
+
+    // One file, no process: nothing else of the settings is read again.
+    private async Task ReadCredentialTargetAloneAsync()
+    {
+        try
+        {
+            _ = await _reads.RunAsync(async () =>
+            {
+                if (!TryGetActiveCliPath(out string? cliPath) || cliPath is null)
+                {
+                    return false;
+                }
+
+                CompanionRuntime owner = _runtimeCoordinator.Current;
+                await RefreshConfluenceCredentialTargetAsync(
+                    cliPath,
+                    () => !ReferenceEquals(owner, _runtimeCoordinator.Current),
+                    CancellationToken.None);
+                RaiseCommandStates();
+                return true;
+            });
+        }
+        catch (Exception exception)
+        {
+            // Nobody asked for this read: it is logged and the form stays as it was.
+            FileLogger.Error("The place of the Confluence token could not be read again", exception);
+        }
     }
 
     private void OnStatusRead(object? sender, EventArgs eventArgs)

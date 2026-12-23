@@ -98,6 +98,70 @@ public sealed class HistoryRepairsTests
     }
 
     [TestMethod]
+    [DataRow(4, PageSection.ReconnectConfluence, false)]
+    [DataRow(6, PageSection.AddConfluencePages, false)]
+    [DataRow(5, PageSection.None, true)]
+    [DataRow(1, PageSection.None, true)]
+    public void AFailedDownloadOffersItsButtonAfterTheDocumentsWereUpdated(int exit, PageSection section, bool retry)
+    {
+        HistoryRow row = Row(Entry(HistoryKind.Automatic, HistoryOutcome.Partial) with { DownloadExitCode = exit });
+
+        Assert.AreEqual(section, row.Section);
+        Assert.AreEqual(retry, row.ShowsRetry);
+    }
+
+    [TestMethod]
+    public void APartialRunWithOnlyUnreadableDocumentsOffersNothing()
+    {
+        HistoryRow row = Row(Entry(HistoryKind.Automatic, HistoryOutcome.Partial) with
+        {
+            Problems = [new("a.pdf", "extraction_failed", null)],
+        });
+        Assert.IsFalse(row.ShowsRetry || row.HasSectionAction);
+
+        HistoryRow notDone = Row(Entry(HistoryKind.Automatic, HistoryOutcome.Partial) with
+        {
+            FailureKind = "Win32Exception",
+            HasOtherFailure = true,
+        });
+        Assert.IsTrue(notDone.ShowsRetry, "A download that could not run is tried again.");
+    }
+
+    [TestMethod]
+    [DataRow(6, PageSection.AddConfluencePages, false)]
+    [DataRow(5, PageSection.None, true)]
+    public void TheDownloadUnderTheNewestDocumentsOffersTheSameButton(int exit, PageSection section, bool retry)
+    {
+        using TemporaryDirectory temporary = new();
+        HistoryViewModel history = History(new AppPaths(temporary.Path));
+        history.Entries.Add(Entry(HistoryKind.Documents, HistoryOutcome.Succeeded));
+        history.Entries.Add(Entry(HistoryKind.Confluence, HistoryOutcome.Failed) with { DownloadExitCode = exit });
+
+        HistoryRow confluence = history.Rows[^1];
+
+        Assert.AreEqual(section, confluence.Section);
+        Assert.AreEqual(retry, confluence.ShowsRetry);
+    }
+
+    [TestMethod]
+    [DataRow(null, true)]
+    [DataRow("SyncExit5", false)]
+    public async Task APartialRunNamesTheUnreadPagesOnlyAfterAGoodDownload(string? failureKind, bool named)
+    {
+        string output = "{\"health\": {\"error_code\": \"partial_failure\", \"counts\": {\"failed\": 3}}}";
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        await WriteRunAsync(paths, "documents", SyncRunKind.LocalDocuments, 1,
+            Report("extraction_failed", "check_sources", Healthy, SomeSkipped));
+        await WriteScheduledAsync(paths, failureKind is null ? 0 : 1, "documents", failureKind, output);
+
+        OperationHistoryEntry entry = (await ReadAsync(paths)).Single();
+
+        Assert.AreEqual(HistoryOutcome.Partial, entry.Outcome);
+        Assert.AreEqual(named ? 3 : null, entry.PagesNotRead);
+    }
+
+    [TestMethod]
     public void AFailureThatAnotherTryCannotRepairDoesNotOfferOne()
     {
         HistoryRow settings = Row(Entry(HistoryKind.Confluence, HistoryOutcome.Failed) with { DownloadExitCode = 6 });
@@ -298,6 +362,10 @@ public sealed class HistoryRepairsTests
         "Les réglages des pages Confluence téléchargées (ingestion.toml) ne sont pas valides : ces pages n'ont pas été vérifiées.")]
     [DataRow("HistoryReasonWordSearch", "The search by words could not be updated. Update your documents again.",
         "La recherche par les mots n'a pas pu être mise à jour. Relancez la mise à jour.")]
+    [DataRow("SyncStepStopped", "Stopped", "Arrêté")]
+    [DataRow("HistoryReasonDataMigration",
+        "The search index is still in its old folder and must be moved first: see the Configuration page of the Cortex documentation.",
+        "L'index de recherche est encore dans son ancien dossier et doit d'abord être déplacé : voir la page Configuration de la documentation de Cortex.")]
     public void TheTextsSayWhatTheCodeKnows(string key, string english, string french)
     {
         Assert.AreEqual(english, Resource("UiStrings.resx", key));

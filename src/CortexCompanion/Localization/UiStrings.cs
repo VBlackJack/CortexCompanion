@@ -159,8 +159,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsConfluenceCredentialReadyFormat"));
     private static readonly CompositeFormat LabelledValueFormat =
         CompositeFormat.Parse(GetString("LabelledValueFormat"));
-    private static readonly CompositeFormat SettingsServerConfigReadyFormat =
-        CompositeFormat.Parse(GetString("SettingsServerConfigReady"));
     private static readonly CompositeFormat SettingsServerModeConfirmFormat =
         CompositeFormat.Parse(GetString("SettingsServerModeConfirm"));
     private static readonly CompositeFormat SettingsServerModeConfirmWithRunningDaemonFormat =
@@ -1033,10 +1031,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the fallback message when `config server --json` fails.</summary>
     public static string SettingsServerConfigReadFailed => GetString(nameof(SettingsServerConfigReadFailed));
-
-    /// <summary>Formats the resolved `[server]` mode and idle delay summary.</summary>
-    public static string FormatSettingsServerConfigReady(string modeLabel, int idleTimeoutSeconds) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsServerConfigReadyFormat, modeLabel, idleTimeoutSeconds);
 
     /// <summary>Gets the title for the server mode confirmation dialog.</summary>
     public static string SettingsServerModeConfirmTitle => GetString(nameof(SettingsServerModeConfirmTitle));

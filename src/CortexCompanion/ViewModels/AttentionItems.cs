@@ -167,7 +167,7 @@ public static class AttentionItems
                 PageSection.SharedService));
         }
 
-        AddAutomaticUpdate(items, facts);
+        AddAutomaticUpdate(items, facts, commands);
         return [.. items.OrderBy(item => item.Cause)];
     }
 
@@ -272,7 +272,8 @@ public static class AttentionItems
         AttentionCause.ConfluenceDownloadFailed or AttentionCause.PagesNotRead or AttentionCause.EmptySpace or
         AttentionCause.ConfluenceSettingsUnreadable;
 
-    private static void AddAutomaticUpdate(List<AttentionItem> items, AttentionFacts facts)
+    private static void AddAutomaticUpdate(
+        List<AttentionItem> items, AttentionFacts facts, AttentionCommands commands)
     {
         if (facts.Schedule is not { Exists: true, IsOwned: true, IsEnabled: true } task ||
             task.DisplayState == ScheduledTaskDisplayState.Disabled)
@@ -296,6 +297,20 @@ public static class AttentionItems
                 : facts.Report?.LastUsableUpdateAt > last) ||
             items.Any(item => item.Cause == AttentionCause.LastUpdateFailed || IsConfluence(item.Cause)))
         {
+            return;
+        }
+
+        if (facts.ScheduleFailure == ScheduledRunFailure.Interrupted)
+        {
+            // The banner of an interrupted update already says it, with the same button.
+            if (!HasNotice(facts.Report, "update_interrupted"))
+            {
+                items.Add(new(AttentionCause.AutomaticUpdateFailed, false, UiStrings.HomeInterruptedTitle,
+                    Lines(UiStrings.FormatHomeLastTry(UiStrings.FormatHomeDate(last, facts.Now)),
+                        UiStrings.HomeInterruptedDetail),
+                    UiStrings.ExperienceUpdate, null, commands.Update));
+            }
+
             return;
         }
 

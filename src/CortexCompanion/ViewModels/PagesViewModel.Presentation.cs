@@ -5,6 +5,7 @@ using System.Security;
 using System.Windows.Input;
 using CortexCompanion.Commands;
 using CortexCompanion.Localization;
+using CortexCompanion.Logging;
 using CortexCompanion.Models;
 
 namespace CortexCompanion.ViewModels;
@@ -54,6 +55,8 @@ public sealed partial class PagesViewModel
     private bool _needsCortex;
     private bool _tokenRefused;
     private bool _accessSaved;
+    private IngestionHealthSnapshot? _lastDownload;
+    private DateTimeOffset? _settingsWrittenAt;
     private string _linkError = string.Empty;
     private AsyncRelayCommand? _closeSourceFormCommand;
     private AsyncRelayCommand? _escapeCommand;
@@ -84,12 +87,42 @@ public sealed partial class PagesViewModel
             bool indexedElsewhere = _sourceStatus?.GenerationId is { } published &&
                 _indexEvidence is { State: not IndexFreshnessState.Unknown } evidence &&
                 evidence.Indexed != published;
-            if (HasUncollectedSources || indexedElsewhere)
+            // Pages that cannot be read keep the selection unconfirmed after every download.
+            if (HasUncollectedSources && !IsDownloadedAsFarAsPossible || indexedElsewhere)
             {
                 return SourceNotice.SourcesChanged;
             }
 
             return _accessSaved ? SourceNotice.AccessSaved : SourceNotice.None;
+        }
+    }
+
+    // The rule of Home, on the settings as this page last read them: a change saved here is seen at once.
+    private bool IsDownloadedAsFarAsPossible =>
+        MainViewModel.IsDownloadedAsFarAsPossible(_lastDownload, _settingsWrittenAt);
+
+    /// <summary>Takes the health record of the latest download, observed by the shell.</summary>
+    /// <param name="health">The record, null when there is none or it cannot be read.</param>
+    public void SetLastDownload(IngestionHealthSnapshot? health)
+    {
+        bool before = IsDownloadedAsFarAsPossible;
+        _lastDownload = health;
+        if (before != IsDownloadedAsFarAsPossible) { NotifyPresentation(); }
+    }
+
+    // A file that cannot be dated proves nothing: the notice then stays.
+    private DateTimeOffset? ReadSettingsWriteTime()
+    {
+        try
+        {
+            return _configurationPath is not null && File.Exists(_configurationPath)
+                ? File.GetLastWriteTimeUtc(_configurationPath)
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("The write time of the Confluence settings could not be read", exception);
+            return null;
         }
     }
 

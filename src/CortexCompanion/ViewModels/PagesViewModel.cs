@@ -369,6 +369,9 @@ public sealed partial class PagesViewModel : ViewModelBase
     /// <summary>Gets the tombstone-confirmed removal command.</summary>
     public ICommand RemoveCommand => _removeCommand;
 
+    /// <summary>Raised when a full read of the sources ends without an error of its own.</summary>
+    internal event EventHandler? SourcesRead;
+
     /// <summary>Applies the handshake mode and loads local Pages data when a compatible CLI exists.</summary>
     public async Task InitializeAsync(bool isReadOnly)
     {
@@ -419,6 +422,7 @@ public sealed partial class PagesViewModel : ViewModelBase
             EndFirstRead();
         }
 
+        if (!_hasOwnError) { SourcesRead?.Invoke(this, EventArgs.Empty); }
         ReadNewGenerationIfNeeded();
     }
 
@@ -470,6 +474,8 @@ public sealed partial class PagesViewModel : ViewModelBase
             return;
         }
 
+        // Read after the preparation, which may write the file.
+        _settingsWrittenAt = ReadSettingsWriteTime();
         ClearSourceError();
         StateMessage = UiStrings.PagesLoading;
         ConfluenceCliResult<PagesContract> result = await _cliClient.GetPagesAsync(CancellationToken.None);
