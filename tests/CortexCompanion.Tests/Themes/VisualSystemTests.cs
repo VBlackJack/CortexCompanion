@@ -77,6 +77,18 @@ public sealed class VisualSystemTests
     }
 
     [TestMethod]
+    public void TheDetailsOfHomeShowTheStateOfTheTaskOnlyThroughItsOwnLine()
+    {
+        XDocument home = XDocument.Load(SourcePath("Views", "HomeView.xaml"));
+        XElement line = home.Descendants(Presentation + "TextBlock").Single(element =>
+            element.Attribute("Text")?.Value.Contains("StateText", StringComparison.Ordinal) == true);
+
+        Assert.AreEqual("{Binding Scheduling.HomeStateText}", line.Attribute("Text")!.Value);
+        Assert.Contains("Scheduling.HasHomeStateText", line.Attribute("Visibility")?.Value ?? string.Empty,
+            StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void EveryPageStartsWithOnePageHeader()
     {
         foreach (string view in PageViews)

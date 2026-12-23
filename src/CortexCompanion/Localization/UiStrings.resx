@@ -680,6 +680,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HomeNoFolderDetail" xml:space="preserve"><value>Cortex reads your documents in place and never changes them.</value></data>
   <data name="HomeUpdatingTitle" xml:space="preserve"><value>Your documents are being updated</value></data>
   <data name="HomeOtherProgram" xml:space="preserve"><value>Another program is updating them.</value></data>
+  <data name="HomeAutomaticRunning" xml:space="preserve"><value>The automatic update is running.</value></data>
   <data name="HomeUpdateNeededTitle" xml:space="preserve"><value>Your documents need an update</value></data>
   <data name="HomeUnconfirmedTitle" xml:space="preserve"><value>Cortex cannot tell whether your documents are up to date</value></data>
   <data name="HomeReadyTitle" xml:space="preserve"><value>Your documents are up to date</value></data>

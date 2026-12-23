@@ -169,6 +169,18 @@ public sealed class SchedulingViewModel : ViewModelBase
         private set => SetProperty(ref _stateText, value);
     }
 
+    /// <summary>Gets the state of the task as Home shows it, empty when there is nothing to tell.</summary>
+    /// <remarks>
+    /// No task and an active task are not worth a line: a last run that failed is said under "To look at".
+    /// </remarks>
+    public string HomeStateText => TaskSnapshot is
+    { DisplayState: not (ScheduledTaskDisplayState.Absent or ScheduledTaskDisplayState.Active) }
+            ? StateText
+            : string.Empty;
+
+    /// <summary>Gets whether Home has a line about the state of the task.</summary>
+    public bool HasHomeStateText => HomeStateText.Length > 0;
+
     /// <summary>Gets the qualified next-run label.</summary>
     public string NextRunText
     {
@@ -611,6 +623,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         // Written once, before the task: an unchanged failure never passes through "none".
         LastRunFailure = failure;
         TaskSnapshot = snapshot;
+        OnPropertyChanged(nameof(HomeStateText));
+        OnPropertyChanged(nameof(HasHomeStateText));
         switch (snapshot.DisplayState)
         {
             case ScheduledTaskDisplayState.Collision:

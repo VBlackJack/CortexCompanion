@@ -1,7 +1,6 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
-using System.Globalization;
 using System.Windows.Input;
 using CortexCompanion.Commands;
 using CortexCompanion.Localization;
@@ -60,6 +59,7 @@ public enum AiToolsState
 /// <summary>Decides what Settings shows: its banner, its main action and its cards.</summary>
 public sealed partial class SettingsViewModel
 {
+    private string _lastUpdateText = string.Empty;
     private bool _isStatusQuiet = true;
     private bool _isStatusDismissed;
     private bool _showSections;
@@ -173,15 +173,16 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets whether the number of documents is known.</summary>
     public bool HasDocumentCount => DocumentCountText.Length > 0;
 
-    /// <summary>Gets when the documents were last updated, empty when unknown.</summary>
-    public string LastUpdateText => _runtimeCoordinator.Current.Status?.Snapshot switch
+    /// <summary>Gets the line about the last update of the documents, empty when nothing is known.</summary>
+    /// <remarks>The shell gives it, so that this card and the other pages follow one rule.</remarks>
+    public string LastUpdateText
     {
-        null => string.Empty,
-        { LastUsableUpdateAt: DateTimeOffset updated } =>
-            UiStrings.FormatSourcesLastUpdate(updated.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
-        { State: CortexIndexState.NoFolder or CortexIndexState.ConfigurationInvalid } => string.Empty,
-        _ => UiStrings.SourcesNotUpdatedYet,
-    };
+        get => _lastUpdateText;
+        internal set
+        {
+            if (SetProperty(ref _lastUpdateText, value)) { OnPropertyChanged(nameof(HasLastUpdateText)); }
+        }
+    }
 
     /// <summary>Gets whether the latest update can be told.</summary>
     public bool HasLastUpdateText => LastUpdateText.Length > 0;
@@ -227,8 +228,7 @@ public sealed partial class SettingsViewModel
             nameof(ShowsConnectAiTools), nameof(ShowsAiToolsCheck), nameof(AiToolsCheckText),
             nameof(InstalledClients), nameof(HasInstalledClients), nameof(HasDiagnostic),
             nameof(ShowSections), nameof(LacksSavedFolder), nameof(DocumentCountText),
-            nameof(HasDocumentCount), nameof(LastUpdateText), nameof(HasLastUpdateText),
-            nameof(FolderActionText), nameof(HasNoSavedFolder),
+            nameof(HasDocumentCount), nameof(FolderActionText), nameof(HasNoSavedFolder),
         ];
         foreach (string name in names)
         {

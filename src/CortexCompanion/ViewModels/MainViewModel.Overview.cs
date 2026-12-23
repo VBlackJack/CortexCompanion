@@ -244,6 +244,10 @@ public sealed partial class MainViewModel
 
     private void OnOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // The shell wrote this line itself: nothing else changed.
+        if (ReferenceEquals(sender, Settings) && e.PropertyName
+            is nameof(SettingsViewModel.LastUpdateText) or nameof(SettingsViewModel.HasLastUpdateText))
+        { return; }
         // Test the values: the same names are also raised before Cortex was checked.
         if (ReferenceEquals(sender, Settings) && IsInitializing && (Settings.IsCliReady || Settings.NeedsCliSetup))
         { IsInitializing = false; }

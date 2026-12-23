@@ -26,7 +26,8 @@ public sealed partial class SettingsViewModelTests
         await follow.PublishAsync(TaskAt(tomorrow) with { IsRunning = true });
 
         Assert.AreEqual(DocumentsState.Updating, main.DocumentsState);
-        Assert.AreEqual(UiStrings.HomeOtherProgram, main.Banner.Detail);
+        Assert.AreEqual(UiStrings.HomeAutomaticRunning, main.Banner.Detail);
+        Assert.AreEqual(UiStrings.HomeAutomaticRunning, main.SyncBannerDetail);
 
         follow.Scheduler.Snapshot = TaskAt(tomorrow);
         follow.Pauses.End();
@@ -43,6 +44,21 @@ public sealed partial class SettingsViewModelTests
         await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { IsRunning = true, IsOwned = false });
 
         Assert.AreEqual(DocumentsState.Ready, follow.Main.DocumentsState);
+    }
+
+    [TestMethod]
+    public async Task ARunningTaskOfSomeoneElseDoesNotNameTheAutomaticUpdate()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        MainViewModel main = follow.Main;
+        follow.Status.Report = new(CortexIndexState.Current) { Documents = 1, UpdateInProgress = true };
+        await StatusOf(main).ReadAsync();
+
+        await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { IsRunning = true, IsOwned = false });
+
+        Assert.AreEqual(UiStrings.HomeOtherProgram, main.Banner.Detail);
+        Assert.AreEqual(UiStrings.HomeOtherProgram, main.SyncBannerDetail);
     }
 
     [TestMethod]
@@ -317,6 +333,187 @@ public sealed partial class SettingsViewModelTests
         Assert.AreEqual(string.Empty, main.LastUpdateLine);
         Assert.AreEqual(UiStrings.ValueUnknown, main.LastUpdateText);
     }
+
+    [TestMethod]
+    public async Task TheCardOfTheFolderGivesTheLastUpdateThatHomeGivesWhenTheReportHasNone()
+    {
+        using TemporaryDirectory temporary = new();
+        MainViewModel main = await ReadHomeAsync(temporary,
+            new(new(CortexIndexState.Current) { Documents = 1, KnowledgeBasePath = temporary.Path }));
+        DateTimeOffset now = Noon();
+        main.Clock = () => now;
+        DateTimeOffset at = now.AddDays(-1);
+
+        SetProperty(main.Sync, nameof(SyncViewModel.Freshness), main.Sync.Freshness with { LastIndexAt = at });
+
+        Assert.AreEqual(UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, now)), main.Settings.LastUpdateText);
+        Assert.IsTrue(main.Settings.HasLastUpdateText);
+    }
+
+    [TestMethod]
+    public async Task TheCardOfTheFolderSaysTheDateAsTheOtherPagesDo()
+    {
+        using TemporaryDirectory temporary = new();
+        DateTimeOffset now = Noon();
+        DateTimeOffset at = now.AddHours(-8);
+        StatusStub status = new(new(CortexIndexState.Current) { Documents = 1, LastUsableUpdateAt = at });
+        MainViewModel main = await ReadHomeAsync(temporary, status);
+        main.Clock = () => now;
+
+        await StatusOf(main).ReadAsync();
+
+        Assert.AreEqual(UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, now)), main.Settings.LastUpdateText);
+    }
+
+    [TestMethod]
+    public async Task TheCardOfAnIndexThatNeverWasSaysThatNothingWasUpdated()
+    {
+        using TemporaryDirectory temporary = new();
+        MainViewModel main = await ReadHomeAsync(temporary,
+            new(new(CortexIndexState.Never) { KnowledgeBasePath = temporary.Path }));
+
+        // What the run files of Companion still remember.
+        SetProperty(main.Sync, nameof(SyncViewModel.Freshness),
+            main.Sync.Freshness with { LastIndexAt = DateTimeOffset.Now.AddDays(-1) });
+
+        Assert.AreEqual(UiStrings.SourcesNotUpdatedYet, main.Settings.LastUpdateText);
+    }
+
+    [TestMethod]
+    public async Task TheCardHasNoLineWhenNothingIsKnownOfTheLastUpdate()
+    {
+        using TemporaryDirectory temporary = new();
+        MainViewModel main = await ReadHomeAsync(temporary,
+            new(new(CortexIndexState.Current) { Documents = 1, KnowledgeBasePath = temporary.Path }));
+
+        Assert.AreEqual(string.Empty, main.Settings.LastUpdateText);
+        Assert.IsFalse(main.Settings.HasLastUpdateText);
+    }
+
+    [TestMethod]
+    public async Task HomeGivesTheStateOfTheTaskOnlyWhenItSaysSomething()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        SchedulingViewModel scheduling = follow.Main.Scheduling;
+        ScheduledTaskSnapshot healthy = TaskAt(follow.Now.AddDays(1));
+
+        await follow.PublishAsync(ScheduledTaskSnapshot.Absent);
+        Assert.AreEqual(string.Empty, scheduling.HomeStateText);
+        Assert.IsFalse(scheduling.HasHomeStateText);
+
+        await follow.PublishAsync(healthy);
+        Assert.AreEqual(string.Empty, scheduling.HomeStateText);
+
+        await follow.PublishAsync(healthy with { DisplayState = ScheduledTaskDisplayState.Disabled, IsEnabled = false });
+        Assert.AreEqual(UiStrings.SchedulingStateDisabled, scheduling.HomeStateText);
+        Assert.IsTrue(scheduling.HasHomeStateText);
+
+        await follow.PublishAsync(healthy with { LastTaskResult = 1 });
+        Assert.AreNotEqual(ScheduledRunFailure.None, scheduling.LastRunFailure);
+        Assert.AreEqual(string.Empty, scheduling.HomeStateText);
+
+        follow.Scheduler.Fails = true;
+        await follow.PublishAsync(healthy);
+        Assert.AreEqual(UiStrings.SchedulingStateReadError, scheduling.HomeStateText);
+    }
+
+    [TestMethod]
+    public async Task ARunningAutomaticUpdateIsLookedAtOftenOnlyWhileItAnswers()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+
+        await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { IsRunning = true });
+        Assert.AreEqual(TimeSpan.FromSeconds(5), follow.Pauses.Last);
+
+        follow.Scheduler.Fails = true;
+        follow.Pauses.End();
+        Assert.AreEqual(TimeSpan.FromSeconds(30), follow.Pauses.Last);
+        follow.Scheduler.Fails = false;
+        follow.Pauses.End();
+        Assert.AreEqual(TimeSpan.FromSeconds(5), follow.Pauses.Last);
+    }
+
+    [TestMethod]
+    public async Task TheRefreshOfSynchronizationReadsTheTaskAfterTheStatus()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        MainViewModel main = follow.Main;
+        int statusReads = follow.Status.Reads;
+        List<int> seen = [];
+        follow.Scheduler.OnRead = () => seen.Add(follow.Status.Reads);
+        follow.Scheduler.Snapshot = TaskAt(follow.Now.AddDays(1)) with { IsRunning = true };
+
+        await ExecuteAsync(main.RefreshUpdateCommand);
+
+        Assert.AreEqual(statusReads + 1, seen.FirstOrDefault());
+        Assert.AreEqual(UiStrings.HomeAutomaticRunning, main.SyncBannerDetail);
+    }
+
+    [TestMethod]
+    public async Task AFailedReadOfTheTaskByARefreshIsNotCounted()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        MainViewModel main = follow.Main;
+        await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { IsRunning = true });
+
+        follow.Scheduler.Fails = true;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            await ExecuteAsync(main.RefreshUpdateCommand);
+        }
+
+        follow.Scheduler.Fails = false;
+        Assert.AreEqual(DocumentsState.Updating, main.DocumentsState);
+    }
+
+    [TestMethod]
+    public async Task ASuccessfulReadOfTheTaskByARefreshForgetsTheFailedOnes()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        MainViewModel main = follow.Main;
+        await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { IsRunning = true });
+        follow.Scheduler.Fails = true;
+        follow.Pauses.End();
+        follow.Pauses.End();
+
+        follow.Scheduler.Fails = false;
+        await ExecuteAsync(main.RefreshUpdateCommand);
+        follow.Scheduler.Fails = true;
+        follow.Pauses.End();
+        follow.Pauses.End();
+
+        Assert.AreEqual(DocumentsState.Updating, main.DocumentsState);
+    }
+
+    [TestMethod]
+    public async Task AnUpdateKnownSinceTheInterruptedRunHidesItsCardWithoutAReport()
+    {
+        using TemporaryDirectory temporary = new();
+        using Follow follow = await Follow.CreateAsync(temporary);
+        MainViewModel main = follow.Main;
+        DateTimeOffset run = follow.Now.AddHours(-1);
+        SetProperty(main.Sync, nameof(SyncViewModel.Freshness),
+            main.Sync.Freshness with { LastIndexAt = follow.Now });
+        StatusOf(main).DropReport();
+        await follow.PublishAsync(TaskAt(follow.Now.AddDays(1)) with { LastRunTime = run, LastTaskResult = 2 });
+        SetProperty(main.Scheduling, nameof(SchedulingViewModel.LastRunFailure), ScheduledRunFailure.Interrupted);
+
+        Assert.IsFalse(main.Attention.Any(item => item.Cause == AttentionCause.AutomaticUpdateFailed));
+        Assert.AreNotEqual(AttentionCause.AutomaticUpdateFailed, main.Banner.Cause);
+
+        SetProperty(main.Sync, nameof(SyncViewModel.Freshness),
+            main.Sync.Freshness with { LastIndexAt = run.AddHours(-1) });
+
+        Assert.IsTrue(main.Attention.Any(item => item.Cause == AttentionCause.AutomaticUpdateFailed) ||
+            main.Banner.Cause == AttentionCause.AutomaticUpdateFailed);
+    }
+
+    private static DateTimeOffset Noon() => new(DateTime.Today.AddHours(12));
 
     [TestMethod]
     [DataRow(3, nameof(UiStrings.HistoryReasonIngestionSettings))]

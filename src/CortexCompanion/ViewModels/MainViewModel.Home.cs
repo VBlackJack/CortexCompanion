@@ -18,6 +18,9 @@ public sealed partial class MainViewModel
     private const int MaximumFailedReadings = 3;
     private static readonly TimeSpan OtherUpdateInterval = TimeSpan.FromSeconds(30);
 
+    // The automatic update seen running is looked at often, so that its end is not told late.
+    private static readonly TimeSpan RunningTaskInterval = TimeSpan.FromSeconds(5);
+
     // The task is read a little after its time, so that Windows had the time to start it.
     private static readonly TimeSpan RunStartMargin = TimeSpan.FromSeconds(30);
 
@@ -103,6 +106,11 @@ public sealed partial class MainViewModel
     private DateTimeOffset? LastUsableUpdate => Report?.State == CortexIndexState.Never
         ? null
         : Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt;
+
+    // The card of the documents folder says "not updated yet" only when the report says so.
+    private string CardLastUpdate => LastUsableUpdate is { } at
+        ? UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, Clock()))
+        : Report?.State == CortexIndexState.Never ? UiStrings.SourcesNotUpdatedYet : string.Empty;
 
     // The automatic update under way, as long as the task can still be read.
     private bool IsScheduledRunUnderWay => _taskReadFailures < MaximumFailedReadings &&
@@ -205,7 +213,7 @@ public sealed partial class MainViewModel
             ? Sync.LastRun?.Handle.RunKind == SyncRunKind.Confluence
                 ? UiStrings.FlowCollecting
                 : UiStrings.FlowIndexing
-            : UiStrings.HomeOtherProgram;
+            : IsScheduledRunUnderWay ? UiStrings.HomeAutomaticRunning : UiStrings.HomeOtherProgram;
 
     // Nothing is said of a schedule that collides, cannot be read or was not read yet.
     private string ScheduleLine => Scheduling.TaskSnapshot switch
@@ -297,6 +305,7 @@ public sealed partial class MainViewModel
                 : null,
             SharedServiceUnavailable = Settings.HasDaemonAttention && IsSharedModeConfigured,
             SharedServiceReason = Settings.DaemonAttentionNotice,
+            LastUsableUpdate = LastUsableUpdate,
             Now = Clock(),
         }, _attentionCommands);
     }
@@ -366,6 +375,7 @@ public sealed partial class MainViewModel
         _isGuideFinished |= DocumentsState != DocumentsState.Checking && HasSetupFolder &&
             (Report is null ? Sync.Freshness.LastIndexAt is not null : HasSetupIndex);
         ProjectAttention();
+        Settings.LastUpdateText = CardLastUpdate;
         OnPropertyChanged(nameof(Banner));
         OnPropertyChanged(nameof(LastUpdateText));
         OnPropertyChanged(nameof(ShowsSearchBox));
@@ -606,7 +616,9 @@ public sealed partial class MainViewModel
             while (!cancellationToken.IsCancellationRequested && (_followsRun || _awaitedRun is not null))
             {
                 DateTimeOffset? due = _followsRun ? null : _awaitedRun;
-                TimeSpan pause = due is { } time ? time + RunStartMargin - Clock() : OtherUpdateInterval;
+                TimeSpan pause = due is { } time ? time + RunStartMargin - Clock()
+                    : IsScheduledRunUnderWay && _taskReadFailures == 0 ? RunningTaskInterval
+                    : OtherUpdateInterval;
                 if (pause > TimeSpan.Zero)
                 {
                     await Delay(pause < MaximumWaitStep ? pause : MaximumWaitStep, cancellationToken);

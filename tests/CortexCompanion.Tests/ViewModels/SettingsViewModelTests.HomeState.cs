@@ -324,7 +324,7 @@ public sealed partial class SettingsViewModelTests
 
         Assert.AreEqual(taskReads + 1, follow.Scheduler.Reads);
         Assert.AreEqual(statusReads, follow.Status.Reads, "The status is read when the run has ended.");
-        Assert.AreEqual(TimeSpan.FromSeconds(30), follow.Pauses.Last);
+        Assert.AreEqual(TimeSpan.FromSeconds(5), follow.Pauses.Last);
         follow.Pauses.End();
         Assert.AreEqual(taskReads + 2, follow.Scheduler.Reads);
         follow.Scheduler.Snapshot = TaskAt(due.AddDays(1));

@@ -180,7 +180,7 @@
                             <StackPanel Margin="{StaticResource MarginInlineSm}">
                                 <TextBlock Text="{x:Static localization:UiStrings.HomeNext}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Scheduling.NextRunText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
-                                <TextBlock Text="{Binding Scheduling.StateText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
+                                <TextBlock Text="{Binding Scheduling.HomeStateText}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding Scheduling.HasHomeStateText, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="{x:Static localization:UiStrings.HomeActivity}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" FontWeight="SemiBold" />

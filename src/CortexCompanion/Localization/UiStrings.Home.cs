@@ -26,6 +26,9 @@ public static partial class UiStrings
     /// <summary>Gets the localized HomeOtherProgram text.</summary>
     public static string HomeOtherProgram => GetString(nameof(HomeOtherProgram));
 
+    /// <summary>Gets the localized HomeAutomaticRunning text.</summary>
+    public static string HomeAutomaticRunning => GetString(nameof(HomeAutomaticRunning));
+
     /// <summary>Gets the localized HomeUpdateNeededTitle text.</summary>
     public static string HomeUpdateNeededTitle => GetString(nameof(HomeUpdateNeededTitle));
 

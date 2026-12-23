@@ -59,6 +59,9 @@ public sealed record AttentionFacts
     /// <summary>Gets whether shared mode is configured and its service does not answer.</summary>
     public bool SharedServiceUnavailable { get; init; }
 
+    /// <summary>Gets when the documents were last updated, as the banner says it.</summary>
+    public DateTimeOffset? LastUsableUpdate { get; init; }
+
     /// <summary>Gets the current time, for the dates said in words.</summary>
     public DateTimeOffset Now { get; init; }
 
@@ -185,6 +188,14 @@ public static class AttentionItems
     private static string Lines(params string?[] lines) =>
         string.Join(Environment.NewLine, lines.Where(line => !string.IsNullOrEmpty(line)));
 
+    // The documents may be current: a run cut during the download leaves them so, and is still to be told.
+    private static bool CanOfferInterruptedUpdate(AttentionFacts facts, DateTimeOffset interrupted) =>
+        !facts.UpdateRunning && !HasNotice(facts.Report, "folder_empty") && !NeedsNewIndex(facts.Report) &&
+        !(facts.Report is null && facts.SettingsUnreadable) &&
+        facts.Report?.State is not (CortexIndexState.FolderMissing or CortexIndexState.ConfigurationInvalid
+            or CortexIndexState.NoFolder) &&
+        !(facts.LastUsableUpdate > interrupted);
+
     private static bool HasLastUpdateFailed(AttentionFacts facts, bool emptyFolder)
     {
         CortexStatusSnapshot? report = facts.Report;
@@ -303,7 +314,7 @@ public static class AttentionItems
         if (facts.ScheduleFailure == ScheduledRunFailure.Interrupted)
         {
             // The banner of an interrupted update already says it, with the same button.
-            if (!HasNotice(facts.Report, "update_interrupted"))
+            if (!HasNotice(facts.Report, "update_interrupted") && CanOfferInterruptedUpdate(facts, last))
             {
                 items.Add(new(AttentionCause.AutomaticUpdateFailed, false, UiStrings.HomeInterruptedTitle,
                     Lines(UiStrings.FormatHomeLastTry(UiStrings.FormatHomeDate(last, facts.Now)),

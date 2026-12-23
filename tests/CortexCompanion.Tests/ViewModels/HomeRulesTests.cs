@@ -257,6 +257,76 @@ public sealed class HomeRulesTests
     }
 
     [TestMethod]
+    [DataRow("documents current", true)]
+    [DataRow("update running", false)]
+    [DataRow("folder empty", false)]
+    [DataRow("new index needed", false)]
+    [DataRow("unreadable settings", false)]
+    [DataRow("folder missing", false)]
+    [DataRow("configuration invalid", false)]
+    [DataRow("no folder", false)]
+    [DataRow("updated since", false)]
+    [DataRow("updated before", true)]
+    public void AnInterruptedUpdateIsOfferedOnlyWhenItCanBeTried(string when, bool listed)
+    {
+        AttentionFacts facts = FactsOf(AttentionCause.AutomaticUpdateFailed) with
+        {
+            ScheduleFailure = ScheduledRunFailure.Interrupted,
+            Report = new(CortexIndexState.Outdated),
+        };
+        DateTimeOffset run = facts.Schedule!.LastRunTime!.Value;
+        facts = when switch
+        {
+            "documents current" => facts with { Report = new(CortexIndexState.Current) },
+            "update running" => facts with { UpdateRunning = true },
+            "folder empty" => facts with
+            {
+                Report = new(CortexIndexState.Outdated) { Notices = [new("folder_empty", null)] },
+            },
+            "new index needed" => facts with
+            {
+                Report = new(CortexIndexState.RebuildRequired) { RebuildReasons = ["embedding"] },
+            },
+            "unreadable settings" => facts with { Report = null, SettingsUnreadable = true },
+            "folder missing" => facts with { Report = new(CortexIndexState.FolderMissing) },
+            "configuration invalid" => facts with { Report = new(CortexIndexState.ConfigurationInvalid) },
+            "no folder" => facts with { Report = new(CortexIndexState.NoFolder) },
+            "updated since" => facts with { Report = null, LastUsableUpdate = run.AddMinutes(1) },
+            _ => facts with { Report = null, LastUsableUpdate = run.AddMinutes(-1) },
+        };
+
+        Assert.AreEqual(listed, AttentionItems.Build(facts, Commands)
+            .Any(item => item.Cause == AttentionCause.AutomaticUpdateFailed));
+    }
+
+    [TestMethod]
+    [DataRow("changes", true)]
+    [DataRow("changes", false)]
+    [DataRow("settings", true)]
+    [DataRow("settings", false)]
+    public void AnInterruptionIsOneMoreLineUnderAnotherReason(string reason, bool interrupted)
+    {
+        CortexStatusSnapshot report = new(CortexIndexState.Outdated)
+        {
+            Changes = reason == "changes" ? new(true, 1, 0, 0, []) : null,
+            ConfigurationChanged = reason == "settings",
+            Notices = interrupted ? [new("update_interrupted", null)] : [],
+        };
+
+        HomeBanner banner = HomeBannerRules.Build(new()
+        {
+            State = DocumentsState.UpdateNeeded,
+            Report = report,
+            Commands = Commands,
+            Now = Noon,
+        });
+
+        Assert.AreEqual(interrupted,
+            banner.Detail.Split(Environment.NewLine).Contains(UiStrings.HomeInterruptedTitle, StringComparer.Ordinal));
+        Assert.AreNotEqual(UiStrings.HomeInterruptedTitle, banner.Title);
+    }
+
+    [TestMethod]
     [DataRow(ScheduledRunFailure.DownloadFailed, -1, true)]
     [DataRow(ScheduledRunFailure.DownloadFailed, 1, false)]
     [DataRow(ScheduledRunFailure.DocumentsFailed, -1, false)]

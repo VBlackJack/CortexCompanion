@@ -117,7 +117,8 @@ public static class HomeBannerRules
         {
             return Update(StatusSeverity.Warning,
                 UiStrings.FormatHomeChangesTitle(changes.Added + changes.Modified + changes.Removed, changes.Complete),
-                Lines(UiStrings.FormatHomeChanges(changes.Added, changes.Modified, changes.Removed), lastUpdate));
+                Lines(UiStrings.FormatHomeChanges(changes.Added, changes.Modified, changes.Removed), lastUpdate,
+                    Interruption(report)));
         }
 
         string generic = DocumentsStateRules.Describe(DocumentsState.UpdateNeeded);
@@ -128,7 +129,7 @@ public static class HomeBannerRules
 
         if (report.ConfigurationChanged)
         {
-            return Update(StatusSeverity.Warning, generic, Lines(UiStrings.HomeReasonSettings, lastUpdate));
+            return Update(StatusSeverity.Warning, generic, Lines(UiStrings.HomeReasonSettings, lastUpdate, Interruption(report)));
         }
 
         if (AttentionItems.HasNotice(report, "update_interrupted"))
@@ -141,6 +142,10 @@ public static class HomeBannerRules
             : UiStrings.HomeReasonUnclean;
         return Update(StatusSeverity.Warning, generic, Lines(reason, lastUpdate));
     }
+
+    // Said as one more line where another reason already gives the title.
+    private static string? Interruption(CortexStatusSnapshot? report) =>
+        AttentionItems.HasNotice(report, "update_interrupted") ? UiStrings.HomeInterruptedTitle : null;
 
     private static HomeBanner Unconfirmed(BannerFacts facts)
     {

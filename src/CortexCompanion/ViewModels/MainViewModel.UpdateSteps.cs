@@ -132,6 +132,13 @@ public sealed partial class MainViewModel
                 await _status.ReadRequestedAsync();
             }
 
+            // After the status: the automatic update may have started or ended since the latest look.
+            // A failure here is not one of the followed readings, so only a success is counted.
+            if (await Scheduling.ReadQuietlyAsync())
+            {
+                _taskReadFailures = 0;
+            }
+
             _lastUpdateKey = null;
             if (Sync.RefreshCommand is AsyncRelayCommand refresh)
             {
