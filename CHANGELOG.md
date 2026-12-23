@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2026.1223.00] - 2026-12-23
+
 ### Added
 
 - Search from Home, and see under "To look at" what needs you, each line with its own button.
@@ -11,6 +13,7 @@
 
 ### Changed
 
+- Require Cortex `2026.1223.00` or newer (`MinSupportedCliVersion`) for `cortex status --json`, which Home and Search read.
 - Home says in one banner how your documents are, with one useful action, and follows updates started by the automatic update or another program: while one runs, Home and Synchronization say so instead of asking for one. The five-step guide is now two first steps, shown until they are done.
 - The schedule page is named "Schedule". It says whether the automatic update is on, when it runs next and how the last one ended; the details of the Windows task are folded away. Home says when an automatic update was cut by Windows while it read your documents. The proposed start time is 12:30.
 - Search keeps the results on screen while the question is edited and says which question they answer. Filters sit behind one "Filters" header that counts the active ones, the methods have plain names, the section filter appears only when chosen sections are indexed, and each result shows its title, path, date and a readable excerpt.
