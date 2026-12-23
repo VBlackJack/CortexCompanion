@@ -520,6 +520,9 @@ public static partial class UiStrings
     public static string IngestionStorageTitle => GetString(nameof(IngestionStorageTitle));
     /// <summary>Gets the action that opens current immutable documents.</summary>
     public static string OpenCurrentGeneration => GetString(nameof(OpenCurrentGeneration));
+
+    /// <summary>Gets the localized OpenCurrentGenerationHelp text.</summary>
+    public static string OpenCurrentGenerationHelp => GetString(nameof(OpenCurrentGenerationHelp));
     /// <summary>Gets the missing or invalid generation message.</summary>
     public static string CurrentGenerationUnavailable => GetString(nameof(CurrentGenerationUnavailable));
     /// <summary>Formats the physical store and its bounded retention.</summary>

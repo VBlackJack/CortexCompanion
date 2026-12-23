@@ -291,11 +291,17 @@
                             <TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap" />
                             <Button Content="{x:Static localization:UiStrings.OpenCurrentGeneration}"
                                     AutomationProperties.Name="{x:Static localization:UiStrings.OpenCurrentGeneration}"
+                                    AutomationProperties.HelpText="{x:Static localization:UiStrings.OpenCurrentGenerationHelp}"
                                     controls:Icon.Glyph="{StaticResource GlyphFolder}" Command="{Binding OpenCurrentGenerationCommand}"
                                     Visibility="{Binding HasDownloadedPages, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     HorizontalAlignment="Left"
                                     Margin="{StaticResource MarginSectionTop}"
                                     Style="{StaticResource SecondaryButtonStyle}" />
+                            <TextBlock Text="{x:Static localization:UiStrings.OpenCurrentGenerationHelp}"
+                                       Visibility="{Binding HasDownloadedPages, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="{StaticResource MarginSectionTop}" />
                         </StackPanel>
                     </Border>
 

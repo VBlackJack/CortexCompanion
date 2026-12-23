@@ -257,6 +257,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="IngestionStorageTitle" xml:space="preserve"><value>Emplacement des pages</value></data>
   <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Copies conservées : {1:N0}</value></data>
   <data name="OpenCurrentGeneration" xml:space="preserve"><value>Ouvrir le dossier des pages téléchargées</value></data>
+  <data name="OpenCurrentGenerationHelp" xml:space="preserve"><value>Ces pages sont des copies : les prochains téléchargements les remplacent. Pour annoter une page, copiez-la d'abord dans votre dossier de documents.</value></data>
   <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>Aucune page téléchargée à ouvrir.</value></data>
   <data name="HealthPathOrigin" xml:space="preserve"><value>Dossier : {0}. Fichier : {1}</value></data>
   <data name="SyncHealthStatusLabel" xml:space="preserve"><value>État</value></data>

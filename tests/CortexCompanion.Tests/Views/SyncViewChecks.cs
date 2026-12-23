@@ -1,8 +1,11 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -44,6 +47,7 @@ internal static class SyncViewChecks
             Await(window, sync.InitializeAsync(false, CancellationToken.None));
             VerifyFocusStaysOnThePage(window, view, sync, shell, runs);
             VerifyTheFolderButton(window, view, sync, health);
+            VerifyThePagesAreSaidToBeCopies(owner, folder, cli);
         }
         finally
         {
@@ -93,6 +97,77 @@ internal static class SyncViewChecks
         Await(window, ((CortexCompanion.Commands.AsyncRelayCommand)sync.RefreshCommand).ExecuteAsync(null));
         Settle(window);
         Assert.IsTrue(folder.IsVisible);
+    }
+
+    // Beside the button that opens them, in each language and in the narrowest window.
+    private static void VerifyThePagesAreSaidToBeCopies(Window owner, string root, string cli)
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        List<string> said = [];
+        try
+        {
+            foreach (string language in new[] { "fr", "en" })
+            {
+                CultureInfo.CurrentUICulture = new CultureInfo(language);
+                string folder = Directory.CreateDirectory(Path.Combine(root, language)).FullName;
+                string health = Path.Combine(folder, "health.json");
+                IngestionPathResolution path = new("config", IngestionPathOrigin.Default, "default", folder,
+                    IngestionPathOrigin.Default, "default", health);
+                SyncViewModel sync = new(new FinishingRuns { Ended = true }, cli, null, path, [], new Accepting());
+                SyncView view = new() { DataContext = sync };
+                double narrowest = (double)owner.FindResource("WindowMinWidth") -
+                    ((GridLength)owner.FindResource("NavigationPaneWidth")).Value;
+                Window window = new()
+                {
+                    Content = view,
+                    Owner = owner,
+                    ShowInTaskbar = false,
+                    Width = narrowest,
+                    Height = 900,
+                };
+                window.DataContext = new Shell();
+                view.DataContext = sync;
+                try
+                {
+                    window.Show();
+                    Await(window, sync.InitializeAsync(false, CancellationToken.None));
+                    foreach (Expander expander in Descendants(view).OfType<Expander>()) { expander.IsExpanded = true; }
+                    Settle(window);
+                    string expected = UiStrings.OpenCurrentGenerationHelp;
+                    said.Add(expected);
+                    TextBlock help = Descendants(view).OfType<TextBlock>().Single(text => text.Text == expected);
+                    Assert.IsFalse(help.IsVisible, $"{language}: nothing was downloaded.");
+
+                    File.WriteAllText(health, Services.IngestionHealthReaderTests.ValidJson("ok", null));
+                    Await(window, ((CortexCompanion.Commands.AsyncRelayCommand)sync.RefreshCommand).ExecuteAsync(null));
+                    Settle(window);
+
+                    Button button = Buttons(view).Single(
+                        candidate => Equals(candidate.Content, UiStrings.OpenCurrentGeneration));
+                    Assert.IsTrue(button.IsVisible, language);
+                    Assert.IsTrue(help.IsVisible, language);
+                    Assert.AreEqual(expected, AutomationProperties.GetHelpText(button), language);
+                    help.BringIntoView();
+                    Settle(window);
+                    Assert.IsNull(LayoutInformation.GetLayoutClip(help), $"{language}: the text is cut.");
+                    double right = help.TranslatePoint(new Point(help.ActualWidth, 0), view).X;
+                    Assert.IsLessThanOrEqualTo(view.ActualWidth, right, $"{language}: the text leaves the page.");
+                    double below = help.TranslatePoint(default, button).Y;
+                    Assert.IsGreaterThanOrEqualTo(button.ActualHeight, below, $"{language}: the text is under the button.");
+                }
+                finally
+                {
+                    window.Close();
+                    Await(owner, sync.DisposeAsync().AsTask());
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        Assert.AreNotEqual(said[0], said[1], "Each language has its own sentence.");
     }
 
     private static IEnumerable<Button> Buttons(DependencyObject parent) => Descendants(parent).OfType<Button>();

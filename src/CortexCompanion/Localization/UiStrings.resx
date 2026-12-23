@@ -257,6 +257,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="IngestionStorageTitle" xml:space="preserve"><value>Where the pages are stored</value></data>
   <data name="IngestionStorageSummary" xml:space="preserve"><value>{0}&#xA;Copies kept: {1:N0}</value></data>
   <data name="OpenCurrentGeneration" xml:space="preserve"><value>Open the folder of the downloaded pages</value></data>
+  <data name="OpenCurrentGenerationHelp" xml:space="preserve"><value>These pages are copies: the next downloads replace them. To add notes to a page, first copy it into your documents folder.</value></data>
   <data name="CurrentGenerationUnavailable" xml:space="preserve"><value>No downloaded page to open.</value></data>
   <data name="HealthPathOrigin" xml:space="preserve"><value>Folder: {0}. File: {1}</value></data>
   <data name="SyncHealthStatusLabel" xml:space="preserve"><value>Status</value></data>
