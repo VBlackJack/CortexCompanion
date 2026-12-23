@@ -26,6 +26,13 @@ public static partial class UiStrings
     /// <summary>Gets the explanation of a task that must be written again.</summary>
     public static string SchedulingNeedsSaving => GetString(nameof(SchedulingNeedsSaving));
 
+    /// <summary>Formats the last run whose outcome cannot be told: its date only.</summary>
+    public static string FormatSchedulingLastRunOnly(string lastRun)
+    {
+        CompositeFormat format = CompositeFormat.Parse(GetString("SchedulingLastRunOnlyFormat"));
+        return string.Format(CultureInfo.CurrentCulture, format, lastRun);
+    }
+
     /// <summary>Gets the history status of an update that did not run to its end for a normal reason.</summary>
     public static string HistorySkipped => GetString(nameof(HistorySkipped));
 

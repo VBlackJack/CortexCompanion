@@ -14,9 +14,10 @@
 
  <Grid Margin="{StaticResource SpacingXl}">
   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid>
+  <ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+  <Grid x:Name="EditorContent">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <StackPanel>
+   <StackPanel x:Name="ScopeHeader">
     <TextBlock x:Name="SourceTitle" Style="{StaticResource PageTitleStyle}" TextWrapping="Wrap"/>
     <TextBlock Text="{x:Static localization:UiStrings.ManageScopeHelp}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionBottom}"/>
     <RadioButton Foreground="{DynamicResource TextPrimaryBrush}" x:Name="PagesOption" Content="{x:Static localization:UiStrings.ManagePages}" GroupName="Selection" Margin="{StaticResource MarginChoiceBottom}" Checked="ScopeChanged"/>
@@ -25,7 +26,7 @@
    </StackPanel>
     <Grid Grid.Row="1" x:Name="PageSelectionPanel" Margin="{StaticResource MarginSectionTop}">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <StackPanel>
+     <StackPanel x:Name="TreeHeader">
      <Button x:Name="LoadTreeButton" Content="{x:Static localization:UiStrings.SourcesLoadTree}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesLoadTree}" Click="LoadTreeClick" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}"/>
      <TextBlock Text="{x:Static localization:UiStrings.SourcesTreeSearch}"/>
      <TextBox x:Name="TreeSearch" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesTreeSearch}" ToolTip="{x:Static localization:UiStrings.SourcesTreeSearch}" TextChanged="SearchChanged" Margin="{StaticResource MarginStackItem}"/>
@@ -39,16 +40,17 @@
        </StackPanel>
       </HierarchicalDataTemplate></TreeView.ItemTemplate>
      </TreeView>
-     <StackPanel Grid.Row="2">
+     <StackPanel Grid.Row="2" x:Name="LinkPanel">
      <TextBlock x:Name="LinkLabel" Text="{x:Static localization:UiStrings.ManageLink}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionTop}"/>
      <TextBox x:Name="AdditionalLink" TextChanged="AdditionalLinkChanged" AutomationProperties.LabeledBy="{Binding ElementName=LinkLabel}" Margin="{StaticResource MarginStackItem}"/>
      </StackPanel>
     </Grid>
-    <StackPanel Grid.Row="2">
+    <StackPanel Grid.Row="2" x:Name="ConsequencesPanel">
     <TextBlock Text="{x:Static localization:UiStrings.ManageConsequences}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionTop}"/>
     <TextBlock x:Name="ValidationMessage" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="{StaticResource MarginSectionTop}"/>
    </StackPanel>
   </Grid>
+  </ScrollViewer>
   <StackPanel Grid.Row="1" Margin="{StaticResource MarginSectionTop}">
    <TextBlock x:Name="SelectionSummary" TextWrapping="Wrap" FontWeight="SemiBold" />
    <TextBlock x:Name="DraftSummary" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />

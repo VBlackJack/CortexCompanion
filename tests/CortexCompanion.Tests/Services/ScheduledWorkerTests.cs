@@ -35,24 +35,18 @@ public sealed class ScheduledWorkerTests
     }
 
     [TestMethod]
-    [DataRow(3, null, 0, null)]
-    [DataRow(1, null, 1, "GuardExit1")]
-    [DataRow(0, 0, 0, null)]
-    [DataRow(0, 3, 0, null)]
-    [DataRow(0, 2, 0, null)]
-    [DataRow(0, 1, 1, "SyncExit1")]
-    [DataRow(0, 5, 1, "SyncExit5")]
+    [DataRow(0, 0, null)]
+    [DataRow(3, 0, null)]
+    [DataRow(2, 0, null)]
+    [DataRow(1, 1, "SyncExit1")]
+    [DataRow(5, 1, "SyncExit5")]
     public async Task DocumentsAreIndexedWhateverConfluenceAnswers(
-        int guardExit,
-        int? syncExit,
+        int syncExit,
         int expectedExit,
         string? expectedFailure)
     {
         using TemporaryDirectory temporary = new();
-        QueueProcessRunner runner = new(
-            syncExit is null
-                ? [ScheduledProcessResult.Completed(guardExit)]
-                : [ScheduledProcessResult.Completed(guardExit), ScheduledProcessResult.Completed(syncExit.Value)]);
+        QueueProcessRunner runner = new([ScheduledProcessResult.Completed(syncExit)]);
         FakeCoordinator coordinator = new(Completed(0));
 
         int result = await CreateWorker(temporary, runner, coordinator).ExecuteAsync(CreateArguments(temporary));
@@ -60,28 +54,21 @@ public sealed class ScheduledWorkerTests
         Assert.AreEqual(expectedExit, result);
         Assert.AreEqual(1, coordinator.StartCount);
         Assert.AreEqual(expectedFailure, (await ReadResultAsync(temporary)).FailureKind);
-        Assert.HasCount(syncExit is null ? 1 : 2, runner.Calls);
-        if (syncExit is not null)
-        {
-            CollectionAssert.AreEqual(
-                new[]
-                {
-                    "confluence", "--config", Path.Combine(temporary.Path, "confluence.toml"),
-                    "--ingestion-config", Path.Combine(temporary.Path, "ingestion.toml"), "sync",
-                },
-                runner.Calls[1].ToArray());
-        }
+        Assert.HasCount(1, runner.Calls);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "confluence", "--config", Path.Combine(temporary.Path, "confluence.toml"),
+                "--ingestion-config", Path.Combine(temporary.Path, "ingestion.toml"), "sync",
+            },
+            runner.Calls[0].ToArray());
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task AConfluenceLaunchErrorIsAFailedDownload(bool atGuard)
+    public async Task AConfluenceLaunchErrorIsAFailedDownload()
     {
         using TemporaryDirectory temporary = new();
-        QueueProcessRunner runner = new(atGuard
-            ? [ScheduledProcessResult.FailedToLaunch("Win32Exception")]
-            : [ScheduledProcessResult.Completed(0), ScheduledProcessResult.FailedToLaunch("Win32Exception")]);
+        QueueProcessRunner runner = new([ScheduledProcessResult.FailedToLaunch("Win32Exception")]);
         FakeCoordinator coordinator = new(Completed(0));
 
         int result = await CreateWorker(temporary, runner, coordinator).ExecuteAsync(CreateArguments(temporary));
@@ -157,6 +144,98 @@ public sealed class ScheduledWorkerTests
         FakeCoordinator coordinator = new() { StartException = new SyncRunAlreadyActiveException() };
 
         Assert.AreEqual(1, await CreateWorker(temporary, runner, coordinator).ExecuteAsync(CreateArguments(temporary)));
+
+        // The download is what failed: its reason is the one recorded.
+        Assert.AreEqual("SyncExit1", (await ReadResultAsync(temporary)).FailureKind);
+    }
+
+    [TestMethod]
+    [DataRow("vault_unavailable", "check_sources", false, 1)]
+    [DataRow("vault_unavailable", "check_sources", true, 1)]
+    [DataRow("vault_empty", "check_sources", false, 1)]
+    [DataRow("vault_empty", "check_sources", true, 1)]
+    [DataRow("vault_empty", "fix_configuration", true, 1)]
+    [DataRow("section_unavailable", "fix_configuration", true, 0)]
+    public async Task ADocumentsFolderThatWasNotReadIsAFailure(
+        string code,
+        string recommendation,
+        bool withConfluencePages,
+        int expectedExit)
+    {
+        using TemporaryDirectory temporary = new();
+        string report = $$"""
+            {"contract_version":1,"operation":"sync","status":"partial",
+            "counters":{"published_files":{{(withConfluencePages ? 4 : 0)}},"errors":2},
+            "indexes":{"chroma":"ok","lexical":"ok"},"recommendation":"{{recommendation}}",
+            "errors":[{"code":"section_unavailable","phase":"validate","path":"a"},
+            {"code":"{{code}}","phase":"validate","path":"b"}]}
+            """;
+        FakeCoordinator coordinator = new(Snapshot(1, report));
+
+        int result = await CreateWorker(temporary, NotDue(), coordinator).ExecuteAsync(CreateArguments(temporary));
+
+        Assert.AreEqual(expectedExit, result);
+    }
+
+    [TestMethod]
+    public async Task ARunStoppedJustBeforeItsResultIsWrittenIsNotAVanishedRun()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeCoordinator coordinator = new(
+            Snapshot(null, string.Empty, completed: false, unknown: true),
+            Snapshot(null, string.Empty, cancelled: true));
+        ScheduledWorker worker = CreateWorker(temporary, NotDue(), coordinator);
+        List<TimeSpan> waits = [];
+        worker.Delay = wait =>
+        {
+            waits.Add(wait);
+            return Task.CompletedTask;
+        };
+
+        Assert.AreEqual(3, await worker.ExecuteAsync(CreateArguments(temporary)));
+
+        Assert.AreEqual("IndexCancelled", (await ReadResultAsync(temporary)).FailureKind);
+        CollectionAssert.AreEqual(new[] { AppConstants.ScheduledIndexPollingInterval }, waits);
+    }
+
+    [TestMethod]
+    [DataRow(false, true, true)]
+    [DataRow(true, true, false)]
+    [DataRow(false, false, false)]
+    public async Task ARunRefusedForAMissingCortexIsRecordedBelowItsOwnRootOnly(
+        bool cliExists,
+        bool expectedRoot,
+        bool recorded)
+    {
+        using TemporaryDirectory temporary = new();
+        string root = Path.Combine(temporary.Path, "scheduled-runs");
+        string cliPath = temporary.CreateFakeCli();
+        IReadOnlyList<string> arguments = ScheduledWorkerArguments.BuildWorkerArguments(
+            root,
+            cliPath,
+            Path.Combine(temporary.Path, "ingestion.toml"),
+            Path.Combine(temporary.Path, "confluence.toml"),
+            AppConstants.IngestionSourceKind);
+        if (!cliExists)
+        {
+            File.Delete(cliPath);
+        }
+
+        string owned = expectedRoot ? root : Path.Combine(temporary.Path, "elsewhere");
+
+        Assert.AreEqual(recorded, await ScheduledWorker.TryRecordMissingCliAsync(arguments, owned));
+
+        Assert.AreEqual(recorded, Directory.Exists(root));
+        if (recorded)
+        {
+            ScheduledWorkerResult result = await ReadResultAsync(temporary);
+            Assert.AreEqual(1, result.ExitCode);
+            Assert.AreEqual("CliMissing", result.FailureKind);
+        }
+        else
+        {
+            Assert.IsFalse(Directory.Exists(owned));
+        }
     }
 
     [TestMethod]
@@ -232,7 +311,7 @@ public sealed class ScheduledWorkerTests
     }
 
     [TestMethod]
-    public async Task GuardWaitHasNoApplicationTimeoutOrCancellationPath()
+    public async Task DownloadWaitHasNoApplicationTimeoutOrCancellationPath()
     {
         using TemporaryDirectory temporary = new();
         BlockingProcessRunner runner = new();

@@ -285,7 +285,7 @@
   <data name="SyncUnexpectedExit" xml:space="preserve"><value>The CLI returned the unexpected code {0}.</value></data>
   <data name="SchedulingRefresh" xml:space="preserve"><value>Reload</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - ingestion scheduling - contract 1</value></data>
-  <data name="SchedulingReadOnly" xml:space="preserve"><value>Read-only: creation, editing and deletion are disabled. The task status remains readable.</value></data>
+  <data name="SchedulingReadOnly" xml:space="preserve"><value>Read-only: creation and editing are disabled. You can still turn the automatic update off.</value></data>
   <data name="SchedulingNotConfigured" xml:space="preserve"><value>Connect Cortex in Settings first. The schedule can be turned on after that.</value></data>
   <data name="SchedulingPresetLabel" xml:space="preserve"><value>Frequency</value></data>
   <data name="SchedulingPresetDaily" xml:space="preserve"><value>Every day</value></data>
@@ -328,6 +328,7 @@
   <data name="SchedulingErrorUserNotLoggedOn" xml:space="preserve"><value>The user configured for the task is not logged on. Open that user's session, then try again.</value></data>
   <data name="SchedulingErrorServiceUnavailable" xml:space="preserve"><value>The Task Scheduler service is unavailable. Check its status, then try again.</value></data>
   <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Task Scheduler error (0x{0:X8}). Reload the screen; if it persists, check the log.</value></data>
+  <data name="SchedulingLastRunOnlyFormat" xml:space="preserve"><value>Last run on {0}.</value></data>
   <data name="SettingsNavigation" xml:space="preserve"><value>Settings</value></data>
   <data name="StartupInitializationError" xml:space="preserve"><value>Cortex initialization failed. The window stays open so that you can correct the path in Settings or check the local logs.</value></data>
   <data name="BrowseButton" xml:space="preserve"><value>Browse</value></data>
@@ -882,7 +883,7 @@
   <data name="GuideAiToolsAction" xml:space="preserve"><value>Open AI tools settings</value></data>
   <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Quick times</value></data>
   <data name="SchedulingIntro" xml:space="preserve"><value>Your documents are updated on their own while your Windows session is open. No administrator rights are needed.</value></data>
-  <data name="SchedulingWhatRuns" xml:space="preserve"><value>Each time: new Confluence pages first, when Confluence is set up, then your documents folder.</value></data>
+  <data name="SchedulingWhatRuns" xml:space="preserve"><value>Each time: new Confluence pages first, when Confluence is set up, then your documents folder. Confluence is read about once a day, and sooner after a change of your sources.</value></data>
   <data name="SchedulingOnTitle" xml:space="preserve"><value>Automatic update is on</value></data>
   <data name="SchedulingOffTitle" xml:space="preserve"><value>Automatic update is off</value></data>
   <data name="SchedulingNextFormat" xml:space="preserve"><value>Next update: {0}</value></data>

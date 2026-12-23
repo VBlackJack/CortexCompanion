@@ -285,7 +285,7 @@
   <data name="SyncUnexpectedExit" xml:space="preserve"><value>Le CLI a retourné le code non nominal {0}.</value></data>
   <data name="SchedulingRefresh" xml:space="preserve"><value>Recharger</value></data>
   <data name="SchedulingTaskContractDescription" xml:space="preserve"><value>Cortex Companion - programmation ingestion - contrat 1</value></data>
-  <data name="SchedulingReadOnly" xml:space="preserve"><value>Lecture seule : la création, la modification et la suppression sont désactivées. L'état de la tâche reste lisible.</value></data>
+  <data name="SchedulingReadOnly" xml:space="preserve"><value>Lecture seule : la création et la modification sont désactivées. Vous pouvez toujours désactiver la mise à jour automatique.</value></data>
   <data name="SchedulingNotConfigured" xml:space="preserve"><value>Connectez d'abord Cortex dans Réglages. Vous pourrez ensuite activer la planification.</value></data>
   <data name="SchedulingPresetLabel" xml:space="preserve"><value>Fréquence</value></data>
   <data name="SchedulingPresetDaily" xml:space="preserve"><value>Tous les jours</value></data>
@@ -328,6 +328,7 @@
   <data name="SchedulingErrorUserNotLoggedOn" xml:space="preserve"><value>L'utilisateur prévu pour la tâche n'est pas connecté. Ouvrez sa session puis réessayez.</value></data>
   <data name="SchedulingErrorServiceUnavailable" xml:space="preserve"><value>Le service Planificateur de tâches est indisponible. Vérifiez son état puis réessayez.</value></data>
   <data name="SchedulingErrorUnexpectedFormat" xml:space="preserve"><value>Erreur du Planificateur de tâches (0x{0:X8}). Rechargez l'écran ; si elle persiste, consultez le journal.</value></data>
+  <data name="SchedulingLastRunOnlyFormat" xml:space="preserve"><value>Dernière exécution le {0}.</value></data>
   <data name="SettingsNavigation" xml:space="preserve"><value>Réglages</value></data>
   <data name="StartupInitializationError" xml:space="preserve"><value>L'initialisation de Cortex a échoué. La fenêtre reste ouverte afin que vous puissiez corriger le chemin dans Réglages ou consulter les journaux locaux.</value></data>
   <data name="BrowseButton" xml:space="preserve"><value>Parcourir</value></data>
@@ -882,7 +883,7 @@
   <data name="GuideAiToolsAction" xml:space="preserve"><value>Ouvrir les réglages outils IA</value></data>
   <data name="SchedulingQuickTimesLabel" xml:space="preserve"><value>Heures rapides</value></data>
   <data name="SchedulingIntro" xml:space="preserve"><value>Vos documents se mettent à jour tout seuls quand votre session Windows est ouverte. Aucun droit administrateur n'est nécessaire.</value></data>
-  <data name="SchedulingWhatRuns" xml:space="preserve"><value>À chaque fois : d'abord les nouvelles pages Confluence, si Confluence est configuré, puis votre dossier de documents.</value></data>
+  <data name="SchedulingWhatRuns" xml:space="preserve"><value>À chaque fois : d'abord les nouvelles pages Confluence, si Confluence est configuré, puis votre dossier de documents. Confluence est lu environ une fois par jour, et plus tôt après un changement de vos sources.</value></data>
   <data name="SchedulingOnTitle" xml:space="preserve"><value>La mise à jour automatique est activée</value></data>
   <data name="SchedulingOffTitle" xml:space="preserve"><value>La mise à jour automatique est désactivée</value></data>
   <data name="SchedulingNextFormat" xml:space="preserve"><value>Prochaine mise à jour : {0}</value></data>

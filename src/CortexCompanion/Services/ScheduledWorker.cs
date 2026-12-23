@@ -12,11 +12,14 @@ namespace CortexCompanion.Services;
 /// <summary>Owns the scheduled update: new Confluence pages first, then the documents folder.</summary>
 public sealed class ScheduledWorker
 {
-    // Exit code of the Confluence guard when nothing is due.
+    // Exit code of the Confluence sync when nothing is due.
     private const int ExitNotDue = 3;
 
     // Exit code of this worker when the update did not run to its end for a normal reason.
     private const int ExitSkipped = 3;
+
+    // Failure kind of a run refused because cortex.exe is not there any more.
+    private const string CliMissingFailureKind = "CliMissing";
     private readonly ICliHandshakeService _handshakeService;
     private readonly IScheduledProcessRunner _processRunner;
     private readonly ISyncRunCoordinator _indexCoordinator;
@@ -25,7 +28,7 @@ public sealed class ScheduledWorker
 
     /// <summary>Initializes the isolated scheduled worker with its process boundaries.</summary>
     /// <param name="handshakeService">Evaluates CLI compatibility before any run.</param>
-    /// <param name="processRunner">Runs the Confluence guard and sync, which have no timeout.</param>
+    /// <param name="processRunner">Runs the Confluence sync, which has no timeout.</param>
     /// <param name="indexCoordinator">Starts and observes the indexing of the documents folder.</param>
     /// <param name="persistence">Owns the scheduled run directory and its result.</param>
     /// <param name="cliTimeoutSeconds">The saved CLI timeout, normalized like the interface does.</param>
@@ -45,6 +48,40 @@ public sealed class ScheduledWorker
 
     /// <summary>Gets or sets the wait between two looks at the indexing run (seam for tests).</summary>
     internal Func<TimeSpan, Task> Delay { get; set; } = Task.Delay;
+
+    /// <summary>
+    /// Records a failed run when the only thing wrong with the arguments is that cortex.exe is gone,
+    /// so that Schedule and History show it. Nothing is written below any other runs root.
+    /// </summary>
+    /// <param name="arguments">The raw worker command line, refused by the strict parser.</param>
+    /// <param name="expectedRunsRoot">The application-owned scheduled-runs root.</param>
+    public static async Task<bool> TryRecordMissingCliAsync(
+        IReadOnlyList<string> arguments,
+        string expectedRunsRoot)
+    {
+        if (!ScheduledWorkerArguments.TryParseWithMissingCli(arguments, out ScheduledWorkerArguments? parsed) ||
+            parsed is null ||
+            !ScheduledWorkerArguments.IsExpectedRunsRoot(parsed.RunsRoot, expectedRunsRoot))
+        {
+            return false;
+        }
+
+        try
+        {
+            ScheduledRunPersistence persistence = new(expectedRunsRoot);
+            ScheduledRunHandle handle = await persistence.CreateAsync();
+            await persistence.CompleteAsync(
+                handle,
+                new ScheduledWorkerResult(AppConstants.CliExitError, DateTimeOffset.UtcNow, CliMissingFailureKind));
+            FileLogger.Warn($"Scheduled worker found no Cortex program run_id={handle.RunId}");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("The refused scheduled run could not be recorded", exception);
+            return false;
+        }
+    }
 
     /// <summary>Executes the complete scheduled sequence and emits only exit codes 0, 1, or 3.</summary>
     public async Task<int> ExecuteAsync(ScheduledWorkerArguments arguments)
@@ -110,7 +147,7 @@ public sealed class ScheduledWorker
         // A failed download stays a failure, even when the documents step was only skipped.
         return downloadFailure is null
             ? (exitCode, indexFailure)
-            : (AppConstants.CliExitError, indexFailure ?? downloadFailure);
+            : (AppConstants.CliExitError, downloadFailure);
     }
 
     /// <summary>Downloads new Confluence pages and names the failure, or returns null.</summary>
@@ -123,23 +160,7 @@ public sealed class ScheduledWorker
             return null;
         }
 
-        ScheduledProcessResult guard = await _processRunner.RunAsync(
-            arguments.CliPath,
-            ScheduledWorkerArguments.BuildGuardArguments(
-                arguments.IngestionConfigPath,
-                arguments.SourceKind),
-            Path.Combine(handle.RunDirectory, ScheduledRunPersistence.GuardStandardOutputFileName),
-            Path.Combine(handle.RunDirectory, ScheduledRunPersistence.GuardStandardErrorFileName));
-        if (guard.LaunchError is null && guard.ExitCode == ExitNotDue)
-        {
-            return null;
-        }
-
-        if (guard.LaunchError is not null || guard.ExitCode != AppConstants.CliExitSuccess)
-        {
-            return guard.LaunchError ?? $"GuardExit{guard.ExitCode}";
-        }
-
+        // The sync decides itself whether a download is due, and sees a changed list of sources.
         ScheduledProcessResult sync = await _processRunner.RunAsync(
             arguments.CliPath,
             ScheduledWorkerArguments.BuildSyncArguments(
@@ -194,6 +215,7 @@ public sealed class ScheduledWorker
     private async Task<(int ExitCode, string? FailureKind)> WaitForIndexAsync(SyncRunHandle run)
     {
         int consecutiveReadFailures = 0;
+        bool foundUnknown = false;
         while (true)
         {
             try
@@ -205,10 +227,13 @@ public sealed class ScheduledWorker
                     return ClassifyIndex(snapshot);
                 }
 
-                if (snapshot.IsUnknown)
+                // A stopped run writes its result shortly after its processes ended: look twice.
+                if (snapshot.IsUnknown && foundUnknown)
                 {
                     return (AppConstants.CliExitError, "IndexVanished");
                 }
+
+                foundUnknown = snapshot.IsUnknown;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
                                               JsonException or InvalidDataException)

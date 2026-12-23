@@ -212,6 +212,6 @@ public sealed partial class PagesMutationService
             throw new PageMutationRejectedException(UiStrings.PagesRejectSpaceForeignBaseUrl);
         }
 
-        _ = Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        _ = Process.Start(ShellLauncher.CreateStartInfo(uri.AbsoluteUri));
     }
 }

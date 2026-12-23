@@ -706,10 +706,6 @@ internal static class Program
                     Inputs(("config_path", confluenceConfig)),
                     SyncWorkerArguments.BuildCliArguments(SyncRunKind.Confluence, confluenceConfig, true)),
                 new CapturedLine(
-                    "scheduled.guard",
-                    Inputs(("ingestion_config_path", ingestionConfig), ("source_kind", AppConstants.IngestionSourceKind)),
-                    ScheduledWorkerArguments.BuildGuardArguments(ingestionConfig, AppConstants.IngestionSourceKind)),
-                new CapturedLine(
                     "scheduled.sync",
                     Inputs(("confluence_config_path", confluenceConfig), ("ingestion_config_path", ingestionConfig)),
                     ScheduledWorkerArguments.BuildSyncArguments(confluenceConfig, ingestionConfig)),

@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using CortexCompanion.Constants;
 using CortexCompanion.Localization;
@@ -114,7 +115,7 @@ public sealed class AutomaticUpdateRecordTests
         string olderSuccess = await WriteRunAsync(paths, "000", SyncRunKind.LocalDocuments, 0, SucceededReport);
         string success = await WriteRunAsync(paths, "001", SyncRunKind.LocalDocuments, 1, PartialReport);
         string confluence = await WriteRunAsync(paths, "002", SyncRunKind.Confluence, 0, SucceededReport);
-        for (int index = 10; index < 25; index++)
+        for (int index = 10; index < 10 + AppConstants.SyncRunRetentionCount + 5; index++)
         {
             await WriteRunAsync(paths, $"{index:000}", SyncRunKind.LocalDocuments, 1, string.Empty);
         }
@@ -211,6 +212,136 @@ public sealed class AutomaticUpdateRecordTests
 
         Assert.HasCount(2, entries);
         Assert.AreEqual(ExpectedWithoutReport(exitCode), entries.Single(entry => entry.Id == run.RunId).Status);
+    }
+
+    [TestMethod]
+    public async Task ThirtyHourlyUpdatesStayThirtyAutomaticOperations()
+    {
+        using TemporaryDirectory temporary = new();
+        AppPaths paths = new(temporary.Path);
+        for (int index = 0; index < 34; index++)
+        {
+            string id = $"{index:000}";
+            await SyncWorker.PruneCompletedRunsAsync(Path.Combine(paths.SyncRunsDirectory, id));
+            await WriteRunAsync(paths, id, SyncRunKind.LocalDocuments, 0, SucceededReport);
+            await WriteScheduledAsync(paths, 0, id);
+            // Run identifiers start with the time of the run, to the millisecond.
+            await Task.Delay(5);
+        }
+
+        IReadOnlyList<OperationHistoryEntry> entries = await ReadHistoryAsync(paths);
+
+        Assert.HasCount(30, entries);
+        Assert.IsTrue(entries.All(entry => entry.Kind == UiStrings.HistoryScheduled));
+        Assert.IsTrue(
+            entries.All(entry => entry.Counters != UiStrings.HistoryNoCounters),
+            "Each kept automatic update still has the report of its indexing.");
+    }
+
+    [TestMethod]
+    public async Task ALiveRunIsTheLatestEvenWhenAnotherSortsAfterIt()
+    {
+        using TemporaryDirectory temporary = new();
+        using Process worker = StartLongLivedProcess();
+        try
+        {
+            AppPaths paths = new(temporary.Path);
+            // Sorts after the live run, as a run started while the clock was ahead would.
+            await WriteRunAsync(paths, "zzz", SyncRunKind.LocalDocuments, 0, SucceededReport);
+            SyncRunHandle live = new(
+                "live",
+                Directory.CreateDirectory(Path.Combine(paths.SyncRunsDirectory, "live")).FullName,
+                worker.Id,
+                worker.StartTime.ToUniversalTime(),
+                SyncRunKind.LocalDocuments);
+            SyncWorkerState state = new()
+            {
+                RunId = live.RunId,
+                WorkerProcessId = live.WorkerProcessId,
+                WorkerStartedAt = live.WorkerStartedAt,
+                RunKind = live.RunKind,
+            };
+            await SyncRunPersistence.WriteJsonAtomicAsync(
+                Path.Combine(live.RunDirectory, "worker.json"), state, CancellationToken.None);
+            await SyncRunPersistence.WriteJsonAtomicAsync(
+                Path.Combine(paths.SyncRunsDirectory, "active-run.json"), state, CancellationToken.None);
+
+            SyncRunCoordinator coordinator = new(
+                paths.SyncRunsDirectory,
+                Path.Combine(temporary.Path, "CortexCompanion.exe"));
+
+            SyncRunSnapshot? latest = await coordinator.GetLatestAsync(CancellationToken.None);
+
+            Assert.AreEqual("live", latest?.Handle.RunId);
+            Assert.IsTrue(latest!.IsRunning);
+        }
+        finally
+        {
+            worker.Kill(entireProcessTree: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task AnUnfinishedRunGoesOnceItsWorkerIsGoneAndItIsOlderThanEveryKeptRun()
+    {
+        using TemporaryDirectory temporary = new();
+        using Process worker = StartLongLivedProcess();
+        try
+        {
+            AppPaths paths = new(temporary.Path);
+            string abandoned = await WriteRunAsync(paths, "000", SyncRunKind.LocalDocuments, 0, string.Empty);
+            string alive = await WriteRunAsync(paths, "001", SyncRunKind.LocalDocuments, 0, string.Empty);
+            File.Delete(Path.Combine(abandoned, "result.json"));
+            File.Delete(Path.Combine(alive, "result.json"));
+            await SyncRunPersistence.WriteJsonAtomicAsync(
+                Path.Combine(alive, "worker.json"),
+                new SyncWorkerState
+                {
+                    RunId = "001",
+                    WorkerProcessId = worker.Id,
+                    WorkerStartedAt = worker.StartTime.ToUniversalTime(),
+                    RunKind = SyncRunKind.LocalDocuments,
+                },
+                CancellationToken.None);
+            for (int index = 100; index < 100 + AppConstants.SyncRunRetentionCount; index++)
+            {
+                await WriteRunAsync(paths, $"{index:000}", SyncRunKind.LocalDocuments, 0, SucceededReport);
+            }
+
+            string recent = await WriteRunAsync(paths, "500", SyncRunKind.LocalDocuments, 0, string.Empty);
+            File.Delete(Path.Combine(recent, "result.json"));
+
+            await SyncWorker.PruneCompletedRunsAsync(Path.Combine(paths.SyncRunsDirectory, "999"));
+
+            Assert.IsFalse(Directory.Exists(abandoned), "The worker of this run is gone.");
+            Assert.IsTrue(Directory.Exists(alive), "The worker of this run is still there.");
+            Assert.IsTrue(Directory.Exists(recent), "This run is newer than the kept ones.");
+        }
+        finally
+        {
+            worker.Kill(entireProcessTree: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task AScheduledRunWithoutAResultGoesAfterSevenDays()
+    {
+        using TemporaryDirectory temporary = new();
+        string root = Path.Combine(temporary.Path, "scheduled-runs");
+        string old = CreateScheduledLeftover(root, TimeSpan.FromDays(8));
+        string recent = CreateScheduledLeftover(root, TimeSpan.FromDays(6));
+
+        await new ScheduledRunPersistence(root).CreateAsync();
+
+        Assert.IsFalse(Directory.Exists(old));
+        Assert.IsTrue(Directory.Exists(recent));
+    }
+
+    private static string CreateScheduledLeftover(string root, TimeSpan age)
+    {
+        string name = DateTimeOffset.UtcNow.Subtract(age)
+            .ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture) + "-leftover";
+        return Directory.CreateDirectory(Path.Combine(root, name)).FullName;
     }
 
     private static string ExpectedWithoutReport(int exitCode) => exitCode switch

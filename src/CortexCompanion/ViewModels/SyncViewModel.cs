@@ -700,7 +700,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         _liveRunHandle = snapshot.IsRunning ? snapshot.Handle : null;
         IsSyncRunning = snapshot.IsRunning;
         ApplyProgress(snapshot);
-        RunResult = snapshot.IsCancelled
+        RunResult = LastRunCancelled
             ? UiStrings.SyncCancelled
             : snapshot.IsUnknown
                 ? UiStrings.SyncRunUnknown

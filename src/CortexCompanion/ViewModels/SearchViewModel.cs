@@ -237,7 +237,7 @@ public sealed class SearchViewModel : ViewModelBase
     {
         if (IsSafeTarget(Selected?.OpenTarget))
         {
-            try { Process.Start(new ProcessStartInfo(Selected!.OpenTarget!) { UseShellExecute = true }); }
+            try { Process.Start(ShellLauncher.CreateStartInfo(Selected!.OpenTarget!)); }
             catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
             {
                 FileLogger.Error("Search source could not be opened", exception);

@@ -30,7 +30,7 @@ public sealed class UpdatesViewModel : ViewModelBase
         CheckCommand = check;
         AsyncRelayCommand open = new(() =>
         {
-            Process.Start(new ProcessStartInfo(AppConstants.ReleasesPageUrl) { UseShellExecute = true });
+            Process.Start(ShellLauncher.CreateStartInfo(AppConstants.ReleasesPageUrl));
             return Task.CompletedTask;
         });
         open.ExecutionFailed += (_, _) => Status = UiStrings.UpdateOpenFailed;

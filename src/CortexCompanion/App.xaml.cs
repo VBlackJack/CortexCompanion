@@ -17,6 +17,7 @@ namespace CortexCompanion;
 public partial class App : Application, IDisposable
 {
     private readonly CancellationTokenSource _applicationCancellation = new();
+    private readonly WorkerModeExit _workerExit = new();
     private UnhandledExceptionReporter? _exceptionReporter;
     private bool _isWindowMode;
     private bool _isEnding;
@@ -131,6 +132,7 @@ public partial class App : Application, IDisposable
     /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
+        e.ApplicationExitCode = _workerExit.Resolve(e.ApplicationExitCode);
         ThemeService.StopFollowingWindowsTheme();
         _applicationCancellation.Cancel();
         FileLogger.Info("Cortex Companion shutdown");
@@ -180,6 +182,7 @@ public partial class App : Application, IDisposable
             }
 
             int exitCode;
+            _workerExit.Begin(workerArguments.RunDirectory);
             try
             {
                 SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
@@ -193,6 +196,7 @@ public partial class App : Application, IDisposable
                 exitCode = AppConstants.CliExitError;
             }
 
+            _workerExit.Complete();
             Shutdown(exitCode);
             return true;
         }
@@ -208,11 +212,13 @@ public partial class App : Application, IDisposable
                     paths.ScheduledRunsDirectory))
             {
                 FileLogger.Warn("Scheduled worker arguments were invalid");
+                await ScheduledWorker.TryRecordMissingCliAsync(arguments, paths.ScheduledRunsDirectory);
                 Shutdown(1);
                 return true;
             }
 
             int exitCode;
+            _workerExit.Begin();
             try
             {
                 IProcessRunner processRunner = new ProcessRunner();
@@ -237,6 +243,7 @@ public partial class App : Application, IDisposable
                 exitCode = AppConstants.CliExitError;
             }
 
+            _workerExit.Complete();
             Shutdown(exitCode);
             return true;
         }

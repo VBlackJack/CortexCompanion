@@ -11,15 +11,12 @@ namespace CortexCompanion.Tests.Services;
 public sealed class ScheduledWorkerArgumentsTests
 {
     [TestMethod]
-    public void GuardAndSyncKeepBothParentOptionsBeforeTheirSubcommands()
+    public void SyncKeepsBothParentOptionsBeforeItsSubcommand()
     {
         using TemporaryDirectory temporary = new();
         string ingestionPath = Path.Combine(temporary.Path, "ingestion.toml");
         string confluencePath = Path.Combine(temporary.Path, "confluence.toml");
 
-        IReadOnlyList<string> guard = ScheduledWorkerArguments.BuildGuardArguments(
-            ingestionPath,
-            AppConstants.IngestionSourceKind);
         IReadOnlyList<string> sync = ScheduledWorkerArguments.BuildSyncArguments(
             confluencePath,
             ingestionPath);
@@ -27,17 +24,10 @@ public sealed class ScheduledWorkerArgumentsTests
         CollectionAssert.AreEqual(
             new[]
             {
-                "ingestion", "--config", Path.GetFullPath(ingestionPath), "due", "doc",
-            },
-            guard.ToArray());
-        CollectionAssert.AreEqual(
-            new[]
-            {
                 "confluence", "--config", Path.GetFullPath(confluencePath),
                 "--ingestion-config", Path.GetFullPath(ingestionPath), "sync",
             },
             sync.ToArray());
-        Assert.AreEqual(guard[2], sync[4]);
     }
 
     [TestMethod]

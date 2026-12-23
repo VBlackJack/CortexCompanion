@@ -147,8 +147,16 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
             return null;
         }
 
-        foreach (string runDirectory in Directory.EnumerateDirectories(_runsRoot)
-                     .OrderByDescending(Path.GetFileName, StringComparer.Ordinal))
+        // A run started while the clock was ahead sorts after the live one: the live one wins.
+        string? liveRunDirectory = await FindLiveRunDirectoryAsync(cancellationToken);
+        IEnumerable<string> newestFirst = Directory.EnumerateDirectories(_runsRoot)
+            .OrderByDescending(Path.GetFileName, StringComparer.Ordinal);
+        if (liveRunDirectory is not null)
+        {
+            newestFirst = newestFirst.Prepend(liveRunDirectory);
+        }
+
+        foreach (string runDirectory in newestFirst)
         {
             SyncWorkerState? state;
             try
@@ -355,6 +363,29 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
         }
     }
 
+    private async Task<string?> FindLiveRunDirectoryAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            SyncWorkerState? active = await SyncRunPersistence.ReadJsonAsync<SyncWorkerState>(
+                Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName),
+                cancellationToken);
+            if (active is null || !IsProcessAlive(active.WorkerProcessId, active.WorkerStartedAt))
+            {
+                return null;
+            }
+
+            string runDirectory = ConfineRunDirectory(active.RunId);
+            return Directory.Exists(runDirectory) ? runDirectory : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                          System.Text.Json.JsonException or InvalidOperationException)
+        {
+            FileLogger.Error("The active sync run marker could not be read", exception);
+            return null;
+        }
+    }
+
     private async Task RefuseLiveActiveRunAsync(CancellationToken cancellationToken)
     {
         string activePath = Path.Combine(_runsRoot, SyncRunPersistence.ActiveRunFileName);
@@ -403,7 +434,7 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
         return candidate;
     }
 
-    private static bool IsProcessAlive(int processId, DateTimeOffset expectedStartedAt)
+    internal static bool IsProcessAlive(int processId, DateTimeOffset expectedStartedAt)
     {
         try
         {

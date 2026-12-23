@@ -1,6 +1,7 @@
 // Copyright 2026 Julien Bombled
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using CortexCompanion.Constants;
@@ -14,10 +15,11 @@ public sealed class ScheduledRunPersistence
 {
     internal const string StateFileName = "scheduled-run.json";
     internal const string ResultFileName = "result.json";
-    internal const string GuardStandardOutputFileName = "guard.stdout.txt";
-    internal const string GuardStandardErrorFileName = "guard.stderr.txt";
     internal const string SyncStandardOutputFileName = "sync.stdout.txt";
     internal const string SyncStandardErrorFileName = "sync.stderr.txt";
+    // The leading part of a run identifier, which is when the run started.
+    private const string RunIdTimeFormat = "yyyyMMdd'T'HHmmssfff'Z'";
+    private const int RunIdTimeLength = 19;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static readonly UTF8Encoding Utf8WithoutBom = new(false);
     private readonly string _runsRoot;
@@ -34,7 +36,7 @@ public sealed class ScheduledRunPersistence
     {
         Directory.CreateDirectory(_runsRoot);
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;
-        string runId = $"{startedAt:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid():N}";
+        string runId = $"{startedAt.ToString(RunIdTimeFormat, CultureInfo.InvariantCulture)}-{Guid.NewGuid():N}";
         string runDirectory = ConfineDirectChild(runId);
         Directory.CreateDirectory(runDirectory);
         ScheduledRunState state = new(runId, startedAt);
@@ -113,6 +115,46 @@ public sealed class ScheduledRunPersistence
         return null;
     }
 
+    /// <summary>
+    /// Reads the newest scheduled run with its result, or null when there is none or it cannot be
+    /// read: an older run never speaks for the newest one.
+    /// </summary>
+    internal async Task<(ScheduledRunState State, ScheduledWorkerResult Result)?> ReadLatestCompletedAsync(
+        CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(_runsRoot))
+        {
+            return null;
+        }
+
+        string? directory = Directory.EnumerateDirectories(_runsRoot)
+            .OrderByDescending(Path.GetFileName, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (directory is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            ScheduledRunState? state = await SyncRunPersistence.ReadJsonAsync<ScheduledRunState>(
+                Path.Combine(directory, StateFileName),
+                cancellationToken);
+            ScheduledWorkerResult? result = await SyncRunPersistence.ReadJsonAsync<ScheduledWorkerResult>(
+                Path.Combine(directory, ResultFileName),
+                cancellationToken);
+            return state is not null && result is not null &&
+                string.Equals(state.RunId, Path.GetFileName(directory), StringComparison.Ordinal)
+                    ? (state, result)
+                    : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            FileLogger.Error("The latest scheduled run could not be read", exception);
+            return null;
+        }
+    }
+
     private string ConfineDirectChild(string runId)
     {
         if (string.IsNullOrWhiteSpace(runId) ||
@@ -140,7 +182,14 @@ public sealed class ScheduledRunPersistence
             .OrderByDescending(Path.GetFileName, StringComparer.Ordinal)
             .Skip(Math.Max(0, AppConstants.ScheduledRunRetentionCount - 1))
             .ToArray();
-        foreach (string directory in completed)
+        // A run cut by a shutdown never gets a result. It records no process, so only its age tells.
+        DateTimeOffset oldest = DateTimeOffset.UtcNow - AppConstants.ScheduledRunAbandonedAge;
+        string[] abandoned = Directory.EnumerateDirectories(_runsRoot)
+            .Where(path => !string.Equals(Path.GetFullPath(path), currentRunDirectory, StringComparison.OrdinalIgnoreCase))
+            .Where(path => !File.Exists(Path.Combine(path, ResultFileName)))
+            .Where(path => StartedBefore(Path.GetFileName(path), oldest))
+            .ToArray();
+        foreach (string directory in completed.Concat(abandoned))
         {
             string confined = ConfineDirectChild(Path.GetFileName(directory));
             try
@@ -149,12 +198,23 @@ public sealed class ScheduledRunPersistence
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                FileLogger.Error("A completed scheduled run could not be pruned", exception);
+                FileLogger.Error("A scheduled run could not be pruned", exception);
             }
         }
 
         await Task.CompletedTask;
     }
+
+    // A name that does not tell when the run started is never pruned on age.
+    private static bool StartedBefore(string runId, DateTimeOffset limit) =>
+        runId.Length > RunIdTimeLength &&
+        DateTimeOffset.TryParseExact(
+            runId[..RunIdTimeLength],
+            RunIdTimeFormat,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out DateTimeOffset startedAt) &&
+        startedAt < limit;
 
     private static async Task WriteJsonAtomicAsync<T>(string path, T value)
     {

@@ -132,7 +132,35 @@ public static class SyncWorker
         }
     }
 
-    /// <summary>Removes old completed runs, always keeping the last successful document update.</summary>
+    /// <summary>Records that a run was stopped before its worker could finish it.</summary>
+    /// <remarks>An existing result is never replaced, and a write failure is logged, not thrown.</remarks>
+    /// <param name="runDirectory">The application-owned run directory.</param>
+    public static async Task TryRecordStoppedAsync(string runDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runDirectory);
+        try
+        {
+            await SyncRunPersistence.WriteJsonCreateNewAsync(
+                Path.Combine(runDirectory, SyncRunPersistence.ResultFileName),
+                new SyncWorkerResult
+                {
+                    ExitCode = null,
+                    LaunchError = null,
+                    CompletedAt = DateTimeOffset.UtcNow,
+                    Cancelled = true,
+                },
+                CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("The stopped worker result could not be recorded", exception);
+        }
+    }
+
+    /// <summary>
+    /// Removes old completed runs, always keeping the last successful document update, and the
+    /// older runs that will never complete because their worker is gone.
+    /// </summary>
     /// <remarks>Home reads the date of the last update from that run, however many failed since.</remarks>
     internal static async Task PruneCompletedRunsAsync(string currentRunDirectory)
     {
@@ -159,9 +187,28 @@ public static class SyncWorker
             }
         }
 
-        foreach (string path in completed
-                     .Skip(Math.Max(0, AppConstants.SyncRunRetentionCount - 1))
-                     .Where(path => !string.Equals(path, lastSuccess, StringComparison.Ordinal)))
+        int kept = Math.Max(0, AppConstants.SyncRunRetentionCount - 1);
+        List<string> pruned = completed
+            .Skip(kept)
+            .Where(path => !string.Equals(path, lastSuccess, StringComparison.Ordinal))
+            .ToList();
+        if (kept > 0 && completed.Length >= kept)
+        {
+            // A run cut by a shutdown never gets a result: once older than every kept run, it goes.
+            string oldestKept = Path.GetFileName(completed[kept - 1]);
+            foreach (string path in Directory.EnumerateDirectories(root)
+                         .Where(path => !File.Exists(Path.Combine(path, SyncRunPersistence.ResultFileName)))
+                         .Where(path => string.CompareOrdinal(Path.GetFileName(path), oldestKept) < 0)
+                         .Where(path => !string.Equals(Path.GetFullPath(path), current, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (!await IsWorkerAliveAsync(path))
+                {
+                    pruned.Add(path);
+                }
+            }
+        }
+
+        foreach (string path in pruned)
         {
             string absolute = Path.GetFullPath(path);
             string rootWithSeparator = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
@@ -177,8 +224,27 @@ public static class SyncWorker
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                FileLogger.Error("A completed detached sync run could not be pruned", exception);
+                FileLogger.Error("A detached sync run could not be pruned", exception);
             }
+        }
+    }
+
+    // A state that cannot be read keeps its run: its worker could still be there.
+    private static async Task<bool> IsWorkerAliveAsync(string runDirectory)
+    {
+        try
+        {
+            SyncWorkerState? state = await SyncRunPersistence.ReadJsonAsync<SyncWorkerState>(
+                Path.Combine(runDirectory, SyncRunPersistence.WorkerStateFileName),
+                CancellationToken.None);
+            return state is not null &&
+                SyncRunCoordinator.IsProcessAlive(state.WorkerProcessId, state.WorkerStartedAt);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                          System.Text.Json.JsonException)
+        {
+            FileLogger.Error("An unfinished detached sync run could not be read before pruning", exception);
+            return true;
         }
     }
 

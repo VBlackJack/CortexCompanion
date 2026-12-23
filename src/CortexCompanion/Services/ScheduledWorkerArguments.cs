@@ -24,6 +24,21 @@ public sealed record ScheduledWorkerArguments(
     /// <summary>Parses only the exact private worker shape and validates every absolute path.</summary>
     public static bool TryParse(
         IReadOnlyList<string> arguments,
+        out ScheduledWorkerArguments? result) =>
+        TryParse(arguments, CliPathValidationStatus.Valid, out result);
+
+    /// <summary>
+    /// Parses a command line whose only fault is that cortex.exe is not there any more: every check
+    /// on the shape of the paths still applies. Such a run is recorded as failed, never executed.
+    /// </summary>
+    public static bool TryParseWithMissingCli(
+        IReadOnlyList<string> arguments,
+        out ScheduledWorkerArguments? result) =>
+        TryParse(arguments, CliPathValidationStatus.FileNotFound, out result);
+
+    private static bool TryParse(
+        IReadOnlyList<string> arguments,
+        CliPathValidationStatus expectedCliStatus,
         out ScheduledWorkerArguments? result)
     {
         result = null;
@@ -46,7 +61,7 @@ public sealed record ScheduledWorkerArguments(
             string confluenceConfigPath = NormalizeAbsolutePath(arguments[8]);
             string sourceKind = arguments[10];
             CliPathValidationResult cliValidation = CliPathValidator.Validate(cliPath);
-            if (!cliValidation.IsValid || cliValidation.AbsolutePath is null ||
+            if (cliValidation.Status != expectedCliStatus ||
                 !string.Equals(sourceKind, AppConstants.IngestionSourceKind, StringComparison.Ordinal))
             {
                 return false;
@@ -54,7 +69,7 @@ public sealed record ScheduledWorkerArguments(
 
             result = new ScheduledWorkerArguments(
                 Path.TrimEndingDirectorySeparator(runsRoot),
-                cliValidation.AbsolutePath,
+                cliPath,
                 ingestionConfigPath,
                 confluenceConfigPath,
                 sourceKind);
@@ -84,18 +99,6 @@ public sealed record ScheduledWorkerArguments(
             ConfluenceConfigArgument,
             Path.GetFullPath(confluenceConfigPath),
             SourceKindArgument,
-            sourceKind,
-        ];
-
-    /// <summary>Builds the frozen due-guard command with its parent option before the subcommand.</summary>
-    public static IReadOnlyList<string> BuildGuardArguments(
-        string ingestionConfigPath,
-        string sourceKind) =>
-        [
-            "ingestion",
-            "--config",
-            Path.GetFullPath(ingestionConfigPath),
-            "due",
             sourceKind,
         ];
 

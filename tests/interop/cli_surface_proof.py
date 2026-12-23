@@ -252,14 +252,6 @@ _EXPECTED: dict[str, Expectation] = {
         "confluence",
         {"command": "sync", "force": True, "config": FromInput("config_path", as_path=True)},
     ),
-    "scheduled.guard": Expectation(
-        "ingestion",
-        {
-            "command": "due",
-            "config": FromInput("ingestion_config_path", as_path=True),
-            "source_kind": FromInput("source_kind"),
-        },
-    ),
     "scheduled.sync": Expectation(
         "confluence",
         {

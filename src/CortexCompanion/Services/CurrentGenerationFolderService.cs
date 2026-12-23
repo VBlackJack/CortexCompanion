@@ -70,12 +70,9 @@ public static class CurrentGenerationFolderService
     public static void OpenFolder(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            UseShellExecute = true,
-            ArgumentList = { directory },
-        });
+        ProcessStartInfo startInfo = ShellLauncher.CreateStartInfo("explorer.exe");
+        startInfo.ArgumentList.Add(directory);
+        Process.Start(startInfo);
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

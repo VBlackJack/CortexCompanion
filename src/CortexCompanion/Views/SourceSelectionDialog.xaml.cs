@@ -49,6 +49,8 @@ public partial class SourceSelectionDialog : Window
         SourceSelectionEdit? draft = null)
     {
         InitializeComponent();
+        DialogSizing.LimitToWorkArea(this);
+        LayoutUpdated += (_, _) => FitEditor();
         _spaceKey = space.SpaceKey;
         _originalSelection = space;
         _loadCatalog = loadCatalog;
@@ -67,7 +69,7 @@ public partial class SourceSelectionDialog : Window
         WholeOption.IsChecked = space.Selection == ConfluenceSelection.WholeSpace;
         UpdateCoverage();
         LoadTreeButton.IsEnabled = loadCatalog is not null;
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
         PreviewKeyDown += (_, e) =>
         {
             if (_loading && e.Key == System.Windows.Input.Key.Escape)
@@ -202,5 +204,23 @@ public partial class SourceSelectionDialog : Window
         { ValidationMessage.Text = UiStrings.ManageEmpty; return; }
         SelectionEdit = new SourceSelectionEdit(selection, ids, AdditionalLink.Text.Trim(), updateNow);
         DialogResult = true;
+    }
+
+    // The tree takes what the other rows leave. On a short screen they leave nothing, so the
+    // editor then scrolls above the buttons instead of losing the tree.
+    private void FitEditor()
+    {
+        double needed = ScopeHeader.DesiredSize.Height + ConsequencesPanel.DesiredSize.Height;
+        if (PageSelectionPanel.Visibility == Visibility.Visible)
+        {
+            needed += PageSelectionPanel.Margin.Top + TreeHeader.DesiredSize.Height + LinkPanel.DesiredSize.Height +
+                (double)FindResource("SourceTreeMinHeight");
+        }
+
+        double height = Math.Max(needed, EditorScroll.ActualHeight);
+        if (double.IsNaN(EditorContent.Height) || Math.Abs(EditorContent.Height - height) >= 1)
+        {
+            EditorContent.Height = height;
+        }
     }
 }

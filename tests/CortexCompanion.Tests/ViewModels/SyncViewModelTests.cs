@@ -322,10 +322,12 @@ public sealed class SyncViewModelTests
     }
 
     [TestMethod]
-    public async Task ConfirmedCancelStopsTheWorkerAndReportsTheStoppedState()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ConfirmedCancelStopsTheWorkerAndReportsTheStoppedState(bool resultIsLate)
     {
         using TemporaryDirectory temporary = new();
-        CancellableRunCoordinator coordinator = new();
+        CancellableRunCoordinator coordinator = new() { ResultIsLate = resultIsLate };
         await using SyncViewModel viewModel = CreateViewModel(
             temporary.CreateFakeCli(),
             CreateConfig(temporary),
@@ -831,6 +833,9 @@ public sealed class SyncViewModelTests
 
         public bool CancelResult { get; init; } = true;
 
+        /// <summary>Reads the stopped worker before its result was written.</summary>
+        public bool ResultIsLate { get; init; }
+
         public Task<SyncRunHandle> StartLocalDocumentsAsync(
             string cliPath,
             CancellationToken cancellationToken) =>
@@ -859,7 +864,8 @@ public sealed class SyncViewModelTests
         }
 
         private SyncRunSnapshot Snapshot() => _cancelled
-            ? new SyncRunSnapshot(_handle, string.Empty, string.Empty, false, true, false, null, null, true)
+            ? new SyncRunSnapshot(_handle, string.Empty, string.Empty, false, !ResultIsLate, ResultIsLate, null, null,
+                !ResultIsLate)
             : new SyncRunSnapshot(_handle, string.Empty, string.Empty, true, false, false, null, null);
     }
 }

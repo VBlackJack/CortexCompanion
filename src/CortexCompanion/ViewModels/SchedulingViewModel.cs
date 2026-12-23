@@ -52,6 +52,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     private bool _isReadOnly = true;
     private bool _isChecked;
     private bool _targetAllowsMutation;
+    private bool _isLastResultUnconfirmed;
 
     /// <summary>Initializes the scheduling projection with an exact task boundary and optional mutation contract.</summary>
     public SchedulingViewModel(
@@ -239,8 +240,6 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             if (SetProperty(ref _isReadOnly, value))
             {
-                OnPropertyChanged(nameof(CanCreateOrUpdate));
-                OnPropertyChanged(nameof(CanDelete));
                 NotifyCommandAvailability();
             }
         }
@@ -253,10 +252,11 @@ public sealed class SchedulingViewModel : ViewModelBase
         _targetAllowsMutation &&
         !IsBusy;
 
-    /// <summary>Gets whether the current owned task can be safely deleted.</summary>
-    public bool CanDelete => !IsReadOnly &&
-        IsConfigured &&
-        _targetAllowsMutation &&
+    /// <summary>
+    /// Gets whether the current owned task can be safely deleted. Turning it off needs no Cortex:
+    /// a task must stay removable when Cortex is missing or refused.
+    /// </summary>
+    public bool CanDelete => _targetAllowsMutation &&
         _snapshot.Exists &&
         _snapshot.IsOwned &&
         !IsBusy;
@@ -462,8 +462,30 @@ public sealed class SchedulingViewModel : ViewModelBase
             : snapshot.LastRunTime is null
                 ? UiStrings.ValueUnknown
                 : UiStrings.FormatSchedulingDateTime(snapshot.LastRunTime.Value);
-        LastResultText = FormatLastResult(snapshot.LastTaskResult);
+        _isLastResultUnconfirmed = await IsFromPreviousVersionAsync(snapshot);
+        LastResultText = _isLastResultUnconfirmed
+            ? UiStrings.ValueUnknown
+            : FormatLastResult(snapshot.LastTaskResult);
         ApplyBanner(snapshot);
+    }
+
+    // A previous version wrote "success" or "skipped" without saying what it indexed: the number
+    // Windows kept for that run must not be read with the words of this version.
+    private async Task<bool> IsFromPreviousVersionAsync(ScheduledTaskSnapshot snapshot)
+    {
+        if (snapshot.IsRunning || snapshot.LastRunTime is not { } lastRunTime ||
+            snapshot.LastTaskResult is null or TaskHasNotRun)
+        {
+            return false;
+        }
+
+        (ScheduledRunState State, ScheduledWorkerResult Result)? record =
+            await _runPersistence.ReadLatestCompletedAsync(_applicationCancellation);
+        return record is { } run &&
+            (run.State.StartedAt - lastRunTime).Duration() <= AppConstants.ScheduledRunMatchWindow &&
+            run.Result.ExitCode is TaskSucceeded or TaskSkipped &&
+            run.State.IndexRunId is null &&
+            run.Result.FailureKind is null;
     }
 
     private void ApplyBanner(ScheduledTaskSnapshot snapshot)
@@ -486,7 +508,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         }
 
         bool needsSaving = snapshot.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration;
-        bool lastFailed = !snapshot.IsRunning && IsFailure(snapshot.LastTaskResult);
+        bool unconfirmed = _isLastResultUnconfirmed;
+        bool lastFailed = !snapshot.IsRunning && !unconfirmed && IsFailure(snapshot.LastTaskResult);
         List<string> detail = [];
         if (needsSaving)
         {
@@ -505,12 +528,14 @@ public sealed class SchedulingViewModel : ViewModelBase
         else if (snapshot.LastRunTime is not null &&
                  snapshot.LastTaskResult is not (null or TaskHasNotRun))
         {
-            detail.Add(UiStrings.FormatSchedulingLast(LastRunText, LastResultText));
+            detail.Add(unconfirmed
+                ? UiStrings.FormatSchedulingLastRunOnly(LastRunText)
+                : UiStrings.FormatSchedulingLast(LastRunText, LastResultText));
         }
 
         StatusSeverity severity = needsSaving || (isOn && lastFailed)
             ? StatusSeverity.Warning
-            : isOn ? StatusSeverity.Success : StatusSeverity.Info;
+            : isOn && !unconfirmed ? StatusSeverity.Success : StatusSeverity.Info;
         ShowBanner(severity, isOn ? UiStrings.SchedulingOnTitle : UiStrings.SchedulingOffTitle, detail);
     }
 

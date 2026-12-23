@@ -49,6 +49,31 @@
                     <TextBlock Text="{x:Static localization:UiStrings.SchedulingWhatRuns}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap" />
+                    <controls:ActionRow Margin="{StaticResource MarginSectionTop}"
+                                        Visibility="{Binding HasOwnedTask, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button x:Name="TurnOffScheduleButton"
+                                Content="{x:Static localization:UiStrings.SchedulingDelete}"
+                                AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingDelete}"
+                                Command="{Binding DeleteCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </controls:ActionRow>
+                    <TextBlock Text="{Binding OperationMessage}"
+                               accessibility:LiveRegionBehavior.Announcement="{Binding OperationMessage}"
+                               TextWrapping="Wrap"
+                               Margin="{StaticResource MarginSectionTop}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOperationMessageError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -105,30 +130,7 @@
                                 AutomationProperties.Name="{Binding PrimaryActionText}"
                                 Command="{Binding CreateOrUpdateCommand}"
                                 Style="{StaticResource PrimaryButtonStyle}" />
-                        <Button x:Name="TurnOffScheduleButton"
-                                Content="{x:Static localization:UiStrings.SchedulingDelete}"
-                                AutomationProperties.Name="{x:Static localization:UiStrings.SchedulingDelete}"
-                                Command="{Binding DeleteCommand}"
-                                Visibility="{Binding HasOwnedTask, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
                     </controls:ActionRow>
-                    <TextBlock Text="{Binding OperationMessage}"
-                               accessibility:LiveRegionBehavior.Announcement="{Binding OperationMessage}"
-                               TextWrapping="Wrap"
-                               Margin="{StaticResource MarginSectionTop}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsOperationMessageError}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
                 </StackPanel>
             </Border>
 

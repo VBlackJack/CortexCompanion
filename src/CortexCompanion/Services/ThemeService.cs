@@ -84,9 +84,35 @@ public static class ThemeService
     /// <summary>Restores the default high contrast reader.</summary>
     internal static void ResetHighContrastReader() => HighContrastReader = ReadHighContrast;
 
+    /// <summary>Gets or sets how a title bar is painted (seam for tests).</summary>
+    internal static Action<Window, bool> TitleBarPainter { get; set; } = DarkTitleBarService.Apply;
+
+    /// <summary>
+    /// Gives the title bar of a window the theme being shown, a preview that is not saved included.
+    /// Before any theme was applied, the Windows setting decides.
+    /// </summary>
+    public static void ApplyTitleBar(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        string? preference;
+        lock (FollowLock)
+        {
+            preference = _themedPreference;
+        }
+
+        TitleBarPainter(
+            window,
+            string.Equals(ResolveEffectiveTheme(preference), AppConstants.ThemeDark, StringComparison.Ordinal));
+    }
+
     /// <summary>Applies the resolved theme dictionary to the application and updates open title bars.</summary>
     public static void ApplyTheme(Application? application, string? configuredTheme)
     {
+        lock (FollowLock)
+        {
+            _themedPreference = configuredTheme;
+        }
+
         if (application is null)
         {
             return;
@@ -101,7 +127,7 @@ public static class ThemeService
         Collection<ResourceDictionary> merged = application.Resources.MergedDictionaries;
         ResourceDictionary next = new() { Source = new Uri(targetSource, UriKind.Relative) };
         ApplyContrastPreference(next);
-        WatchHighContrast(application, configuredTheme);
+        WatchHighContrast(application);
 
         int existingIndex = -1;
         for (int index = 0; index < merged.Count; index++)
@@ -179,12 +205,11 @@ public static class ThemeService
         });
     }
 
-    private static void WatchHighContrast(Application application, string? configuredTheme)
+    private static void WatchHighContrast(Application application)
     {
         lock (FollowLock)
         {
             _themedApplication = application;
-            _themedPreference = configuredTheme;
             if (!_watchesHighContrast)
             {
                 SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;

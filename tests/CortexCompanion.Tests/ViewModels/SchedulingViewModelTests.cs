@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Xml.Linq;
 using CortexCompanion.Constants;
 using CortexCompanion.Interfaces;
 using CortexCompanion.Localization;
@@ -31,7 +32,7 @@ public sealed class SchedulingViewModelTests
     }
 
     [TestMethod]
-    public async Task ReadOnlyModeKeepsStateVisibleAndDisablesEveryMutation()
+    public async Task ReadOnlyModeKeepsStateVisibleAndOnlyLetsTheTaskBeTurnedOff()
     {
         using TemporaryDirectory temporary = new();
         StubTaskScheduler scheduler = new(ActiveSnapshot(lastResult: 3));
@@ -42,12 +43,12 @@ public sealed class SchedulingViewModelTests
         Assert.AreEqual(UiStrings.SchedulingStateActive, viewModel.StateText);
         Assert.AreEqual(UiStrings.SchedulingResultNothingToDo, viewModel.LastResultText);
         Assert.IsFalse(viewModel.CanCreateOrUpdate);
-        Assert.IsFalse(viewModel.CanDelete);
+        Assert.IsTrue(viewModel.CanDelete);
         Assert.HasCount(1, scheduler.ReadContracts);
     }
 
     [TestMethod]
-    public async Task MissingConfigurationStillReadsStateAndDisablesEveryMutation()
+    public async Task MissingConfigurationStillReadsStateAndOnlyLetsTheTaskBeTurnedOff()
     {
         using TemporaryDirectory temporary = new();
         StubTaskScheduler scheduler = new(ActiveSnapshot(lastResult: 0)) { UseNullContract = true };
@@ -59,7 +60,7 @@ public sealed class SchedulingViewModelTests
         Assert.IsFalse(viewModel.IsConfigured);
         Assert.AreEqual(UiStrings.SchedulingNotConfigured, viewModel.NotConfiguredMessage);
         Assert.IsFalse(viewModel.CanCreateOrUpdate);
-        Assert.IsFalse(viewModel.CanDelete);
+        Assert.IsTrue(viewModel.CanDelete);
         Assert.IsNull(scheduler.ReadContracts[0]);
     }
 
@@ -420,7 +421,7 @@ public sealed class SchedulingViewModelTests
         await readOnly.InitializeAsync(isReadOnly: true, CancellationToken.None);
         Assert.AreEqual(StatusSeverity.Success, readOnly.BannerSeverity);
         Assert.IsFalse(readOnly.CreateOrUpdateCommand.CanExecute(null));
-        Assert.IsFalse(readOnly.DeleteCommand.CanExecute(null));
+        Assert.IsTrue(readOnly.DeleteCommand.CanExecute(null));
 
         SchedulingViewModel noCortex = CreateViewModel(
             temporary,
@@ -428,6 +429,106 @@ public sealed class SchedulingViewModelTests
         await noCortex.InitializeAsync(isReadOnly: false, CancellationToken.None);
         Assert.AreEqual(StatusSeverity.Success, noCortex.BannerSeverity);
         Assert.IsFalse(noCortex.CreateOrUpdateCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public async Task TheScheduleCanBeTurnedOffWithoutCortexButNeverForAnotherOwner()
+    {
+        using TemporaryDirectory temporary = new();
+        StubTaskScheduler owned = new(ActiveSnapshot(0)) { UseNullContract = true };
+        SchedulingViewModel viewModel = CreateViewModel(temporary, owned);
+        await viewModel.InitializeAsync(isReadOnly: true, CancellationToken.None);
+
+        Assert.IsTrue(viewModel.DeleteCommand.CanExecute(null));
+        viewModel.DeleteCommand.Execute(null);
+        await WaitUntilAsync(() => owned.DeleteCallCount == 1 && !viewModel.IsBusy);
+
+        StubTaskScheduler foreign = new(CollisionSnapshot()) { UseNullContract = true };
+        SchedulingViewModel refused = CreateViewModel(temporary, foreign);
+        await refused.InitializeAsync(isReadOnly: true, CancellationToken.None);
+
+        Assert.IsFalse(refused.CanDelete);
+        Assert.IsFalse(refused.DeleteCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    [DataRow("fr", 0, 0, null, null, 0, true, "Dernière exécution le {0}.")]
+    [DataRow("en", 0, 3, null, null, 1, true, "Last run on {0}.")]
+    [DataRow("fr", 0, 1, null, null, 1, false, null)]
+    [DataRow("fr", 0, 0, null, "index-run", 0, false, null)]
+    [DataRow("fr", 0, 3, "IndexLocked", null, 3, false, null)]
+    [DataRow("fr", -60, 0, null, null, 1, false, null)]
+    [DataRow("fr", 0, null, null, null, 1, false, null)]
+    public async Task AResultOfThePreviousVersionIsShownAsADateOnly(
+        string language,
+        int recordOffsetMinutes,
+        int? recordExit,
+        string? failureKind,
+        string? indexRunId,
+        int taskResult,
+        bool dateOnly,
+        string? sentence)
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        try
+        {
+            using TemporaryDirectory temporary = new();
+            ScheduledRunPersistence persistence = new(Path.Combine(temporary.Path, "scheduled-runs"));
+            ScheduledRunHandle run = await persistence.CreateAsync();
+            if (indexRunId is not null)
+            {
+                await persistence.RecordIndexRunAsync(run, indexRunId);
+            }
+
+            if (recordExit is int exit)
+            {
+                await persistence.CompleteAsync(run, new ScheduledWorkerResult(exit, DateTimeOffset.UtcNow, failureKind));
+            }
+
+            StubTaskScheduler scheduler = new(ActiveSnapshot(taskResult) with
+            {
+                LastRunTime = run.StartedAt.AddMinutes(recordOffsetMinutes),
+            });
+            SchedulingViewModel viewModel = CreateViewModel(temporary, scheduler, persistence: persistence);
+
+            await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+
+            string last = viewModel.BannerDetail.Split(Environment.NewLine)[^1];
+            if (dateOnly)
+            {
+                Assert.AreEqual(string.Format(CultureInfo.CurrentCulture, sentence!, viewModel.LastRunText), last);
+                Assert.AreEqual(StatusSeverity.Info, viewModel.BannerSeverity);
+                Assert.AreEqual(UiStrings.ValueUnknown, viewModel.LastResultText);
+            }
+            else
+            {
+                Assert.AreEqual(UiStrings.FormatSchedulingLast(viewModel.LastRunText, viewModel.LastResultText), last);
+                Assert.AreNotEqual(UiStrings.ValueUnknown, viewModel.LastResultText);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [TestMethod]
+    public void TheTurnOffButtonIsNotHiddenWithTheCortexSettings()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "CortexCompanion.sln")))
+        {
+            root = root.Parent;
+        }
+
+        XDocument view = XDocument.Load(Path.Combine(
+            root!.FullName, "src", "CortexCompanion", "Views", "SchedulingView.xaml"));
+        XElement button = view.Descendants().Single(element =>
+            element.Attributes().Any(attribute => attribute.Value == "TurnOffScheduleButton"));
+
+        Assert.IsFalse(button.Ancestors().Any(element =>
+            element.Attribute("Visibility")?.Value.Contains("IsConfigured", StringComparison.Ordinal) == true));
     }
 
     [TestMethod]

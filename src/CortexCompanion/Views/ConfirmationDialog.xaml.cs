@@ -29,7 +29,7 @@ public partial class ConfirmationDialog : Window
         InputLabelText.Text = inputLabel ?? string.Empty;
         _expectedText = expectedText;
         ConfirmButton.IsEnabled = !usesTypedInput;
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
     }
 
     /// <summary>Creates a two-button confirmation without typed input, optionally with verb labels.</summary>

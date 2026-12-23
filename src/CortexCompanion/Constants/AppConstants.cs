@@ -207,10 +207,16 @@ public static class AppConstants
     public const string ProfileFailureStandardErrorKey = "cortex.profile.stderr";
 
     /// <summary>Gets the number of completed sync runs retained locally.</summary>
-    public const int SyncRunRetentionCount = 10;
+    public const int SyncRunRetentionCount = 30;
 
     /// <summary>Gets the independently bounded number of completed scheduled runs retained locally.</summary>
-    public const int ScheduledRunRetentionCount = 10;
+    public const int ScheduledRunRetentionCount = 30;
+
+    /// <summary>Gets the age after which a scheduled run without a result is taken as abandoned.</summary>
+    public static readonly TimeSpan ScheduledRunAbandonedAge = TimeSpan.FromDays(7);
+
+    /// <summary>Gets how far a scheduled run record may start from the last run Windows reports.</summary>
+    public static readonly TimeSpan ScheduledRunMatchWindow = TimeSpan.FromMinutes(5);
 
     /// <summary>Gets the application-owned Task Scheduler folder name.</summary>
     public const string ScheduledTaskFolderName = "CortexCompanion";
