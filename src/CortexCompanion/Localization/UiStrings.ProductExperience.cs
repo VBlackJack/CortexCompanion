@@ -29,10 +29,6 @@ public static partial class UiStrings
     public static string ExperienceTechnical => GetString(nameof(ExperienceTechnical));
     /// <summary>Gets localized ExperienceSeparate text.</summary>
     public static string ExperienceSeparate => GetString(nameof(ExperienceSeparate));
-    /// <summary>Gets localized ExperienceRemoveFilters text.</summary>
-    public static string ExperienceRemoveFilters => GetString(nameof(ExperienceRemoveFilters));
-    /// <summary>Gets localized ExperienceSources text.</summary>
-    public static string ExperienceSources => GetString(nameof(ExperienceSources));
     /// <summary>Gets localized ExperienceResize text.</summary>
     public static string ExperienceResize => GetString(nameof(ExperienceResize));
     /// <summary>Gets localized ExperienceSelection text.</summary>

@@ -421,21 +421,30 @@ Copies kept: {1:N0}.</value></data>
   <data name="ShortcutSaveHint" xml:space="preserve"><value>Shortcut: Ctrl+S</value></data>
   <data name="SearchNavigation" xml:space="preserve"><value>Search</value></data>
   <data name="SearchQuery" xml:space="preserve"><value>Question or keywords</value></data>
-  <data name="SearchSection" xml:space="preserve"><value>Section (optional)</value></data>
+  <data name="SearchSection" xml:space="preserve"><value>Section</value></data>
   <data name="SearchSource" xml:space="preserve"><value>Source</value></data>
   <data name="SearchAll" xml:space="preserve"><value>All sources</value></data>
-  <data name="SearchNotes" xml:space="preserve"><value>Local documents</value></data>
-  <data name="SearchDocuments" xml:space="preserve"><value>Collected documents</value></data>
+  <data name="SearchNotes" xml:space="preserve"><value>Notes (.md)</value></data>
+  <data name="SearchDocuments" xml:space="preserve"><value>PDF files and Confluence pages</value></data>
   <data name="SearchSubmit" xml:space="preserve"><value>Search</value></data>
   <data name="SearchOpen" xml:space="preserve"><value>Open the source</value></data>
   <data name="SearchResults" xml:space="preserve"><value>Search results</value></data>
-  <data name="SearchReady" xml:space="preserve"><value>Enter a question to search the indexed documents.</value></data>
+  <data name="SearchReady" xml:space="preserve"><value>Ask a question or type a few words.</value></data>
+  <data name="SearchResultsFormat" xml:space="preserve"><value>{0} results in {1} s</value></data>
+  <data name="SearchOneResultFormat" xml:space="preserve"><value>1 result in {0} s</value></data>
+  <data name="SearchNoResult" xml:space="preserve"><value>No result</value></data>
+  <data name="SearchStaleFormat" xml:space="preserve"><value>Results for "{0}".</value></data>
+  <data name="SearchStaleHint" xml:space="preserve"><value>Press Enter to search again.</value></data>
+  <data name="SearchFiltersCountFormat" xml:space="preserve"><value>Filters ({0})</value></data>
+  <data name="SearchAllSections" xml:space="preserve"><value>All sections</value></data>
+  <data name="SearchClearFilters" xml:space="preserve"><value>Clear the filters</value></data>
+  <data name="SearchTryOtherWords" xml:space="preserve"><value>Try other words, or fewer of them.</value></data>
+  <data name="SearchDegradedMethod" xml:space="preserve"><value>The most precise method did not work. These results are sorted by meaning and words.</value></data>
   <data name="SearchRunning" xml:space="preserve"><value>Searching...</value></data>
-  <data name="SearchComplete" xml:space="preserve"><value>Results available. Select a document to open its source.</value></data>
-  <data name="SearchEmpty" xml:space="preserve"><value>No results for this search and these filters.</value></data>
-  <data name="SearchDegraded" xml:space="preserve"><value>Results available with degraded ranking. Check the Cortex diagnostics.</value></data>
-  <data name="SearchFailed" xml:space="preserve"><value>Search unavailable. Open Settings to check that Cortex is connected, or Synchronization to update the documents, then try again.</value></data>
-  <data name="SearchTimeout" xml:space="preserve"><value>The search timed out. Raise the CLI timeout in Settings.</value></data>
+  <data name="SearchEmpty" xml:space="preserve"><value>Nothing was found for this question.</value></data>
+  <data name="SearchDegraded" xml:space="preserve"><value>These results may be less well sorted than usual. Updating your documents repairs it.</value></data>
+  <data name="SearchFailed" xml:space="preserve"><value>Search did not work. Try again; if it continues, check Cortex in Settings.</value></data>
+  <data name="SearchTimeout" xml:space="preserve"><value>Search took too long. Try again. You can also allow more time in Settings, up to {0} seconds.</value></data>
   <data name="SearchCancelled" xml:space="preserve"><value>Search stopped.</value></data>
   <data name="SearchOpenFailed" xml:space="preserve"><value>This source could not be opened.</value></data>
   <data name="FreshnessPublished" xml:space="preserve"><value>Published generation</value></data>
@@ -445,18 +454,14 @@ Copies kept: {1:N0}.</value></data>
   <data name="FreshnessPending" xml:space="preserve"><value>The published generation is waiting for a confirmed successful indexing.</value></data>
   <data name="FreshnessUnknown" xml:space="preserve"><value>The match between publication and indexing is not confirmed.</value></data>
   <data name="SearchUnavailable" xml:space="preserve"><value>Connect a compatible version of Cortex in Settings to enable search.</value></data>
-  <data name="SearchCriteriaChanged" xml:space="preserve"><value>The criteria have changed. Run the search again to show the matching results.</value></data>
-  <data name="SearchExecutedFormat" xml:space="preserve"><value>Last search: {0} | Section: {1} | Source: {2}</value></data>
-  <data name="SearchRetrievalMode" xml:space="preserve"><value>Retrieval mode</value></data>
-  <data name="SearchModeAuto" xml:space="preserve"><value>Auto (Default)</value></data>
-  <data name="SearchModeVector" xml:space="preserve"><value>Vector</value></data>
-  <data name="SearchModeHybrid" xml:space="preserve"><value>Hybrid</value></data>
-  <data name="SearchModeRerank" xml:space="preserve"><value>Hybrid + Rerank</value></data>
-  <data name="SearchSummaryFormat" xml:space="preserve"><value>Mode: {0} ({1} ms)</value></data>
+  <data name="SearchRetrievalMode" xml:space="preserve"><value>Method</value></data>
+  <data name="SearchModeAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="SearchModeVector" xml:space="preserve"><value>By meaning</value></data>
+  <data name="SearchModeHybrid" xml:space="preserve"><value>By meaning and words</value></data>
+  <data name="SearchModeRerank" xml:space="preserve"><value>Most precise, slower</value></data>
   <data name="SearchSourceUnavailable" xml:space="preserve"><value>This result provides no link to open. Its reference appears under the title.</value></data>
-  <data name="SearchSourceMissing" xml:space="preserve"><value>The source file could not be found. Check its location, then synchronize the local database.</value></data>
+  <data name="SearchSourceMissing" xml:space="preserve"><value>This file is no longer there. Update your documents.</value></data>
   <data name="SearchSourceBlocked" xml:space="preserve"><value>Opening this target is not allowed. Check its reference under the title.</value></data>
-  <data name="SearchGoToSync" xml:space="preserve"><value>Open Synchronization</value></data>
   <data name="SettingsGoToConfluence" xml:space="preserve"><value>Open My sources</value></data>
   <data name="HomeNavigation" xml:space="preserve"><value>Home</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Your knowledge base</value></data>
@@ -517,7 +522,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="UpdateCheck" xml:space="preserve"><value>Check for updates</value></data>
   <data name="UpdateOpen" xml:space="preserve"><value>Open the official download</value></data>
   <data name="UpdateHelp" xml:space="preserve"><value>The check contacts GitHub only at your request. The shared installer updates Cortex and Companion; no automatic installation.</value></data>
-  <data name="SearchAdvanced" xml:space="preserve"><value>Advanced filters</value></data>
+  <data name="SearchAdvanced" xml:space="preserve"><value>Filters</value></data>
   <data name="SearchCopy" xml:space="preserve"><value>Copy the excerpt and its reference</value></data>
   <data name="SearchCopied" xml:space="preserve"><value>Excerpt and reference copied.</value></data>
   <data name="SearchCopyFailed" xml:space="preserve"><value>The clipboard is unavailable. Try again.</value></data>
@@ -737,8 +742,6 @@ Copies kept: {1:N0}.</value></data>
   <data name="ExperienceConfluence" xml:space="preserve"><value>Confluence sources</value></data>
   <data name="ExperienceTechnical" xml:space="preserve"><value>Cortex connection and advanced settings</value></data>
   <data name="ExperienceSeparate" xml:space="preserve"><value>Run a separate step</value></data>
-  <data name="ExperienceRemoveFilters" xml:space="preserve"><value>Remove search filters</value></data>
-  <data name="ExperienceSources" xml:space="preserve"><value>Check my sources</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Resize results and preview</value></data>
   <data name="ExperienceSelection" xml:space="preserve"><value>Pages chosen: {0}. Subpages included: {1}. {2}.</value></data>
   <data name="ExperienceSelectionUnknown" xml:space="preserve"><value>Page coverage has not been measured yet.</value></data>

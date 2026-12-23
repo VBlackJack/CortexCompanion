@@ -95,8 +95,9 @@
     <CornerRadius x:Key="CornerRadiusStripe">9,0,0,9</CornerRadius>
     <CornerRadius x:Key="CornerRadiusAccentBar">2</CornerRadius>
     <GridLength x:Key="NavigationPaneWidth">220</GridLength>
-    <GridLength x:Key="SearchFormHeight">Auto</GridLength>
-    <system:Double x:Key="SearchFormMaxHeight">216</system:Double>
+    <system:Double x:Key="SearchLineHeight">18</system:Double>
+    <system:Double x:Key="SearchTwoLinesHeight">36</system:Double>
+    <Thickness x:Key="MarginPlaceholder">11,0</Thickness>
     <GridLength x:Key="StatusBarHeight">Auto</GridLength>
     <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />

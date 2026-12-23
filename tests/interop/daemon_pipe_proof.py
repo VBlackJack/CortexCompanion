@@ -18,7 +18,12 @@ COMPANION = Path(__file__).resolve().parents[2]
 CORTEX = Path(os.environ.get("CORTEX_CHECKOUT", COMPANION.parent / "Cortex")).resolve()
 sys.path.insert(0, str(CORTEX))
 
-from daemon_client import DaemonPaths, daemon_address, write_token  # noqa: E402
+from daemon_client import (  # noqa: E402
+    DaemonPaths,
+    configuration_fingerprint,
+    daemon_address,
+    write_token,
+)
 from daemon_contract import (  # noqa: E402
     ENDPOINT_SUFFIX_ENV,
     PROTOCOL_VERSION,
@@ -33,6 +38,22 @@ PROBE = (
     COMPANION
     / "tests/CortexCompanion.LockProbe/bin/Debug/net10.0-windows/CortexCompanion.LockProbe.exe"
 )
+
+
+WARM_UP_LIMIT_SECONDS = 30.0
+
+
+def _search(env: dict[str, str], *configuration: str) -> subprocess.CompletedProcess[str]:
+    """Search through the pipe only: the probe fails when the client falls back to the command."""
+    return subprocess.run(
+        [str(PROBE), "daemon-search", "architecture", "docs", "doc", *configuration],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
 
 
 def _fail(message: str) -> int:
@@ -73,6 +94,7 @@ def _build_env(root: Path) -> dict[str, str]:
 def _start_daemon_thread(
     env: dict[str, str],
     cancel_seen: threading.Event,
+    warm_up_gate: threading.Event,
 ) -> tuple[DaemonRuntime, threading.Thread, list[int | str]]:
     paths = DaemonPaths.from_environ(env)
     token = write_token(paths)
@@ -122,6 +144,8 @@ def _start_daemon_thread(
     runtime._server = object()  # type: ignore[assignment]
     runtime._desktop_search = deterministic_search
     runtime._ready.set()
+    # The model "loads" until the proof releases it, so the reply says the service is not ready.
+    runtime._warm_up = lambda: warm_up_gate.wait(timeout=WARM_UP_LIMIT_SECONDS)
 
     def _no_prepare(_self: DaemonRuntime) -> Any:
         return runtime._server
@@ -184,7 +208,8 @@ def main() -> int:
         print("PASS daemon environment_fingerprint parity")
 
         cancel_seen = threading.Event()
-        runtime, thread, result_holder = _start_daemon_thread(env, cancel_seen)
+        warm_up_gate = threading.Event()
+        runtime, thread, result_holder = _start_daemon_thread(env, cancel_seen, warm_up_gate)
         try:
             # 2. Wait for C# daemon-status handshake to succeed.
             status_payload: dict[str, Any] | None = None
@@ -234,16 +259,22 @@ def main() -> int:
                 return _fail(f"expected reason {REJECT_TOKEN!r}, got {bad_result['RejectionReason']!r}")
             print("PASS daemon rejects bad token from C#")
 
-            # 4. Search over Named Pipe returns exact desktop SearchResponse without ProcessRunner.
-            search_proc = subprocess.run(
-                [str(PROBE), "daemon-search", "architecture", "docs", "doc"],
-                env=env,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=15,
-                check=True,
-            )
+            # 4. A service that still loads receives no search.
+            early_proc = _search(env)
+            if early_proc.returncode == 0 or "ProcessRunner should not be invoked" not in early_proc.stderr:
+                return _fail(f"a service that is not ready was searched: {early_proc.stdout}")
+            print("PASS daemon not ready is left to the command")
+            warm_up_gate.set()
+            deadline = time.monotonic() + 15.0
+            while not runtime._warmed and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if not runtime._warmed:
+                return _fail("daemon never became ready")
+
+            # 5. Search over Named Pipe returns exact desktop SearchResponse without ProcessRunner.
+            search_proc = _search(env)
+            if search_proc.returncode != 0:
+                return _fail(f"daemon search failed: {search_proc.stderr.strip()}")
             search_result = json.loads(search_proc.stdout)
             if search_result["contract_version"] != CONTRACT_VERSION or search_result["mode"] != "hybrid":
                 return _fail(f"unexpected daemon search payload: {search_result}")
@@ -251,7 +282,27 @@ def main() -> int:
                 return _fail(f"unexpected search hits: {search_result}")
             print("PASS daemon desktop/search validated by C# SearchClient")
 
-            # 5. Client cancellation fires OperationCanceledException promptly without waiting 2.5s.
+            # 6. Another environment is served when it resolves the same settings, and only then.
+            same_settings = {**env, "CORTEX_KB_PATH": str(root / "kb")}
+            if environment_fingerprint(same_settings) == runtime.environment:
+                return _fail("the two environments of the configuration proof are the same")
+            matching = configuration_fingerprint(same_settings)
+            if matching is None or matching != runtime.configuration:
+                return _fail(f"expected equal settings: {matching!r} and {runtime.configuration!r}")
+            matching_proc = _search(same_settings, matching)
+            if matching_proc.returncode != 0:
+                return _fail(f"same settings refused: {matching_proc.stderr.strip()}")
+            (root / "other-kb").mkdir()
+            other_settings = {**env, "CORTEX_KB_PATH": str(root / "other-kb")}
+            other = configuration_fingerprint(other_settings)
+            if other is None or other == runtime.configuration:
+                return _fail(f"expected other settings, got {other!r}")
+            other_proc = _search(other_settings, other)
+            if other_proc.returncode == 0 or "ProcessRunner should not be invoked" not in other_proc.stderr:
+                return _fail(f"other settings were served: {other_proc.stdout}")
+            print("PASS daemon accepts the same settings and refuses other ones")
+
+            # 7. Client cancellation fires OperationCanceledException promptly without waiting 2.5s.
             t0 = time.monotonic()
             cancel_proc = subprocess.run(
                 [str(PROBE), "daemon-cancel", "__slow_cancel__", "150"],
@@ -267,10 +318,11 @@ def main() -> int:
                 return _fail(f"cancellation took too long or failed: out={cancel_proc.stdout!r} elapsed={elapsed:.2f}s")
             print("PASS daemon search cancellation")
         finally:
+            warm_up_gate.set()
             runtime.request_drain("proof_done")
             thread.join(timeout=10.0)
 
-        # 6. Stopped daemon falls back transparently to ProcessRunner.
+        # 8. Stopped daemon falls back transparently to ProcessRunner.
         paths = DaemonPaths.from_environ(env)
         if paths.token.exists():
             paths.token.unlink()

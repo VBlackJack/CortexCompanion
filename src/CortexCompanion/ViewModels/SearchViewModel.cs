@@ -5,8 +5,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using CortexCompanion.Commands;
+using CortexCompanion.Constants;
 using CortexCompanion.Localization;
 using CortexCompanion.Logging;
+using CortexCompanion.Models;
 using CortexCompanion.Services;
 
 namespace CortexCompanion.ViewModels;
@@ -14,20 +16,30 @@ namespace CortexCompanion.ViewModels;
 /// <summary>Searches only the current runtime and never retains results after a failed request.</summary>
 public sealed class SearchViewModel : ViewModelBase
 {
+    private const string VectorOnlyMode = "vector-only";
+
     private readonly SearchClient? _client;
+    private readonly CompanionRuntimeStatus? _runtimeStatus;
+    private readonly SearchServiceStarter? _starter;
+    private readonly SearchServiceTarget? _service;
     private readonly AsyncRelayCommand _search;
     private readonly AsyncRelayCommand _open;
     private readonly AsyncRelayCommand _cancel;
     private readonly AsyncRelayCommand _copy;
     private readonly AsyncRelayCommand _clearFilters;
+    private readonly AsyncRelayCommand _clearFiltersAndSearch;
     private readonly Action<string> _copyText;
+    private IReadOnlyList<SectionChoice> _sectionChoices = [];
+    private ServerConfigValues? _serverConfig;
+    private DocumentsState _documentsState = DocumentsState.Checking;
     private SourceChoice _source = Choices[0];
     private RetrievalModeChoice _retrievalMode = RetrievalModes[0];
     private long _criteriaRevision;
     private bool _hasExecuted;
     private bool _lastSearchSucceeded;
-    private string _executedCriteria = string.Empty;
-    private string _searchSummary = string.Empty;
+    private bool _isStale;
+    private string _answeredQuery = string.Empty;
+    private string _degradedNote = string.Empty;
     private string _query = string.Empty;
     private string _section = string.Empty;
     private string _status = UiStrings.SearchReady;
@@ -36,14 +48,21 @@ public sealed class SearchViewModel : ViewModelBase
     private CancellationTokenSource? _cancellation;
 
     /// <summary>Creates a disabled screen until the compatible runtime is available.</summary>
-    public SearchViewModel(SearchClient? client, Action<string>? copyText = null, bool isChecking = false)
+    public SearchViewModel(
+        SearchClient? client,
+        Action<string>? copyText = null,
+        bool isChecking = false,
+        CompanionRuntimeStatus? status = null,
+        SearchServiceStarter? starter = null,
+        SearchServiceTarget? service = null)
     {
         _client = client;
+        _runtimeStatus = status;
+        _starter = starter;
+        _service = service;
         _clearFilters = CreateReportedCommand(() =>
         {
-            Section = string.Empty;
-            Source = Choices[0];
-            SelectedRetrievalMode = RetrievalModes[0];
+            ClearFilters();
             return Task.CompletedTask;
         });
         _copyText = copyText ?? System.Windows.Clipboard.SetText;
@@ -53,18 +72,28 @@ public sealed class SearchViewModel : ViewModelBase
             {
                 _copyText(string.Join(Environment.NewLine + Environment.NewLine,
                     hit.Excerpt, hit.Title, hit.OpenTarget ?? hit.Path));
-                Status = UiStrings.SearchCopied;
+                SetStatus(UiStrings.SearchCopied);
             }
             return Task.CompletedTask;
         }, () => Selected is not null);
-        _copy.ExecutionFailed += (_, _) => Status = UiStrings.SearchCopyFailed;
+        _copy.ExecutionFailed += (_, _) => SetStatus(UiStrings.SearchCopyFailed);
         _status = client is not null ? UiStrings.SearchReady :
             isChecking ? UiStrings.StatusChecking : UiStrings.SearchUnavailable;
         _search = new AsyncRelayCommand(() => _runningSearch = SearchAsync(),
             () => _client is not null && !string.IsNullOrWhiteSpace(Query) && Query.Length <= SearchClient.QueryLimit);
-        _search.ExecutionFailed += (_, _) => Status = UiStrings.SearchFailed;
+        _search.ExecutionFailed += (_, _) => SetStatus(UiStrings.SearchFailed);
+        _clearFiltersAndSearch = CreateReportedCommand(async () =>
+        {
+            ClearFilters();
+            await _search.ExecuteAsync(null);
+        });
         _open = CreateReportedCommand(OpenAsync, () => IsSafeTarget(Selected?.OpenTarget));
         _cancel = CreateReportedCommand(() => { Stop(); return Task.CompletedTask; }, () => _cancellation is not null);
+        if (status is not null)
+        {
+            status.Changed += (_, _) => FollowStatus();
+            FollowStatus();
+        }
     }
 
     /// <summary>Gets the bounded natural-language query.</summary>
@@ -74,17 +103,22 @@ public sealed class SearchViewModel : ViewModelBase
         set { if (SetProperty(ref _query, value)) { CriteriaChanged(); _search.RaiseCanExecuteChanged(); } }
     }
 
-    /// <summary>Gets an optional exact section filter.</summary>
-    public string Section { get => _section; set { if (SetProperty(ref _section, value)) { CriteriaChanged(); } } }
+    /// <summary>Gets an optional exact section filter, empty for all sections.</summary>
+    public string Section
+    {
+        get => _section;
+        // A list that is being replaced writes null through its binding: the choice stays.
+        set { if (value is not null && SetProperty(ref _section, value)) { FiltersChanged(); } }
+    }
 
     /// <summary>Gets the selected source domain filter.</summary>
-    public SourceChoice Source { get => _source; set { if (SetProperty(ref _source, value)) { CriteriaChanged(); } } }
+    public SourceChoice Source { get => _source; set { if (SetProperty(ref _source, value)) { FiltersChanged(); } } }
 
     /// <summary>Gets the selected retrieval strategy.</summary>
     public RetrievalModeChoice SelectedRetrievalMode
     {
         get => _retrievalMode;
-        set { if (SetProperty(ref _retrievalMode, value)) { CriteriaChanged(); } }
+        set { if (SetProperty(ref _retrievalMode, value)) { FiltersChanged(); } }
     }
 
     /// <summary>Gets localized domain choices.</summary>
@@ -100,11 +134,29 @@ public sealed class SearchViewModel : ViewModelBase
         new(SearchClient.RetrievalModeRerank, UiStrings.SearchModeRerank),
     ];
 
-    /// <summary>Gets the effective mode and elapsed latency summary of the last completed search.</summary>
-    public string SearchSummary { get => _searchSummary; private set => SetProperty(ref _searchSummary, value); }
+    /// <summary>Gets "All sections" and the indexed sections, empty when there is nothing to choose.</summary>
+    public IReadOnlyList<SectionChoice> SectionChoices => _sectionChoices;
+
+    /// <summary>Gets whether the section filter exists: only chosen sections are indexed.</summary>
+    public bool HasSections => _sectionChoices.Count > 0;
+
+    /// <summary>Gets how many filters narrow the search.</summary>
+    public int ActiveFilterCount =>
+        (Section.Length > 0 ? 1 : 0) +
+        (Source is { Kind.Length: > 0 } ? 1 : 0) +
+        (SelectedRetrievalMode is { Mode.Length: > 0 } ? 1 : 0);
+
+    /// <summary>Gets whether a filter narrows the search.</summary>
+    public bool HasActiveFilters => ActiveFilterCount > 0;
+
+    /// <summary>Gets the header of the filters.</summary>
+    public string FiltersHeader => UiStrings.FormatSearchFilters(ActiveFilterCount);
 
     /// <summary>Gets whether a search request is currently running.</summary>
     public bool IsSearching => _cancellation is not null;
+
+    /// <summary>Gets whether no search is running.</summary>
+    public bool IsIdle => !IsSearching;
 
     /// <summary>Gets the result list for the most recent successful request.</summary>
     public ObservableCollection<SearchHit> Results { get; } = [];
@@ -119,11 +171,42 @@ public sealed class SearchViewModel : ViewModelBase
     /// <summary>Gets the accessible operation status.</summary>
     public string Status { get => _status; private set { if (SetProperty(ref _status, value)) { OnPropertyChanged(nameof(HasNoResults)); } } }
 
+    /// <summary>Gets whether the status says that the results answer an earlier question.</summary>
+    public bool IsStale { get => _isStale; private set => SetProperty(ref _isStale, value); }
+
+    /// <summary>Gets the warning about the order of the results, empty when there is none.</summary>
+    public string DegradedNote
+    {
+        get => _degradedNote;
+        private set { if (SetProperty(ref _degradedNote, value)) { OnPropertyChanged(nameof(HasDegradedNote)); } }
+    }
+
+    /// <summary>Gets whether the order of the results deserves a warning.</summary>
+    public bool HasDegradedNote => DegradedNote.Length > 0;
+
     /// <summary>Distinguishes an empty successful search from an error or initial state.</summary>
     public bool HasNoResults => _hasExecuted && _lastSearchSucceeded && Results.Count == 0;
 
-    /// <summary>Clears filters without submitting a new query automatically.</summary>
+    /// <summary>Gets or sets the typed state of the documents, given by the window.</summary>
+    public DocumentsState DocumentsState
+    {
+        get => _documentsState;
+        set { if (SetProperty(ref _documentsState, value)) { RaiseActions(); } }
+    }
+
+    /// <summary>Gets whether updating the documents is worth offering.</summary>
+    public bool OffersUpdate =>
+        DocumentsState is DocumentsState.UpdateNeeded or DocumentsState.Unconfirmed &&
+        !AttentionItems.HasNotice(_runtimeStatus?.Snapshot, "folder_empty");
+
+    /// <summary>Gets whether neither the filters nor the documents explain an empty answer.</summary>
+    public bool SuggestsOtherWords => !HasActiveFilters && !OffersUpdate;
+
+    /// <summary>Clears filters without submitting a new query.</summary>
     public ICommand ClearFiltersCommand => _clearFilters;
+
+    /// <summary>Clears filters and asks the same question again.</summary>
+    public ICommand ClearFiltersAndSearchCommand => _clearFiltersAndSearch;
 
     /// <summary>Gets the query submission command.</summary>
     public ICommand SearchCommand => _search;
@@ -136,9 +219,6 @@ public sealed class SearchViewModel : ViewModelBase
 
     /// <summary>Gets the action that cancels only the current search.</summary>
     public ICommand CancelCommand => _cancel;
-
-    /// <summary>Gets the immutable criteria of the last submitted request.</summary>
-    public string ExecutedCriteria { get => _executedCriteria; private set => SetProperty(ref _executedCriteria, value); }
 
     /// <summary>Explains why the selected source cannot be opened without relaxing target restrictions.</summary>
     public string OpenStatus
@@ -158,15 +238,11 @@ public sealed class SearchViewModel : ViewModelBase
         }
     }
 
-    private void CriteriaChanged()
+    /// <summary>Takes the server settings, and prepares the shared service when the page is visible.</summary>
+    public void UseServerConfig(ServerConfigValues? configuration, bool isPageVisible)
     {
-        _criteriaRevision++;
-        if (!_hasExecuted) { return; }
-        _lastSearchSucceeded = false;
-        Results.Clear();
-        Selected = null;
-        SearchSummary = string.Empty;
-        Status = UiStrings.SearchCriteriaChanged;
+        _serverConfig = configuration;
+        if (isPageVisible) { PrepareService(SearchServiceTrigger.PageShown); }
     }
 
     /// <summary>Cancels an obsolete runtime query when settings change.</summary>
@@ -179,58 +255,163 @@ public sealed class SearchViewModel : ViewModelBase
         // The command reports the failure of the search it ran: only its end matters here.
         await _runningSearch.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext |
             ConfigureAwaitOptions.SuppressThrowing);
-        _clearFilters.Execute(null);
+        ClearFilters();
         Query = text;
         await _search.ExecuteAsync(null);
+    }
+
+    private void ClearFilters()
+    {
+        Section = string.Empty;
+        Source = Choices[0];
+        SelectedRetrievalMode = RetrievalModes[0];
+    }
+
+    private void FiltersChanged()
+    {
+        OnPropertyChanged(nameof(ActiveFilterCount));
+        OnPropertyChanged(nameof(HasActiveFilters));
+        OnPropertyChanged(nameof(FiltersHeader));
+        RaiseActions();
+        CriteriaChanged();
+    }
+
+    private void RaiseActions()
+    {
+        OnPropertyChanged(nameof(OffersUpdate));
+        OnPropertyChanged(nameof(SuggestsOtherWords));
+    }
+
+    // The list follows the latest reading; a section that is no longer listed stops filtering.
+    private void FollowStatus()
+    {
+        CortexStatusSnapshot? report = _runtimeStatus?.Snapshot;
+        IReadOnlyList<SectionChoice> next =
+            report is { Sections.Count: > 0, KnowledgeBaseMode: AppConstants.SectionsIndexingMode }
+                ? [new(string.Empty, UiStrings.SearchAllSections), .. report.Sections.Select(name => new SectionChoice(name, name))]
+                : [];
+        if (!next.SequenceEqual(_sectionChoices))
+        {
+            _sectionChoices = next;
+            OnPropertyChanged(nameof(SectionChoices));
+            OnPropertyChanged(nameof(HasSections));
+            if (!next.Any(choice => choice.Value == Section)) { Section = string.Empty; }
+            OnPropertyChanged(nameof(Section));
+        }
+
+        RaiseActions();
+    }
+
+    // Results stay on screen while the question is edited; an empty answer or a failure does not.
+    private void CriteriaChanged()
+    {
+        _criteriaRevision++;
+        if (!_hasExecuted || IsSearching) { return; }
+        if (Results.Count > 0)
+        {
+            ShowStale();
+            return;
+        }
+
+        _lastSearchSucceeded = false;
+        SetStatus(UiStrings.SearchReady);
+    }
+
+    private void ShowStale()
+    {
+        Status = string.IsNullOrWhiteSpace(Query)
+            ? UiStrings.FormatSearchStale(_answeredQuery)
+            : $"{UiStrings.FormatSearchStale(_answeredQuery)} {UiStrings.SearchStaleHint}";
+        IsStale = true;
+    }
+
+    private void SetStatus(string text)
+    {
+        IsStale = false;
+        Status = text;
+    }
+
+    private void ClearResults()
+    {
+        Results.Clear();
+        Selected = null;
+        DegradedNote = string.Empty;
+        OnPropertyChanged(nameof(HasNoResults));
+    }
+
+    private void Fail(string reason)
+    {
+        ClearResults();
+        SetStatus(reason);
     }
 
     private async Task SearchAsync()
     {
         _lastSearchSucceeded = false;
-        Results.Clear();
-        Selected = null;
-        SearchSummary = string.Empty;
-        Status = UiStrings.SearchRunning;
         _hasExecuted = true;
+        SetStatus(UiStrings.SearchRunning);
+        OnPropertyChanged(nameof(HasNoResults));
         long revision = _criteriaRevision;
-        ExecutedCriteria = UiStrings.FormatSearchExecuted(
-            Query, string.IsNullOrWhiteSpace(Section) ? UiStrings.SearchAll : Section, Source.Label);
+        string query = Query;
         string requestedMode = SelectedRetrievalMode?.Mode ?? SearchClient.RetrievalModeAuto;
         using CancellationTokenSource cancellation = new();
         _cancellation = cancellation;
-        _cancel.RaiseCanExecuteChanged();
-        OnPropertyChanged(nameof(IsSearching));
+        RaiseSearching();
         Stopwatch stopwatch = Stopwatch.StartNew();
+        bool answered = false;
         try
         {
             SearchResponse response = await _client!.SearchAsync(
-                Query, Section, Source.Kind, requestedMode, cancellation.Token);
+                query, Section, Source.Kind, requestedMode, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            if (revision != _criteriaRevision) { Status = UiStrings.SearchCriteriaChanged; return; }
             stopwatch.Stop();
+            ClearResults();
             foreach (SearchHit hit in response.Results) { Results.Add(hit); }
             Selected = Results.Count > 0 ? Results[0] : null;
-            SearchSummary = UiStrings.FormatSearchSummary(
-                FormatEffectiveMode(response.Mode), stopwatch.ElapsedMilliseconds);
+            _answeredQuery = query;
             _lastSearchSucceeded = true;
-            Status = response.Degraded ? UiStrings.SearchDegraded :
-                Results.Count == 0 ? UiStrings.SearchEmpty : UiStrings.SearchComplete;
+            DegradedNote = !response.Degraded || Results.Count == 0 ? string.Empty
+                : response.Mode == VectorOnlyMode ? UiStrings.SearchDegraded : UiStrings.SearchDegradedMethod;
+            SetStatus(UiStrings.FormatSearchResults(Results.Count, stopwatch.Elapsed));
+            if (revision != _criteriaRevision)
+            {
+                if (Results.Count > 0) { ShowStale(); }
+                else { _lastSearchSucceeded = false; SetStatus(UiStrings.SearchReady); }
+            }
+
             OnPropertyChanged(nameof(HasNoResults));
+            answered = true;
         }
-        catch (OperationCanceledException) { Status = UiStrings.SearchCancelled; }
-        catch (TimeoutException) { Status = UiStrings.SearchTimeout; }
+        catch (OperationCanceledException) { Fail(UiStrings.SearchCancelled); }
+        catch (TimeoutException) { Fail(UiStrings.SearchTimeout); }
         catch (Exception exception) when (exception is IOException or InvalidDataException or
             System.Text.Json.JsonException or ArgumentException)
         {
             FileLogger.Error("Search response could not be read", exception);
-            Status = UiStrings.SearchFailed;
+            Fail(UiStrings.SearchFailed);
         }
         finally
         {
             _cancellation = null;
-            _cancel.RaiseCanExecuteChanged();
-            OnPropertyChanged(nameof(IsSearching));
-            if (revision != _criteriaRevision) { Status = UiStrings.SearchCriteriaChanged; }
+            RaiseSearching();
+        }
+
+        if (answered) { PrepareService(SearchServiceTrigger.SearchAnswered); }
+    }
+
+    private void RaiseSearching()
+    {
+        _cancel.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(IsIdle));
+    }
+
+    // Not awaited: the starter never throws and nothing is shown.
+    private void PrepareService(SearchServiceTrigger trigger)
+    {
+        if (_starter is not null && _service is not null)
+        {
+            _ = _starter.EnsureStartedAsync(_service, _serverConfig, trigger);
         }
     }
 
@@ -254,19 +435,12 @@ public sealed class SearchViewModel : ViewModelBase
             catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
             {
                 FileLogger.Error("Search source could not be opened", exception);
-                Status = UiStrings.SearchOpenFailed;
+                SetStatus(UiStrings.SearchOpenFailed);
             }
         }
 
         return Task.CompletedTask;
     }
-    private static string FormatEffectiveMode(string responseMode) => responseMode switch
-    {
-        "vector-only" => UiStrings.SearchModeVector,
-        "hybrid" => UiStrings.SearchModeHybrid,
-        "hybrid+rerank" => UiStrings.SearchModeRerank,
-        _ => responseMode,
-    };
 }
 
 /// <summary>Pairs a stable source kind with its localized label.</summary>
@@ -274,3 +448,6 @@ public sealed record SourceChoice(string Kind, string Label);
 
 /// <summary>Pairs a Cortex CLI/daemon retrieval mode token with its localized label.</summary>
 public sealed record RetrievalModeChoice(string Mode, string Label);
+
+/// <summary>Pairs a section, empty for all of them, with its label.</summary>
+public sealed record SectionChoice(string Value, string Label);

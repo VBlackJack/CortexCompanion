@@ -18,6 +18,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
     private readonly IProcessRunner _processRunner;
     private readonly IFileDialogService _fileDialogs;
     private readonly ConfluenceConverterProbe _converterProbe;
+    // One service at a time for the whole window, whatever the runtime that asks for it.
+    private readonly SearchServiceStarter _searchServiceStarter = new();
 
     /// <summary>Initializes the factory with application-owned paths and process services.</summary>
     public CompanionRuntimeFactory(
@@ -157,6 +159,10 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             scheduledTaskContract,
             SchedulingEnvironmentInspector.GetActiveVariableNames());
 
+        CompanionRuntimeStatus? status = !handshake.IsReadOnly && cliValidation.AbsolutePath is not null
+            ? new CompanionRuntimeStatus(new CortexStatusClient(_processRunner), cliValidation.AbsolutePath)
+            : null;
+
         return new CompanionRuntime(
             pages,
             sync,
@@ -164,17 +170,30 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             handshake,
             cliValidation.AbsolutePath)
         {
-            Search = new SearchViewModel(SupportsSearch(handshake) && cliValidation.AbsolutePath is not null
-                ? new SearchClient(
-                    _processRunner,
-                    cliValidation.AbsolutePath,
-                    settings.EffectiveCliTimeout,
-                    new CortexDaemonClient(handshake.DetectedVersion))
-                : null),
-            Status = !handshake.IsReadOnly && cliValidation.AbsolutePath is not null
-                ? new CompanionRuntimeStatus(new CortexStatusClient(_processRunner), cliValidation.AbsolutePath)
-                : null,
+            Search = CreateSearch(handshake, cliValidation.AbsolutePath, settings, status),
+            Status = status,
         };
+    }
+
+    private SearchViewModel CreateSearch(
+        CliHandshakeResult handshake,
+        string? cliPath,
+        AppSettings settings,
+        CompanionRuntimeStatus? status)
+    {
+        if (!SupportsSearch(handshake) || cliPath is null)
+        {
+            return new SearchViewModel(null);
+        }
+
+        CortexDaemonClient daemon = new(
+            handshake.DetectedVersion,
+            expectedConfiguration: () => status?.Snapshot?.ServiceConfiguration);
+        return new SearchViewModel(
+            new SearchClient(_processRunner, cliPath, settings.EffectiveCliTimeout, daemon),
+            status: status,
+            starter: _searchServiceStarter,
+            service: new SearchServiceTarget(cliPath, daemon, () => status?.Snapshot, handshake.IsReadOnly));
     }
 
     /// <summary>Initializes one screen so that its failure does not take the other screens down.</summary>

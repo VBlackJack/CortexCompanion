@@ -245,6 +245,11 @@ public sealed partial class MainViewModel : ViewModelBase
             Sync.RefreshCommand.Execute(null);
         }
 
+        if (page == NavigationPage.Search)
+        {
+            GiveSearchItsServiceSettings();
+        }
+
         if (page is NavigationPage.Home or NavigationPage.ConfluenceScheduling && Scheduling.RefreshCommand.CanExecute(null))
         {
             Scheduling.RefreshCommand.Execute(null);
@@ -267,6 +272,9 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    private void GiveSearchItsServiceSettings() =>
+        Search.UseServerConfig(Settings.ServerConfig, IsSearchVisible);
+
     private void OnRuntimeChanged(object? sender, CompanionRuntimeChangedEventArgs eventArgs)
     {
         CompanionRuntime runtime = eventArgs.Runtime;
@@ -278,6 +286,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Search.Stop();
         Search = runtime.Search;
         OnPropertyChanged(nameof(Search));
+        GiveSearchItsServiceSettings();
         if (!ReferenceEquals(_sync, runtime.Sync))
         {
             // The replaced screen keeps observing a detached run until its monitor is stopped.

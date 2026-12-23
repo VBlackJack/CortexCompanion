@@ -101,6 +101,8 @@ public sealed class MainWindowSmokeTests
             TextBox query = Descendants(search).OfType<TextBox>().Single(control =>
                 AutomationProperties.GetName(control) == UiStrings.SearchQuery);
             Assert.IsTrue(query.Focus());
+            viewModel.Search.Query = "validation";
+            window.UpdateLayout();
             Assert.IsTrue(query.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
             Assert.IsInstanceOfType<System.Windows.Controls.Primitives.ToggleButton>(Keyboard.FocusedElement);
             Expander advanced = Descendants(search).OfType<Expander>().Single();
@@ -110,8 +112,8 @@ public sealed class MainWindowSmokeTests
             query.Focus();
             query.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
             ((UIElement)Keyboard.FocusedElement).MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-            Assert.IsInstanceOfType<TextBox>(Keyboard.FocusedElement);
-            Assert.AreEqual(UiStrings.SearchSection,
+            Assert.IsInstanceOfType<ComboBox>(Keyboard.FocusedElement);
+            Assert.AreEqual(UiStrings.SearchSource,
                 AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement));
             viewModel.Search.Selected = viewModel.Search.Results[0];
             advanced.IsExpanded = false;
@@ -124,16 +126,7 @@ public sealed class MainWindowSmokeTests
             ListBox results = Descendants(search).OfType<ListBox>().Single();
             Assert.IsGreaterThanOrEqualTo(80.0, results.ActualHeight, "Search results must retain a usable viewport at minimum window size.");
             Assert.IsTrue(Descendants(search).OfType<TextBlock>().Any(text => text.Text == viewModel.DocumentsStatus));
-            Button syncLink = Descendants(search).OfType<Button>().Single(button =>
-                AutomationProperties.GetName(button) == UiStrings.SearchGoToSync);
-            Assert.IsNotNull(syncLink.Command);
-            syncLink.Command.Execute(syncLink.CommandParameter);
-            Assert.IsTrue(viewModel.IsLocalKnowledgeBaseVisible);
-            Button settingsLink = Descendants(search).OfType<Button>().Single(button =>
-                AutomationProperties.GetName(button) == UiStrings.SettingsNavigation);
-            Assert.IsNotNull(settingsLink.Command);
-            settingsLink.Command.Execute(settingsLink.CommandParameter);
-            Assert.IsTrue(viewModel.IsSettingsVisible);
+            VerifySearchPage(window, viewModel, search);
             viewModel.NavigateCommand.Execute(NavigationPage.History);
             Assert.IsTrue(viewModel.IsHistoryVisible);
             viewModel.History.Entries.Add(new OperationHistoryEntry("fixture", DateTimeOffset.UtcNow,
@@ -363,6 +356,34 @@ public sealed class MainWindowSmokeTests
             window?.Close();
             application.Shutdown();
         }
+    }
+
+    private static void VerifySearchPage(Window window, MainViewModel viewModel, SearchView search)
+    {
+        SearchHit hit = viewModel.Search.Results[0];
+        ListBox results = Descendants(search).OfType<ListBox>().Single();
+        ListBoxItem item = (ListBoxItem)results.ItemContainerGenerator.ContainerFromIndex(0);
+        Assert.AreEqual(
+            SearchHitConverter.Format(hit, SearchHitPart.AccessibleName),
+            new ListBoxItemWrapperAutomationPeer(item).GetName());
+        Assert.IsFalse(Descendants(search).OfType<Button>().Any(button =>
+            button.IsVisible && AutomationProperties.GetName(button) == UiStrings.SettingsNavigation));
+
+        TextBox query = (TextBox)search.FindName("QueryBox");
+        Assert.IsTrue(query.Focus());
+        query.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(query), 0, Key.Down)
+        { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        Assert.AreSame(item, Keyboard.FocusedElement, "Down goes to the first result.");
+
+        // The update is offered only when the documents need one.
+        viewModel.Search.DocumentsState = DocumentsState.UpdateNeeded;
+        window.UpdateLayout();
+        Assert.AreEqual(1, Descendants(search).OfType<Button>().Count(button =>
+            button.IsVisible && Equals(button.Content, UiStrings.ExperienceUpdate)));
+        viewModel.Search.DocumentsState = DocumentsState.Ready;
+        window.UpdateLayout();
+        Assert.IsFalse(Descendants(search).OfType<Button>().Any(button =>
+            button.IsVisible && Equals(button.Content, UiStrings.ExperienceUpdate)));
     }
 
     private static void VerifyFailureNotice(MainWindow window, MainViewModel viewModel, Button pageButton)

@@ -227,6 +227,8 @@ public sealed partial class MainViewModel
 
     private void OnOverviewChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (ReferenceEquals(sender, Settings) && e.PropertyName == nameof(SettingsViewModel.HomeServerModeText))
+        { GiveSearchItsServiceSettings(); }
         if (e.PropertyName == nameof(SettingsViewModel.SavedIndexContext) &&
             (Report is null ? !LocalIndexReady : NeedsIndexing) && _updateFlow.Stage == UpdateStage.Done)
         { _updateFlow.Reset(); }
@@ -274,6 +276,7 @@ public sealed partial class MainViewModel
         if (_attentionCommands is not null)
         {
             RefreshHome();
+            Search.DocumentsState = DocumentsState;
             (ContinueSetupCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
     }

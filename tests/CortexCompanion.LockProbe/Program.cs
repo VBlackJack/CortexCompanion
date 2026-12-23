@@ -229,13 +229,15 @@ internal static class Program
             return 0;
         }
 
-        if (arguments is ["daemon-search", string daemonQuery, string daemonSection, string daemonSourceKind])
+        if (arguments is ["daemon-search", string daemonQuery, string daemonSection, string daemonSourceKind,
+                .. { Length: <= 1 } expectedConfiguration])
         {
             SearchClient client = new(
                 new ThrowingProcessRunner(),
                 "unused",
                 TimeSpan.FromSeconds(10),
-                new CortexDaemonClient());
+                new CortexDaemonClient(
+                    expectedConfiguration: () => expectedConfiguration.Length == 1 ? expectedConfiguration[0] : null));
             SearchResponse response = await client.SearchAsync(
                 daemonQuery,
                 daemonSection,

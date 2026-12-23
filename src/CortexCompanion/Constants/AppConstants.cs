@@ -268,6 +268,16 @@ public static class AppConstants
     /// <summary>Gets the best-effort write timeout when sending JSON-RPC cancellation notices.</summary>
     public static readonly TimeSpan DaemonCancelGraceTimeout = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Gets the arguments that start the shared service in the foreground of its own process.</summary>
+    public static IReadOnlyList<string> DaemonRunArguments { get; } =
+        new ReadOnlyCollection<string>(["daemon", "run"]);
+
+    /// <summary>Gets how long the shared service must have run for its start to count as successful.</summary>
+    public static readonly TimeSpan DaemonMinimumLifetime = TimeSpan.FromMinutes(1);
+
+    /// <summary>Gets the indexing mode of `cortex status` in which only chosen sections are indexed.</summary>
+    public const string SectionsIndexingMode = "sections";
+
     /// <summary>Gets the unlimited Task Scheduler execution-time contract.</summary>
     public const string ScheduledTaskExecutionTimeLimit = "PT0S";
 
