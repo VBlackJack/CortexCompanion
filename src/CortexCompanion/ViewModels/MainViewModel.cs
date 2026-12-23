@@ -121,6 +121,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsHomeSelected));
                 OnPropertyChanged(nameof(IsHistoryVisible));
                 OnPropertyChanged(nameof(IsHistorySelected));
+                // Leaving the page counts too: it must not act as visible on a later status reading.
+                GiveSearchItsServiceSettings();
                 if (!_sourceNavigation) { RefreshDestination(value); }
             }
         }
@@ -243,11 +245,6 @@ public sealed partial class MainViewModel : ViewModelBase
         if (page is NavigationPage.Home or NavigationPage.LocalKnowledgeBase or NavigationPage.Search && Sync.RefreshCommand.CanExecute(null))
         {
             Sync.RefreshCommand.Execute(null);
-        }
-
-        if (page == NavigationPage.Search)
-        {
-            GiveSearchItsServiceSettings();
         }
 
         if (page is NavigationPage.Home or NavigationPage.ConfluenceScheduling && Scheduling.RefreshCommand.CanExecute(null))

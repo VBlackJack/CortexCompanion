@@ -375,6 +375,8 @@ public sealed class MainWindowSmokeTests
         { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Assert.AreSame(item, Keyboard.FocusedElement, "Down goes to the first result.");
 
+        VerifyPreviewFollowsSelection(window, viewModel, search);
+
         // The update is offered only when the documents need one.
         viewModel.Search.DocumentsState = DocumentsState.UpdateNeeded;
         window.UpdateLayout();
@@ -384,6 +386,40 @@ public sealed class MainWindowSmokeTests
         window.UpdateLayout();
         Assert.IsFalse(Descendants(search).OfType<Button>().Any(button =>
             button.IsVisible && Equals(button.Content, UiStrings.ExperienceUpdate)));
+    }
+
+    private static void VerifyPreviewFollowsSelection(Window window, MainViewModel viewModel, SearchView search)
+    {
+        Button open = Descendants(search).OfType<Button>().Single(button =>
+            AutomationProperties.GetName(button) == UiStrings.SearchOpen);
+        System.Windows.Controls.Primitives.ToggleButton filters = Descendants(Descendants(search).OfType<Expander>().Single())
+            .OfType<System.Windows.Controls.Primitives.ToggleButton>().Single();
+        SearchHit hit = viewModel.Search.Results[0];
+        Assert.IsTrue(open.IsVisible);
+        Assert.IsTrue(filters.Focus());
+        Assert.IsTrue(filters.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+        Assert.IsInstanceOfType<ListBoxItem>(Keyboard.FocusedElement);
+        DependencyObject ancestor = open;
+        while (ancestor is not ScrollViewer) { ancestor = VisualTreeHelper.GetParent(ancestor); }
+        ScrollViewer preview = (ScrollViewer)ancestor;
+        double width = preview.ActualWidth;
+
+        viewModel.Search.Results.Clear();
+        viewModel.Search.Selected = null;
+        window.UpdateLayout();
+
+        Assert.IsFalse(open.IsVisible, "No action without a result.");
+        Assert.AreEqual(width, preview.ActualWidth, "The pane keeps its place for the first answer.");
+        Assert.IsFalse(Descendants(search).OfType<TextBox>().Any(box =>
+            box.IsVisible && AutomationProperties.GetName(box) == UiStrings.SearchPreview));
+        Assert.IsTrue(filters.Focus());
+        Assert.IsTrue(filters.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+        Assert.IsTrue(((UIElement)Keyboard.FocusedElement).IsVisible, "Tab never reaches a hidden part.");
+
+        viewModel.Search.Results.Add(hit);
+        viewModel.Search.Selected = hit;
+        window.UpdateLayout();
+        Assert.IsTrue(open.IsVisible);
     }
 
     private static void VerifyFailureNotice(MainWindow window, MainViewModel viewModel, Button pageButton)

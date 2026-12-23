@@ -438,6 +438,33 @@ public sealed class SearchPageTests
         Assert.HasCount(1, starter.Started);
     }
 
+    [TestMethod]
+    [DataRow(true, 1)]
+    [DataRow(false, 0)]
+    public async Task APageOpenedBeforeTheFirstReportPreparesTheServiceWhenItArrives(bool staysOnThePage, int starts)
+    {
+        Starter starter = new();
+        StubStatusClient client = new();
+        CompanionRuntimeStatus status = new(client, "cortex.exe");
+        SearchServiceTarget target = new(
+            @"C:\Cortex\cortex.exe", new StatusOnlyDaemon(false), () => status.Snapshot, false);
+        SearchViewModel viewModel = new(null, status: status, starter: starter.Target, service: target);
+        viewModel.UseServerConfig(Shared, isPageVisible: true);
+        if (!staysOnThePage) { viewModel.UseServerConfig(Shared, isPageVisible: false); }
+        await status.ReadAsync();
+        Assert.IsEmpty(starter.Started, "A reading without a report decides nothing.");
+
+        client.Snapshot = Status();
+        await status.ReadAsync();
+
+        Assert.HasCount(starts, starter.Started);
+
+        // Only the first report: a later one must not bring back a service that stopped.
+        starter.Ran = TimeSpan.FromHours(1);
+        await status.ReadAsync();
+        Assert.HasCount(starts, starter.Started);
+    }
+
     private static ServerConfigValues Shared => new(ServerModeNames.Shared, 900);
 
     private static CortexStatusSnapshot Status() =>

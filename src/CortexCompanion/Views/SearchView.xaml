@@ -242,6 +242,16 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
+                    <!-- Nothing to show and nothing to act on without a selected result. -->
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <controls:ActionRow Margin="{StaticResource MarginStackItem}">
                         <Button Style="{StaticResource SecondaryButtonStyle}"
                                 Content="{x:Static localization:UiStrings.SearchOpen}"

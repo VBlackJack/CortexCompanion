@@ -36,6 +36,8 @@ public sealed class SearchViewModel : ViewModelBase
     private RetrievalModeChoice _retrievalMode = RetrievalModes[0];
     private long _criteriaRevision;
     private bool _hasExecuted;
+    private bool _hasReport;
+    private bool _isPageVisible;
     private bool _lastSearchSucceeded;
     private bool _isStale;
     private string _answeredQuery = string.Empty;
@@ -238,11 +240,12 @@ public sealed class SearchViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Takes the server settings, and prepares the shared service when the page is visible.</summary>
+    /// <summary>Takes the server settings and the visibility of the page, and prepares the service when visible.</summary>
     public void UseServerConfig(ServerConfigValues? configuration, bool isPageVisible)
     {
         _serverConfig = configuration;
-        if (isPageVisible) { PrepareService(SearchServiceTrigger.PageShown); }
+        _isPageVisible = isPageVisible;
+        PrepareShownPage();
     }
 
     /// <summary>Cancels an obsolete runtime query when settings change.</summary>
@@ -300,6 +303,18 @@ public sealed class SearchViewModel : ViewModelBase
         }
 
         RaiseActions();
+
+        // A page opened before the first good report could not decide: it decides now.
+        if (!_hasReport && report is not null)
+        {
+            _hasReport = true;
+            PrepareShownPage();
+        }
+    }
+
+    private void PrepareShownPage()
+    {
+        if (_isPageVisible) { PrepareService(SearchServiceTrigger.PageShown); }
     }
 
     // Results stay on screen while the question is edited; an empty answer or a failure does not.
