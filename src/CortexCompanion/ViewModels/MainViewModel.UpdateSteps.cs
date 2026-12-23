@@ -41,20 +41,23 @@ public sealed partial class MainViewModel
 
     /// <summary>Gets the label of the main button of Synchronization, empty when there is none.</summary>
     /// <remarks>A button that would open the page already open is left out.</remarks>
-    public string SyncActionLabel => IsReadyWithoutAction
+    public string SyncActionLabel => IsReadyWithoutAction || UpdateReplacesRefresh
         ? UiStrings.ExperienceUpdate
         : Banner.Action == HomeAction.Open && Banner.Destination == NavigationPage.LocalKnowledgeBase
             ? string.Empty
             : Banner.ActionLabel;
 
     /// <summary>Gets the command of that button.</summary>
-    public ICommand SyncActionCommand => IsReadyWithoutAction ? UpdateDocumentsCommand : ContinueSetupCommand;
+    public ICommand SyncActionCommand => IsReadyWithoutAction || UpdateReplacesRefresh
+        ? UpdateDocumentsCommand
+        // This refresh waits for the answer, so the button stays greyed until then.
+        : Banner.Action == HomeAction.Refresh ? RefreshUpdateCommand : ContinueSetupCommand;
 
     /// <summary>Gets whether the banner has a button on this page.</summary>
     public bool HasSyncAction => SyncActionLabel.Length > 0;
 
     /// <summary>Gets whether the line saying what an update does follows the button that starts one.</summary>
-    public bool ShowsUpdateHelp => IsReadyWithoutAction || Banner.Action == HomeAction.Update;
+    public bool ShowsUpdateHelp => IsReadyWithoutAction || Banner.Action == HomeAction.Update || OffersUpdateHere;
 
     /// <summary>Gets whether the link to Search follows the banner.</summary>
     public bool ShowsSearchLink => ShowsSyncBanner && IsReadyWithoutAction;
@@ -65,7 +68,12 @@ public sealed partial class MainViewModel
         : UiStrings.ExperienceUpdateHelpLocal;
 
     /// <summary>Gets whether the result of the latest run is shown under the card.</summary>
-    public bool ShowsResultLine => !IsUpdateInProgress && Sync.ShowsRunResult;
+    /// <remarks>
+    /// An older run stays in History. A refused update is worth saying only while the other one runs, and
+    /// any other result says nothing while documents are being updated.
+    /// </remarks>
+    public bool ShowsResultLine => !IsUpdateInProgress && Sync.ShowsRunResult && Sync.IsResultOfThisWindow &&
+        Sync.LastRunWasLocked == (DocumentsState == DocumentsState.Updating) && !BannerSaysTheResult;
 
     /// <summary>Gets when the documents were last updated, and what that update did when known.</summary>
     public string LastUpdateLine
@@ -108,7 +116,12 @@ public sealed partial class MainViewModel
         _updateFlow.HasDownloadStep,
         _updateFlow.DownloadFailure,
         Sync.RunningKind,
-        IsUpdateInProgress);
+        IsUpdateInProgress)
+    {
+        IsFinishing = _updateFlow.IsFinishing,
+        DownloadState = _updateFlow.DownloadState,
+        IndexState = _updateFlow.IndexState,
+    };
 
     private void InitializeUpdateSteps()
     {
@@ -150,6 +163,7 @@ public sealed partial class MainViewModel
             DocumentsState is DocumentsState.Checking or DocumentsState.CortexUnavailable
                 ? []
                 : [.. BuildAttention().Where(item => IsConfluenceCause(item.Cause) &&
+                    !(IsDownloadStepOpen && IsDownloadOutcomeCause(item.Cause)) &&
                     (ShowsUpdateSteps || item.Cause != Banner.Cause))];
         if (!attention.SequenceEqual(_confluenceAttention))
         {
@@ -168,6 +182,10 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowsUpdateHelp));
         OnPropertyChanged(nameof(UpdateHelp));
         OnPropertyChanged(nameof(ShowsResultLine));
+        OnPropertyChanged(nameof(ResultLine));
+        OnPropertyChanged(nameof(SyncBannerDetail));
+        OnPropertyChanged(nameof(ShowsSecondUpdate));
+        AnnounceSyncBanner();
         OnPropertyChanged(nameof(LastUpdateLine));
         OnPropertyChanged(nameof(OpensConfluenceDetails));
         OnPropertyChanged(nameof(ShowsConfluenceSections));

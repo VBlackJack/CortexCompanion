@@ -366,7 +366,7 @@ public sealed partial class SettingsViewModelTests
         public bool CollectionCancelled { get; init; }
         public bool IndexCancelled { get; init; }
         public TaskCompletionSource? CollectionGate { get; init; }
-        public TaskCompletionSource? LocalStartGate { get; init; }
+        public TaskCompletionSource? LocalStartGate { get; set; }
         private SyncRunHandle? _heldCollection;
         public Task<SyncRunHandle> StartConfluenceAsync(string cliPath, string confluenceConfigPath, bool force, CancellationToken cancellationToken)
         {

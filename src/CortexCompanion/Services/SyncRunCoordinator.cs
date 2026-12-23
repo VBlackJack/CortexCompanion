@@ -253,7 +253,9 @@ public sealed class SyncRunCoordinator : ISyncRunCoordinator
             false,
             true,
             null,
-            null);
+            null,
+            // The worker is gone and left no result: reading again will never say more.
+            IsInterrupted: true);
     }
 
     /// <summary>Keeps the progress shown when later diagnostics pushed its last record out of the tail.</summary>

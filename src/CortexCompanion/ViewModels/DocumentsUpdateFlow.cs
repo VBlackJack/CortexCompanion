@@ -22,8 +22,9 @@ public sealed class DocumentsUpdateFlow(
 {
     private UpdateStage _stage;
     private bool _isRunning;
+    private bool _isFinishing;
 
-    /// <summary>Raised when <see cref="Stage"/> or <see cref="IsRunning"/> changes.</summary>
+    /// <summary>Raised when <see cref="Stage"/>, <see cref="IsRunning"/> or <see cref="IsFinishing"/> changes.</summary>
     public event EventHandler? Changed;
 
     /// <summary>Gets the stage reached by the latest update.</summary>
@@ -53,6 +54,29 @@ public sealed class DocumentsUpdateFlow(
             }
         }
     }
+
+    /// <summary>Gets whether no step is left to run, while the update reads what it changed.</summary>
+    public bool IsFinishing
+    {
+        get => _isFinishing;
+        private set
+        {
+            if (_isFinishing != value)
+            {
+                _isFinishing = value;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>Gets how the download of the latest update ended, waiting when it never did.</summary>
+    public UpdateStepState DownloadState { get; private set; }
+
+    /// <summary>Gets how the documents step of the latest update ended, waiting when it never did.</summary>
+    public UpdateStepState IndexState { get; private set; }
+
+    /// <summary>Gets the sentence of the download that failed in the latest update, null without one.</summary>
+    public string? DownloadFailureSentence { get; private set; }
 
     /// <summary>Gets whether the latest update includes the Confluence download.</summary>
     public bool HasDownloadStep { get; private set; }
@@ -95,6 +119,9 @@ public sealed class DocumentsUpdateFlow(
         }
 
         DownloadFailure = null;
+        DownloadFailureSentence = null;
+        DownloadState = UpdateStepState.Waiting;
+        IndexState = UpdateStepState.Waiting;
         HasDownloadStep = NeedsDownload(requireDownload);
         IsRunning = true;
         try
@@ -116,6 +143,8 @@ public sealed class DocumentsUpdateFlow(
         }
         finally
         {
+            // Told by the change of IsRunning: nothing may see a running update that is finishing no more.
+            _isFinishing = false;
             IsRunning = false;
         }
     }
@@ -126,6 +155,7 @@ public sealed class DocumentsUpdateFlow(
     // The status is read again before the outcome is announced.
     private async Task FinishAsync(Func<UpdateStage> outcome)
     {
+        IsFinishing = true;
         if (status?.Invoke() is { } current)
         {
             await current.ReadAfterChangeAsync();
@@ -165,6 +195,7 @@ public sealed class DocumentsUpdateFlow(
                 }
 
                 DownloadFailure = UpdateStage.DownloadUnavailable;
+                DownloadState = UpdateStepState.Failed;
             }
             else
             {
@@ -172,12 +203,14 @@ public sealed class DocumentsUpdateFlow(
                 await ((AsyncRelayCommand)runtime.ConfluenceSyncCommand).ExecuteAsync(null);
                 if (!ReferenceEquals(runtime, sync()))
                 {
+                    DownloadState = UpdateStepState.Failed;
                     await FinishAsync(() => UpdateStage.DownloadFailed);
                     return;
                 }
 
                 if (runtime.LastRunCancelled)
                 {
+                    DownloadState = UpdateStepState.Stopped;
                     await FinishAsync(() => UpdateStage.Stopped);
                     return;
                 }
@@ -189,9 +222,12 @@ public sealed class DocumentsUpdateFlow(
                     return;
                 }
 
+                DownloadState = runtime.LastRunSucceeded ? UpdateStepState.Done : UpdateStepState.Failed;
                 if (!runtime.LastRunSucceeded)
                 {
                     DownloadFailure = UpdateStage.DownloadFailed;
+                    // The documents step replaces this sentence on the screen.
+                    DownloadFailureSentence = runtime.RunResult;
                 }
             }
         }
@@ -199,6 +235,7 @@ public sealed class DocumentsUpdateFlow(
         Stage = UpdateStage.Indexing;
         if (!runtime.SyncCommand.CanExecute(null))
         {
+            IndexState = runtime.IsSyncRunning ? UpdateStepState.Waiting : UpdateStepState.Failed;
             await FinishAsync(() => runtime.IsSyncRunning
                 ? UpdateStage.OtherUpdateRunning
                 : UpdateStage.IndexFailed);
@@ -208,6 +245,7 @@ public sealed class DocumentsUpdateFlow(
         await ((AsyncRelayCommand)runtime.SyncCommand).ExecuteAsync(null);
         if (ReferenceEquals(runtime, sync()) && runtime.LastRunCancelled)
         {
+            IndexState = UpdateStepState.Stopped;
             await FinishAsync(() => UpdateStage.Stopped);
             return;
         }
@@ -219,6 +257,7 @@ public sealed class DocumentsUpdateFlow(
         }
 
         bool indexed = ReferenceEquals(runtime, sync()) && runtime.LastRunSucceeded;
+        IndexState = indexed ? UpdateStepState.Done : UpdateStepState.Failed;
         if (DownloadFailure is UpdateStage failure)
         {
             await FinishAsync(() => indexed ? failure : UpdateStage.IndexFailed);
@@ -226,9 +265,16 @@ public sealed class DocumentsUpdateFlow(
         }
 
         bool needsEvidence = pages().HasConfluenceConfiguration || runtime.CanRunConfluenceActions;
-        await FinishAsync(() => indexed && IsSearchable(runtime, needsEvidence)
-            ? UpdateStage.Done
-            : UpdateStage.IndexFailed);
+        await FinishAsync(() =>
+        {
+            if (indexed && IsSearchable(runtime, needsEvidence))
+            {
+                return UpdateStage.Done;
+            }
+
+            IndexState = UpdateStepState.Failed;
+            return UpdateStage.IndexFailed;
+        });
     }
 
     // With a report, only an unusable index contradicts the successful run: a file edited meanwhile

@@ -52,7 +52,9 @@ public sealed partial class MainViewModel
     internal Action<string> ShowFile { get; set; } = SelectInExplorer;
 
     /// <summary>Gets the one sentence of Home, its facts and its action.</summary>
-    public HomeBanner Banner => HomeBannerRules.Build(new BannerFacts
+    public HomeBanner Banner => HomeBannerRules.Build(CurrentBannerFacts);
+
+    private BannerFacts CurrentBannerFacts => new()
     {
         State = DocumentsState,
         Report = Report,
@@ -69,7 +71,7 @@ public sealed partial class MainViewModel
         Schedule = ScheduleLine,
         HasSourcesToCollect = HasSourcesToCollect,
         Now = Clock(),
-    });
+    };
 
     /// <summary>Gets everything that deserves a look and that the banner does not already show.</summary>
     public IReadOnlyList<AttentionItem> Attention => _attention;

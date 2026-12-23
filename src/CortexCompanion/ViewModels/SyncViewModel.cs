@@ -36,6 +36,8 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private string? _monitoredRunId;
     private string? _stopRequestedRunId;
     private string? _finishedRunId;
+    private string? _followedRunId;
+    private bool _isResultOfThisWindow;
     private bool _disposed;
     private string _stateMessage = UiStrings.SyncLoading;
     private SyncHealthState _healthState = SyncHealthState.NeverRun;
@@ -164,6 +166,16 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
     /// <summary>Gets whether <see cref="RunResult"/> tells the outcome of a run that has ended.</summary>
     public bool ShowsRunResult => _hasRunResult && !IsSyncRunning;
+
+    /// <summary>Gets whether <see cref="RunResult"/> is of a run started or followed to its end here.</summary>
+    public bool IsResultOfThisWindow
+    {
+        get => _isResultOfThisWindow;
+        private set => SetProperty(ref _isResultOfThisWindow, value);
+    }
+
+    /// <summary>Gets whether a download once succeeded, which leaves a folder of pages to open.</summary>
+    public bool HasDownloadedPages => LastHealth?.LastSuccessAt is not null;
 
     /// <summary>Gets the typed outcome of the latest persisted attempt.</summary>
     public SyncHealthState HealthState
@@ -395,7 +407,13 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     public IngestionHealthSnapshot? LastHealth
     {
         get => _lastHealth;
-        private set => SetProperty(ref _lastHealth, value);
+        private set
+        {
+            if (SetProperty(ref _lastHealth, value))
+            {
+                OnPropertyChanged(nameof(HasDownloadedPages));
+            }
+        }
     }
 
     /// <summary>Gets the latest reading of the access expiry, null before the first read.</summary>
@@ -448,6 +466,12 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             if (_runCoordinator is not null)
             {
                 SyncRunSnapshot? latest = await _runCoordinator.GetLatestAsync(_applicationCancellation);
+                if (latest is not null &&
+                    !string.Equals(latest.Handle.RunId, LastRun?.Handle.RunId, StringComparison.Ordinal))
+                {
+                    RestartAnnouncements();
+                }
+
                 if (latest is not null && ApplyRun(latest))
                 {
                     if (latest.IsRunning)
@@ -553,6 +577,10 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         LastRunSucceeded = false;
         LastRunCancelled = false;
         LastRunWasLocked = false;
+        // A refused or failed start is an answer of this window too, and it replaces any earlier run.
+        _followedRunId = null;
+        IsResultOfThisWindow = true;
+        RestartAnnouncements();
         IsBusy = true;
         StateMessage = UiStrings.SyncStarting;
         try
@@ -663,6 +691,7 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
 
     private void StartBackgroundMonitor(SyncRunHandle handle)
     {
+        _followedRunId = handle.RunId;
         // A refresh during a run must keep the observer the running workflow is awaiting.
         if (_monitorTask is { IsCompleted: false } &&
             string.Equals(_monitoredRunId, handle.RunId, StringComparison.Ordinal))
@@ -797,8 +826,11 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
         ApplyProgress(snapshot);
         LastRunWasLocked = finished && snapshot.ExitCode == AppConstants.CliExitLocked;
         LastRun = snapshot;
+        IsResultOfThisWindow = string.Equals(snapshot.Handle.RunId, _followedRunId, StringComparison.Ordinal);
         RunResult = LastRunCancelled
             ? UiStrings.SyncCancelled
+            : snapshot.IsInterrupted
+                ? string.Join(Environment.NewLine, UiStrings.HomeInterruptedTitle, UiStrings.HomeInterruptedDetail)
             : snapshot.IsUnknown
                 ? UiStrings.SyncRunUnknown
                 : snapshot.IsRunning
@@ -817,11 +849,19 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
     private void ApplyProgress(SyncRunSnapshot snapshot)
     {
         SyncProgressRecord? progress = SyncProgressParser.ReadLatest(snapshot.StandardError);
+        if (progress is { Phase: "enumeration" })
+        {
+            // Cortex counts the configured spaces here, not the pages: the number would mislead.
+            ProgressText = UiStrings.ProgressEnumeration;
+            ShowUnmeasuredProgress(snapshot.IsRunning);
+            AnnounceProgress(ProgressText, 0, 0, !snapshot.IsRunning);
+            return;
+        }
+
         if (progress is not null)
         {
             string phase = progress.Phase switch
             {
-                "enumeration" => UiStrings.ProgressEnumeration,
                 "staging" => UiStrings.ProgressStaging,
                 "conversion" => UiStrings.ProgressConversion,
                 "indexation" => UiStrings.ProgressIndexation,
@@ -836,20 +876,34 @@ public sealed class SyncViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        if (snapshot.IsRunning && snapshot.Handle.RunKind == SyncRunKind.LocalDocuments)
+        if (snapshot.IsRunning)
         {
-            ProgressText = UiStrings.ProgressIndexation;
-            ProgressCurrent = 0;
-            ProgressMaximum = 1;
-            IsProgressIndeterminate = true;
-            HasProgress = true;
-            AnnounceProgress(UiStrings.ProgressIndexation, 0, 0, completed: false);
+            ProgressText = snapshot.Handle.RunKind == SyncRunKind.LocalDocuments
+                ? UiStrings.ProgressIndexation
+                : UiStrings.SyncStarting;
+            ShowUnmeasuredProgress(isRunning: true);
+            AnnounceProgress(ProgressText, 0, 0, completed: false);
             return;
         }
 
         HasProgress = false;
         IsProgressIndeterminate = false;
         _announcementThrottle.Reset();
+    }
+
+    private void ShowUnmeasuredProgress(bool isRunning)
+    {
+        ProgressCurrent = 0;
+        ProgressMaximum = 1;
+        IsProgressIndeterminate = true;
+        HasProgress = isRunning;
+    }
+
+    // The next run is announced from its start, even when it says the same words as the previous one.
+    private void RestartAnnouncements()
+    {
+        _announcementThrottle.Reset();
+        ProgressAnnouncement = string.Empty;
     }
 
     private void AnnounceProgress(string phase, int current, int total, bool completed)

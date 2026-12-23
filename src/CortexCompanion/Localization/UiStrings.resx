@@ -165,6 +165,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="SyncStepInProgress" xml:space="preserve"><value>In progress</value></data>
   <data name="SyncStepDone" xml:space="preserve"><value>Done</value></data>
   <data name="SyncStepFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="SyncStepStopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="SyncClosingLosesStep" xml:space="preserve"><value>If you close Companion now, the download finishes but the documents are not added to the search.</value></data>
   <data name="SyncSeeHistory" xml:space="preserve"><value>See the history</value></data>
   <data name="SyncSearchDocuments" xml:space="preserve"><value>Search my documents</value></data>

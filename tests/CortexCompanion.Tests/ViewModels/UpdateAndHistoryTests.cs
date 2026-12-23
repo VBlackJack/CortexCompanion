@@ -30,7 +30,7 @@ public sealed class UpdateAndHistoryTests
     [DataRow(false, UpdateStage.None, false, false, Confluence, "Download:InProgress")]
     [DataRow(false, UpdateStage.None, false, false, Documents, "Index:InProgress")]
     [DataRow(false, UpdateStage.OtherUpdateRunning, true, false, null, "")]
-    [DataRow(true, UpdateStage.OtherUpdateRunning, true, false, null, "")]
+    [DataRow(true, UpdateStage.OtherUpdateRunning, true, false, null, "Download:Waiting,Index:Waiting")]
     [DataRow(false, UpdateStage.None, true, false, null, "")]
     [DataRow(false, UpdateStage.Stopped, true, false, null, "")]
     [DataRow(false, UpdateStage.DownloadFailed, true, true, null, "")]
@@ -56,7 +56,8 @@ public sealed class UpdateAndHistoryTests
         string[] words = [.. Enum.GetValues<UpdateStepState>()
             .Select(state => new UpdateStep(UpdateStepKind.Index, state).StateText)];
         CollectionAssert.AreEqual(
-            new[] { UiStrings.SyncStepWaiting, UiStrings.SyncStepInProgress, UiStrings.SyncStepDone, UiStrings.SyncStepFailed },
+            new[] { UiStrings.SyncStepWaiting, UiStrings.SyncStepInProgress, UiStrings.SyncStepDone, UiStrings.SyncStepFailed,
+                UiStrings.SyncStepStopped },
             words);
         Assert.AreEqual(UiStrings.SyncStepDownload, new UpdateStep(UpdateStepKind.Download, UpdateStepState.Waiting).Title);
         Assert.AreEqual(
@@ -66,18 +67,21 @@ public sealed class UpdateAndHistoryTests
 
     // The line under the step and the question asked on closing come from the same rule.
     [TestMethod]
-    [DataRow(true, UpdateStage.Downloading, Confluence, true, true, nameof(UiStrings.SyncClosingLosesStep))]
-    [DataRow(true, UpdateStage.Indexing, Documents, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
-    [DataRow(false, UpdateStage.None, Confluence, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
-    [DataRow(false, UpdateStage.None, Documents, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
-    [DataRow(true, UpdateStage.Checking, null, true, true, "")]
-    [DataRow(true, UpdateStage.Indexing, null, true, true, nameof(UiStrings.SyncClosingLosesStep))]
-    [DataRow(false, UpdateStage.None, null, true, true, "")]
-    [DataRow(false, UpdateStage.None, null, false, false, "")]
+    [DataRow(true, UpdateStage.Downloading, Confluence, false, true, true, nameof(UiStrings.SyncClosingLosesStep))]
+    [DataRow(true, UpdateStage.Indexing, Documents, false, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
+    [DataRow(false, UpdateStage.None, Confluence, false, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
+    [DataRow(false, UpdateStage.None, Documents, false, true, false, nameof(UiStrings.SyncContinuesAfterClose))]
+    [DataRow(true, UpdateStage.Checking, null, false, true, true, "")]
+    // Before the documents run, then after the last run.
+    [DataRow(true, UpdateStage.Indexing, null, false, true, true, nameof(UiStrings.SyncClosingLosesStep))]
+    [DataRow(true, UpdateStage.Indexing, null, true, true, false, "")]
+    [DataRow(false, UpdateStage.None, null, false, true, true, "")]
+    [DataRow(false, UpdateStage.None, null, false, false, false, "")]
     public void ClosingSaysWhatItCosts(
-        bool flowRunning, UpdateStage stage, SyncRunKind? running, bool inProgress, bool loses, string line)
+        bool flowRunning, UpdateStage stage, SyncRunKind? running, bool finishing, bool inProgress, bool loses,
+        string line)
     {
-        UpdateFacts facts = new(flowRunning, stage, true, null, running, inProgress);
+        UpdateFacts facts = new(flowRunning, stage, true, null, running, inProgress) { IsFinishing = finishing };
 
         Assert.AreEqual(loses, UpdateStepRules.ClosingLosesAStep(facts));
         Assert.AreEqual(

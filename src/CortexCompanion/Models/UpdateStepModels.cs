@@ -29,6 +29,9 @@ public enum UpdateStepState
 
     /// <summary>The step failed or could not start.</summary>
     Failed,
+
+    /// <summary>The user stopped the step.</summary>
+    Stopped,
 }
 
 /// <summary>One step of the update under way, said in words.</summary>
@@ -53,6 +56,7 @@ public sealed record UpdateStep(UpdateStepKind Kind, UpdateStepState State, int?
         UpdateStepState.Waiting => UiStrings.SyncStepWaiting,
         UpdateStepState.InProgress => UiStrings.SyncStepInProgress,
         UpdateStepState.Done => UiStrings.SyncStepDone,
+        UpdateStepState.Stopped => UiStrings.SyncStepStopped,
         _ => UiStrings.SyncStepFailed,
     };
 

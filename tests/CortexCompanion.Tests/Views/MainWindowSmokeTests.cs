@@ -336,6 +336,7 @@ public sealed class MainWindowSmokeTests
             OnDispatcherContext(window, () => VerifySettingsBanner(window, settingsView, settings, paths.SettingsPath));
             OnDispatcherContext(window, () => VerifySchedulePage(window, temporary.Path));
             OnDispatcherContext(window, () => SourcesAndSettingsViewChecks.Verify(window, temporary.Path));
+            OnDispatcherContext(window, () => SyncViewChecks.Verify(window, temporary.Path));
 
             viewModel.Pages.BeginSourceUpdate();
             Assert.IsTrue(viewModel.IsUpdateInProgress);

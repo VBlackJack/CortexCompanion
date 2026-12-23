@@ -29,14 +29,21 @@
                 <controls:StatusBanner IsQuiet="True"
                                        Severity="{Binding DataContext.Banner.Severity, RelativeSource={RelativeSource AncestorType=Window}}"
                                        Title="{Binding DataContext.Banner.Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                                       Detail="{Binding DataContext.Banner.Detail, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       Detail="{Binding DataContext.SyncBannerDetail, RelativeSource={RelativeSource AncestorType=Window}}"
                                        Margin="{StaticResource MarginStackItem}">
                     <controls:StatusBanner.Action>
-                        <Button Content="{Binding DataContext.SyncActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
-                                AutomationProperties.Name="{Binding DataContext.SyncActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
-                                Command="{Binding DataContext.SyncActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                Visibility="{Binding DataContext.HasSyncAction, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource PrimaryButtonStyle}" />
+                        <controls:ActionRow>
+                            <Button Content="{Binding DataContext.SyncActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.Name="{Binding DataContext.SyncActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Command="{Binding DataContext.SyncActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Visibility="{Binding DataContext.HasSyncAction, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Style="{StaticResource PrimaryButtonStyle}" />
+                            <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}"
+                                    AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}"
+                                    Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Visibility="{Binding DataContext.ShowsSecondUpdate, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Style="{StaticResource SecondaryButtonStyle}" />
+                        </controls:ActionRow>
                     </controls:StatusBanner.Action>
                 </controls:StatusBanner>
                 <TextBlock Text="{Binding DataContext.UpdateHelp, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -51,6 +58,11 @@
                         Style="{StaticResource LinkButtonStyle}"
                         HorizontalAlignment="Left" />
             </StackPanel>
+            <!-- Outside the banner, which is collapsed while the steps are shown. -->
+            <TextBlock Text="{Binding DataContext.SyncBannerAnnouncement, RelativeSource={RelativeSource AncestorType=Window}}"
+                       Style="{StaticResource AnnouncementTextStyle}"
+                       AutomationProperties.LiveSetting="Polite"
+                       accessibility:LiveRegionBehavior.Announcement="{Binding DataContext.SyncBannerAnnouncement, RelativeSource={RelativeSource AncestorType=Window}}" />
 
             <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}"
                     Visibility="{Binding DataContext.ShowsUpdateSteps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -76,6 +88,10 @@
                                                     <DataTrigger Binding="{Binding State}" Value="{x:Static models:UpdateStepState.Failed}">
                                                         <Setter Property="Text" Value="{StaticResource GlyphError}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:UpdateStepState.Stopped}">
+                                                        <Setter Property="Text" Value="{StaticResource GlyphClose}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -119,11 +135,11 @@
                 </ItemsControl>
             </Border>
 
-            <TextBlock Text="{Binding RunResult}"
+            <TextBlock Text="{Binding DataContext.ResultLine, RelativeSource={RelativeSource AncestorType=Window}}"
                        TextWrapping="Wrap"
                        FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Assertive"
-                       accessibility:LiveRegionBehavior.Announcement="{Binding RunResult}">
+                       accessibility:LiveRegionBehavior.Announcement="{Binding DataContext.ResultLine, RelativeSource={RelativeSource AncestorType=Window}}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource AnnouncementTextStyle}">
                         <Style.Triggers>
@@ -276,6 +292,7 @@
                             <Button Content="{x:Static localization:UiStrings.OpenCurrentGeneration}"
                                     AutomationProperties.Name="{x:Static localization:UiStrings.OpenCurrentGeneration}"
                                     controls:Icon.Glyph="{StaticResource GlyphFolder}" Command="{Binding OpenCurrentGenerationCommand}"
+                                    Visibility="{Binding HasDownloadedPages, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     HorizontalAlignment="Left"
                                     Margin="{StaticResource MarginSectionTop}"
                                     Style="{StaticResource SecondaryButtonStyle}" />

@@ -75,7 +75,12 @@ public sealed class DocumentsUpdateFlowTests
         Assert.AreEqual(UpdateStage.Done, harness.Flow.Stage);
         Assert.AreEqual(0, harness.Runs.Collections);
         CollectionAssert.AreEqual(
-            new[] { UpdateStage.None, UpdateStage.Checking, UpdateStage.Indexing, UpdateStage.Done, UpdateStage.Done },
+            // The second Indexing is the change telling that the update is finishing.
+            new[]
+            {
+                UpdateStage.None, UpdateStage.Checking, UpdateStage.Indexing, UpdateStage.Indexing,
+                UpdateStage.Done, UpdateStage.Done,
+            },
             stages);
     }
 

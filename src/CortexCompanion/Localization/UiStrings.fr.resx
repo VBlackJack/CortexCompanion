@@ -165,6 +165,7 @@ Copies conservées : {1:N0}.</value></data>
   <data name="SyncStepInProgress" xml:space="preserve"><value>En cours</value></data>
   <data name="SyncStepDone" xml:space="preserve"><value>Terminé</value></data>
   <data name="SyncStepFailed" xml:space="preserve"><value>Échec</value></data>
+  <data name="SyncStepStopped" xml:space="preserve"><value>Arrêtée</value></data>
   <data name="SyncClosingLosesStep" xml:space="preserve"><value>Si vous fermez Companion maintenant, le téléchargement se termine mais les documents ne sont pas ajoutés à la recherche.</value></data>
   <data name="SyncSeeHistory" xml:space="preserve"><value>Voir l'historique</value></data>
   <data name="SyncSearchDocuments" xml:space="preserve"><value>Rechercher dans mes documents</value></data>

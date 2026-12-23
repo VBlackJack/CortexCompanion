@@ -75,5 +75,6 @@ public sealed record SyncRunSnapshot(
     bool IsUnknown,
     int? ExitCode,
     string? LaunchError,
-    bool IsCancelled = false);
+    bool IsCancelled = false,
+    bool IsInterrupted = false);
 

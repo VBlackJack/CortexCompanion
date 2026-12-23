@@ -19,7 +19,17 @@ public sealed record UpdateFacts(
     bool HasDownloadStep,
     UpdateStage? DownloadFailure,
     SyncRunKind? RunningKind,
-    bool InProgress);
+    bool InProgress)
+{
+    /// <summary>Gets whether that update has no step left to run.</summary>
+    public bool IsFinishing { get; init; }
+
+    /// <summary>Gets how its download ended, waiting when it never did.</summary>
+    public UpdateStepState DownloadState { get; init; }
+
+    /// <summary>Gets how its documents step ended, waiting when it never did.</summary>
+    public UpdateStepState IndexState { get; init; }
+}
 
 /// <summary>Turns typed observations into the steps of an update and what closing would cost.</summary>
 public static class UpdateStepRules
@@ -29,7 +39,16 @@ public static class UpdateStepRules
     {
         ArgumentNullException.ThrowIfNull(facts);
         List<UpdateStep> steps = [];
-        if (facts.FlowRunning)
+        if (facts.FlowRunning && HasNoStepLeft(facts))
+        {
+            if (facts.HasDownloadStep)
+            {
+                steps.Add(new(UpdateStepKind.Download, facts.DownloadState));
+            }
+
+            steps.Add(new(UpdateStepKind.Index, facts.IndexState));
+        }
+        else if (facts.FlowRunning)
         {
             switch (facts.Stage)
             {
@@ -72,6 +91,11 @@ public static class UpdateStepRules
     public static bool ClosingLosesAStep(UpdateFacts facts)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        if (facts.IsFinishing)
+        {
+            return false;
+        }
+
         bool lastStepRunning = facts.RunningKind is not null &&
             (!facts.FlowRunning || facts.Stage == UpdateStage.Indexing);
         return facts.InProgress && !lastStepRunning;
@@ -82,4 +106,8 @@ public static class UpdateStepRules
         !Steps(facts).Any(step => step.IsCurrent) ? string.Empty
         : ClosingLosesAStep(facts) ? UiStrings.SyncClosingLosesStep
         : UiStrings.SyncContinuesAfterClose;
+
+    // The stage turns final once the status was read; the steps are final from the start of that reading.
+    private static bool HasNoStepLeft(UpdateFacts facts) => facts.IsFinishing || facts.Stage is not
+        (UpdateStage.None or UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Indexing);
 }
