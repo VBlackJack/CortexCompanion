@@ -133,8 +133,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SourcesTreeTimedOutProgress"));
     private static readonly CompositeFormat PagesCliTimedOutFormat =
         CompositeFormat.Parse(GetString("PagesCliTimedOut"));
-    private static readonly CompositeFormat ScopeRootDetailsFormat =
-        CompositeFormat.Parse(GetString("ScopeRootDetails"));
     private static readonly CompositeFormat ScopeChoiceWholeSpaceFormat =
         CompositeFormat.Parse(GetString("ScopeChoiceWholeSpace"));
     private static readonly CompositeFormat ScopeChoiceDetailsFormat =
@@ -143,8 +141,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("ScopeStorageDetails"));
     private static readonly CompositeFormat ScopeAnomalyFormat =
         CompositeFormat.Parse(GetString("ScopeAnomaly"));
-    private static readonly CompositeFormat ConfirmRemoveMessageFormat =
-        CompositeFormat.Parse(GetString("ConfirmRemoveMessage"));
     private static readonly CompositeFormat ConfirmModeWholeSpaceFormat =
         CompositeFormat.Parse(GetString("ConfirmModeWholeSpace"));
     private static readonly CompositeFormat ConfirmModePagesEmptyFormat =
@@ -276,17 +272,6 @@ public static partial class UiStrings
     /// <summary>Gets the Scheduling navigation label.</summary>
     public static string SchedulingNavigation => GetString(nameof(SchedulingNavigation));
 
-    /// <summary>Gets the Pages screen title.</summary>
-    public static string PagesTitle => GetString(nameof(PagesTitle));
-
-    /// <summary>Gets a Pages UI resource by its public property name.</summary>
-    public static string PagesRefresh => GetString(nameof(PagesRefresh));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesAddReferenceLabel => GetString(nameof(PagesAddReferenceLabel));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesAddReferenceHint => GetString(nameof(PagesAddReferenceHint));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesResolveAndAdd => GetString(nameof(PagesResolveAndAdd));
     /// <summary>Gets the measured scope dialog title.</summary>
     public static string ScopeDialogTitle => GetString(nameof(ScopeDialogTitle));
     /// <summary>Gets the page-only scope label.</summary>
@@ -297,9 +282,6 @@ public static partial class UiStrings
     public static string ScopeRecommended => GetString(nameof(ScopeRecommended));
     /// <summary>Gets the separator between a scope label and its recommended badge.</summary>
     public static string ScopeRecommendedSeparator => GetString(nameof(ScopeRecommendedSeparator));
-    /// <summary>Formats the measured root and descendant count.</summary>
-    public static string FormatScopeRoot(string title, int descendantCount) =>
-        string.Format(CultureInfo.CurrentCulture, ScopeRootDetailsFormat, title, descendantCount);
     /// <summary>Formats live page tree progress while reading a remote space.</summary>
     public static string FormatSourcesTreeLoadingProgress(int current, int total) =>
         string.Format(CultureInfo.CurrentCulture, SourcesTreeLoadingProgressFormat, current, total);
@@ -340,34 +322,18 @@ public static partial class UiStrings
     public static string PagesNotConfigured => GetString(nameof(PagesNotConfigured));
     /// <summary>Gets a Pages UI resource.</summary>
     public static string PagesConfigurationRequired => GetString(nameof(PagesConfigurationRequired));
-    /// <summary>Gets the first-run setup title.</summary>
-    public static string PagesSetupTitle => GetString(nameof(PagesSetupTitle));
-    /// <summary>Gets the first-run setup explanation.</summary>
-    public static string PagesSetupDescription => GetString(nameof(PagesSetupDescription));
-    /// <summary>Gets the first-run page URL label.</summary>
-    public static string PagesSetupPageUrlLabel => GetString(nameof(PagesSetupPageUrlLabel));
-    /// <summary>Gets the first-run page URL hint.</summary>
-    public static string PagesSetupPageUrlHint => GetString(nameof(PagesSetupPageUrlHint));
     /// <summary>Gets the first-run space key label.</summary>
     public static string PagesSetupSpaceKeyLabel => GetString(nameof(PagesSetupSpaceKeyLabel));
-    /// <summary>Gets the first-run space key hint.</summary>
-    public static string PagesSetupSpaceKeyHint => GetString(nameof(PagesSetupSpaceKeyHint));
     /// <summary>Gets the first-run PAT expiry label.</summary>
     public static string PagesSetupExpiryLabel => GetString(nameof(PagesSetupExpiryLabel));
-    /// <summary>Gets the first-run PAT expiry hint.</summary>
-    public static string PagesSetupExpiryHint => GetString(nameof(PagesSetupExpiryHint));
     /// <summary>Gets the first-run classification label.</summary>
     public static string PagesSetupClassificationLabel => GetString(nameof(PagesSetupClassificationLabel));
     /// <summary>Gets the first-run converter label.</summary>
     public static string PagesSetupConverterLabel => GetString(nameof(PagesSetupConverterLabel));
     /// <summary>Gets the first-run converter hint.</summary>
     public static string PagesSetupConverterHint => GetString(nameof(PagesSetupConverterHint));
-    /// <summary>Gets the advanced first-run section label.</summary>
-    public static string PagesSetupAdvanced => GetString(nameof(PagesSetupAdvanced));
     /// <summary>Gets the converter browse action.</summary>
     public static string PagesSetupBrowse => GetString(nameof(PagesSetupBrowse));
-    /// <summary>Gets the first-run commit action.</summary>
-    public static string PagesSetupInitialize => GetString(nameof(PagesSetupInitialize));
     /// <summary>Gets the secure default classification label.</summary>
     public static string PagesSetupProfessional => GetString(nameof(PagesSetupProfessional));
     /// <summary>Gets the personal classification label.</summary>
@@ -408,10 +374,6 @@ public static partial class UiStrings
     public static string SubtreeModeName => GetString(nameof(SubtreeModeName));
     /// <summary>Gets the user-facing whole-space mode name.</summary>
     public static string WholeSpaceModeName => GetString(nameof(WholeSpaceModeName));
-    /// <summary>Gets the one-click corrective scope action.</summary>
-    public static string ExpandToSubtree => GetString(nameof(ExpandToSubtree));
-    /// <summary>Gets the logical target explanation.</summary>
-    public static string LogicalTargetExplanation => GetString(nameof(LogicalTargetExplanation));
     /// <summary>Formats a measured narrow-scope warning.</summary>
     public static string FormatScopeAnomaly(int selected, int available, int excluded) =>
         string.Format(
@@ -424,8 +386,6 @@ public static partial class UiStrings
     public static string WholeSpaceModeDescription => GetString(nameof(WholeSpaceModeDescription));
     /// <summary>Gets the subtree mode consequence.</summary>
     public static string SubtreeModeDescription => GetString(nameof(SubtreeModeDescription));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesSwitchMode => GetString(nameof(PagesSwitchMode));
     /// <summary>Gets a Pages UI resource.</summary>
     public static string PagesRemove => GetString(nameof(PagesRemove));
     /// <summary>Gets a Pages UI resource.</summary>
@@ -452,19 +412,13 @@ public static partial class UiStrings
     /// <summary>Formats one override origin.</summary>
     public static string FormatEnvironmentOverrideOrigin(string origin) =>
         string.Format(CultureInfo.CurrentCulture, EnvironmentOverrideOriginFormat, origin);
-    /// <summary>Gets the space target label.</summary>
-    public static string SpaceTargetLabel => GetString(nameof(SpaceTargetLabel));
-    /// <summary>Gets the classification label.</summary>
-    public static string SpaceClassificationLabel => GetString(nameof(SpaceClassificationLabel));
-    /// <summary>Gets the mode label.</summary>
-    public static string SpaceModeLabel => GetString(nameof(SpaceModeLabel));
     /// <summary>Gets the page identifier label.</summary>
     public static string PageIdLabel => GetString(nameof(PageIdLabel));
     /// <summary>Gets the unknown title state.</summary>
     public static string PageTitleUnknown => GetString(nameof(PageTitleUnknown));
     /// <summary>Gets the unknown-until-sync title explanation.</summary>
     public static string PageTitleUnknownUntilSync => GetString(nameof(PageTitleUnknownUntilSync));
-    /// <summary>Gets the known-title state when no sync date exists.</summary>
+    /// <summary>Gets the no-date state of a title.</summary>
     public static string PageTitleNeverSynced => GetString(nameof(PageTitleNeverSynced));
     /// <summary>Formats the stale title date, or its no-date state.</summary>
     public static string FormatPageTitleLastSync(DateTimeOffset? value) => value is null
@@ -508,30 +462,14 @@ public static partial class UiStrings
     /// <summary>Formats the add confirmation.</summary>
     public static string FormatConfirmAdd(string title, string pageId, string spaceKey) =>
         string.Format(CultureInfo.CurrentCulture, ConfirmAddMessageFormat, title, pageId, spaceKey);
-    /// <summary>Gets the space allowlisting card title.</summary>
-    public static string PagesAddSpaceTitle => GetString(nameof(PagesAddSpaceTitle));
-    /// <summary>Gets the space allowlisting card description.</summary>
-    public static string PagesAddSpaceDescription => GetString(nameof(PagesAddSpaceDescription));
-    /// <summary>Gets the space reference field label.</summary>
-    public static string PagesAddSpaceReferenceLabel => GetString(nameof(PagesAddSpaceReferenceLabel));
-    /// <summary>Gets the space reference field hint.</summary>
-    public static string PagesAddSpaceReferenceHint => GetString(nameof(PagesAddSpaceReferenceHint));
-    /// <summary>Gets the space classification field label.</summary>
-    public static string PagesAddSpaceClassificationLabel => GetString(nameof(PagesAddSpaceClassificationLabel));
     /// <summary>Gets the message shown when no space key can be inferred.</summary>
     public static string PagesAddSpaceNoInferredKey => GetString(nameof(PagesAddSpaceNoInferredKey));
-    /// <summary>Gets the space allowlisting button caption.</summary>
-    public static string PagesAddSpaceButton => GetString(nameof(PagesAddSpaceButton));
     /// <summary>Gets the space-already-allowlisted refusal.</summary>
     public static string PagesRejectSpaceAlreadyAllowlisted => GetString(nameof(PagesRejectSpaceAlreadyAllowlisted));
     /// <summary>Gets the refusal for a reference carrying no space key.</summary>
     public static string PagesRejectSpaceKeyNotInferable => GetString(nameof(PagesRejectSpaceKeyNotInferable));
     /// <summary>Gets the refusal for a reference pointing at another Confluence server.</summary>
     public static string PagesRejectSpaceForeignBaseUrl => GetString(nameof(PagesRejectSpaceForeignBaseUrl));
-    /// <summary>Gets the coverage label shown on every space card.</summary>
-    public static string SpaceCoverageLabel => GetString(nameof(SpaceCoverageLabel));
-    /// <summary>Gets the coverage value used before any collection was measured.</summary>
-    public static string SpaceCoverageUnknown => GetString(nameof(SpaceCoverageUnknown));
     /// <summary>Formats the measured coverage of one space.</summary>
     public static string FormatSpaceCoverage(int selectedPageCount) =>
         string.Format(CultureInfo.CurrentCulture, SpaceCoverageFormat, selectedPageCount);
@@ -553,9 +491,6 @@ public static partial class UiStrings
         string.Format(CultureInfo.CurrentCulture, ConfirmAddSpaceMessageFormat, spaceKey, classification);
     /// <summary>Gets the removal confirmation title.</summary>
     public static string ConfirmRemoveTitle => GetString(nameof(ConfirmRemoveTitle));
-    /// <summary>Formats the removal consequence.</summary>
-    public static string FormatConfirmRemove(string pageId, string spaceKey) =>
-        string.Format(CultureInfo.CurrentCulture, ConfirmRemoveMessageFormat, pageId, spaceKey);
     /// <summary>Gets the typed confirmation title.</summary>
     public static string ConfirmModeTitle => GetString(nameof(ConfirmModeTitle));
     /// <summary>Formats the whole-space consequence.</summary>
@@ -853,8 +788,6 @@ public static partial class UiStrings
     public static string SettingsTitle => GetString(nameof(SettingsTitle));
     /// <summary>Gets the settings screen introduction.</summary>
     public static string SettingsIntroduction => GetString(nameof(SettingsIntroduction));
-    /// <summary>Gets the current-state section title.</summary>
-    public static string SettingsCurrentStateTitle => GetString(nameof(SettingsCurrentStateTitle));
     /// <summary>Gets the visible startup loading state.</summary>
     public static string SettingsLoading => GetString(nameof(SettingsLoading));
     /// <summary>Gets the CLI setup section title.</summary>
@@ -873,8 +806,6 @@ public static partial class UiStrings
     public static string SettingsSaveAndConnect => GetString(nameof(SettingsSaveAndConnect));
     /// <summary>Gets the knowledge-base section title.</summary>
     public static string SettingsKnowledgeBaseTitle => GetString(nameof(SettingsKnowledgeBaseTitle));
-    /// <summary>Gets the knowledge-base explanation.</summary>
-    public static string SettingsKnowledgeBaseDescription => GetString(nameof(SettingsKnowledgeBaseDescription));
     /// <summary>Gets the knowledge-base path label.</summary>
     public static string SettingsKnowledgeBasePathLabel => GetString(nameof(SettingsKnowledgeBasePathLabel));
     /// <summary>Gets the knowledge-base Browse accessible name.</summary>

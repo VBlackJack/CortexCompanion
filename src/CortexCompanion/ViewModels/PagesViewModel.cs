@@ -80,7 +80,8 @@ public sealed partial class PagesViewModel : ViewModelBase
         ]);
         _selectedClassification = ClassificationOptions[0];
         _stateMessage = cliClient is null && !isChecking ? UiStrings.PagesNotConfigured : UiStrings.PagesLoading;
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => CanRead);
+        _needsCortex = cliClient is null && !isChecking;
+        _refreshCommand = new AsyncRelayCommand(RefreshFromButtonAsync, () => CanRead);
         _addCommand = CreateReportedCommand(AddAsync, () => CanMutate && !string.IsNullOrWhiteSpace(PageReference));
         _initializeConfluenceCommand = CreateReportedCommand(
             InitializeConfluenceAsync,
@@ -102,7 +103,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         _inspectSourceCommand = new AsyncRelayCommand(InspectSourceAsync, () =>
             _sourceService is not null && !IsReadOnly && !IsBusy && !IsApplyingSources && !string.IsNullOrWhiteSpace(SourceUrl));
         _inspectSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _refreshCommand.ExecutionFailed += (_, _) => { _retryAction = RefreshAsync; SetSourceError(UiStrings.FlowUnexpectedFailure); };
+        _refreshCommand.ExecutionFailed += (_, _) => { _retryAction = RefreshAsync; SetSourceError(UiStrings.SourcesReadFailed); };
     }
 
     /// <summary>Gets the current spaces projection.</summary>
@@ -250,7 +251,12 @@ public sealed partial class PagesViewModel : ViewModelBase
     public string StateMessage
     {
         get => _stateMessage;
-        private set => SetProperty(ref _stateMessage, value);
+        private set
+        {
+            _isStateQuiet = false;
+            _ = SetProperty(ref _stateMessage, value);
+            NotifyPresentation();
+        }
     }
 
     /// <summary>Gets whether one local or child-process operation is active.</summary>
@@ -363,6 +369,8 @@ public sealed partial class PagesViewModel : ViewModelBase
     public async Task InitializeAsync(bool isReadOnly)
     {
         IsReadOnly = isReadOnly;
+        _needsCortex = _cliClient is null || isReadOnly;
+        NotifyPresentation();
         if (_cliClient is null)
         {
             StateMessage = UiStrings.PagesNotConfigured;
@@ -400,13 +408,21 @@ public sealed partial class PagesViewModel : ViewModelBase
             return;
         }
 
+        // A failed update is not offered again once the sources have been read anew.
+        if (IsUpdateRetryPending)
+        {
+            _retryAction = null;
+            NotifySourceState();
+        }
+
         HasConfluenceConfiguration =
             _configurationPath is not null && File.Exists(_configurationPath);
         if (!HasConfluenceConfiguration)
         {
             Spaces.Clear();
-            ShowAddSource = true;
-            StateMessage = UiStrings.PagesConfigurationRequired;
+            ClearSourceError();
+            MarkSourcesRead();
+            SetQuietState(UiStrings.PagesConfigurationRequired);
             return;
         }
 
@@ -428,8 +444,8 @@ public sealed partial class PagesViewModel : ViewModelBase
                                           UnauthorizedAccessException)
         {
             _isConfluenceConfigurationReady = false;
-            Spaces.Clear();
-            StateMessage = DescribeFailure(exception);
+            _retryAction = RefreshAsync;
+            SetSourceError(DescribeFailure(exception));
             NotifyCommandAvailability();
             return;
         }
@@ -442,16 +458,17 @@ public sealed partial class PagesViewModel : ViewModelBase
             _sourceStatus = null;
             _retryAction = RefreshAsync;
             SetSourceError(FormatCliFailure(result.ExitCode, result.StandardError, result.TimedOut, result.LaunchError));
+            MarkTokenRefused(result.ExitCode == CortexExitCode.Auth);
             return;
         }
 
         Project(result.Value);
+        MarkSourcesRead();
         ConfluenceCliResult<SourceStatusContract> status = await _cliClient.GetSourceStatusAsync(CancellationToken.None);
         _sourceStatus = status.IsSuccess ? status.Value : null;
         if (_sourceStatus?.SelectionCurrent == false) { SourceAdded = true; }
-        if (Spaces.Count == 0 && !SourceAdded) { ShowAddSource = true; }
         NotifySourceState();
-        StateMessage = Spaces.Count == 0 ? UiStrings.PagesNoSpaces : UiStrings.PagesReady;
+        SetQuietState(Spaces.Count == 0 ? UiStrings.PagesNoSpaces : UiStrings.PagesReady);
     }
 
     private async Task AddAsync()
@@ -679,6 +696,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         IsBusy = true;
         string terminalMessage;
         bool failed = false;
+        bool tokenRefused = false;
         try
         {
             bool changed = await action();
@@ -693,6 +711,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         catch (ConfluenceCliOperationException exception)
         {
             failed = true;
+            tokenRefused = exception.ExitCode == CortexExitCode.Auth;
             terminalMessage = cliFailureOverride?.Invoke(exception)
                 ?? FormatCliFailure(exception.ExitCode, exception.Message, exception.TimedOut, null);
         }
@@ -713,6 +732,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         await RefreshAsync();
         StateMessage = terminalMessage;
         HasSourceError = failed || HasSourceError;
+        if (tokenRefused) { MarkTokenRefused(true); }
         NotifySourceState();
     }
 

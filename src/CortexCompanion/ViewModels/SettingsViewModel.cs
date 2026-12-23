@@ -198,7 +198,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public StatusSeverity StatusSeverity
     {
         get => _statusSeverity;
-        private set => SetProperty(ref _statusSeverity, value);
+        private set
+        {
+            if (SetProperty(ref _statusSeverity, value)) { NotifyPresentation(); }
+        }
     }
 
     /// <summary>Saves visual theme and interface language directly to application settings.</summary>
@@ -208,7 +211,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string KnowledgeBasePath
     {
         get => _knowledgeBasePath;
-        set { if (SetProperty(ref _knowledgeBasePath, value)) { OnPropertyChanged(nameof(HasUnsavedKnowledgeBase)); } }
+        set { if (SetProperty(ref _knowledgeBasePath, value)) { OnPropertyChanged(nameof(HasUnsavedKnowledgeBase)); NotifyPresentation(); } }
     }
 
     /// <summary>Distinguishes the current folder draft from the persisted configuration.</summary>
@@ -230,6 +233,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             if (SetProperty(ref _statusMessage, value))
             {
                 OnPropertyChanged(nameof(HasStatusMessage));
+                NotifyPresentation();
             }
         }
     }
@@ -248,7 +252,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string ConfigStateText
     {
         get => _configStateText;
-        private set => SetProperty(ref _configStateText, value);
+        private set
+        {
+            if (SetProperty(ref _configStateText, value)) { NotifyPresentation(); }
+        }
     }
 
     /// <summary>Gets the configured non-secret Windows credential target.</summary>
@@ -420,7 +427,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 await _settingsStore.SaveAsync(discoveredSettings, cancellationToken);
                 _activeSettings = discoveredSettings;
                 OnPropertyChanged(nameof(HasUnsavedThemeChange));
-                SetStatus(UiStrings.SettingsCliDetected, StatusSeverity.Success);
+                SetStatus(UiStrings.SettingsCliDetected, StatusSeverity.Success, quiet: true);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -434,7 +441,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
         else
         {
-            SetStatus(UiStrings.SettingsCliReady, StatusSeverity.Success);
+            SetStatus(UiStrings.SettingsCliReady, StatusSeverity.Success, quiet: true);
         }
 
         // The settings are read beside the status and the screens that the runtime already reads.
@@ -451,10 +458,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ClearConfigProjection();
     }
 
-    private void SetStatus(string message, StatusSeverity severity)
+    // A quiet message tells nothing the page does not show already: it opens no banner.
+    private void SetStatus(string message, StatusSeverity severity, bool quiet = false)
     {
+        _isStatusQuiet = quiet;
+        _isStatusDismissed = false;
         StatusSeverity = severity;
         StatusMessage = message;
+        NotifyPresentation();
     }
 
     private static StatusSeverity SeverityOf(CortexConfigMutationStatus status, bool followUpRequired) => status switch
@@ -622,7 +633,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusSeverity severity = !refreshed
             ? _configSnapshot is null ? StatusSeverity.Error : StatusSeverity.Warning
             : _configSnapshot is { IsValid: false } ? StatusSeverity.Warning : StatusSeverity.Success;
-        SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity);
+        SetStatus(refreshed ? UiStrings.SettingsRefreshed : ConfigStateText, severity, quiet: refreshed);
     }
 
     private Task<bool> RefreshConfigCoreAsync(CancellationToken cancellationToken) =>
@@ -737,7 +748,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (selected is not null)
         {
             KnowledgeBasePath = selected;
-            SetStatus(UiStrings.SettingsKnowledgeBaseSelectionPending, StatusSeverity.Warning);
+            SetStatus(UiStrings.SettingsKnowledgeBaseSelectionPending, StatusSeverity.Warning, quiet: true);
         }
 
         return Task.CompletedTask;
@@ -793,7 +804,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex knowledge-base mutation contract failed", exception);
-            SetStatus(UiStrings.SettingsKnowledgeBaseSaveFailed, StatusSeverity.Error);
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.SettingsKnowledgeBaseSaveFailed,
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
         }
         finally
         {
@@ -858,6 +873,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         RaiseTeamProfileCommandStates();
         RaiseDoctorCommandStates();
         OnPropertyChanged(nameof(CanStoreConfluenceCredential));
+        NotifyPresentation();
     }
 
     /// <summary>Reports validated persisted configuration, never an unsaved path draft.</summary>

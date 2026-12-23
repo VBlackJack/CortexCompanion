@@ -8,154 +8,163 @@
  xmlns:models="clr-namespace:CortexCompanion.Models"
  xmlns:accessibility="clr-namespace:CortexCompanion.Accessibility"
  xmlns:constants="clr-namespace:CortexCompanion.Constants">
- <UserControl.InputBindings><KeyBinding Key="F5" Command="{Binding RefreshCommand}"/><KeyBinding Key="Escape" Command="{Binding CancelSelectionPreparationCommand}"/></UserControl.InputBindings>
+ <UserControl.InputBindings><KeyBinding Key="F5" Command="{Binding RefreshCommand}"/><KeyBinding Key="Escape" Command="{Binding EscapeCommand}"/></UserControl.InputBindings>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <controls:PageHeader Title="{x:Static localization:UiStrings.FlowSources}" Description="{Binding DataContext.DocumentsStatus, RelativeSource={RelativeSource AncestorType=Window}}">
+  <controls:PageHeader Title="{x:Static localization:UiStrings.FlowSources}" Description="{x:Static localization:UiStrings.SourcesDescription}">
    <controls:PageHeader.Actions>
     <Button Content="{x:Static localization:UiStrings.ManageRefresh}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageRefresh}" Command="{Binding RefreshCommand}" controls:Icon.Glyph="{StaticResource GlyphRefresh}" Style="{StaticResource SecondaryButtonStyle}"/>
    </controls:PageHeader.Actions>
   </controls:PageHeader>
   <StackPanel Grid.Row="1">
-        <StackPanel Visibility="{Binding IsPreparingSelection, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="{StaticResource MarginStackItem}">
-            <TextBlock Text="{x:Static localization:UiStrings.SourcesPreparingReview}" TextWrapping="Wrap" />
-            <Button Content="{x:Static localization:UiStrings.ManageCancel}" Command="{Binding CancelSelectionPreparationCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageCancel}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" />
-        </StackPanel>
-   <TextBlock Text="{Binding ErrorContext}" FontWeight="SemiBold" Visibility="{Binding HasSourceError, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-   <TextBlock Text="{Binding StateMessage}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionBottom}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding StateMessage}"/>
+   <StackPanel Visibility="{Binding IsPreparingSelection, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="{StaticResource MarginStackItem}">
+    <TextBlock Text="{x:Static localization:UiStrings.SourcesPreparingReview}" TextWrapping="Wrap"/>
+    <Button Content="{x:Static localization:UiStrings.ManageCancel}" Command="{Binding CancelSelectionPreparationCommand}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageCancel}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left"/>
+   </StackPanel>
+   <TextBlock Text="{Binding ErrorContext}" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="{Binding ShowErrorContext, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+   <TextBlock Text="{Binding ShownStateMessage}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionBottom}" Visibility="{Binding HasShownStateMessage, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding ShownStateMessage}"/>
    <controls:ActionRow Margin="{StaticResource MarginCardBottom}" Visibility="{Binding HasSourceError, Converter={StaticResource BooleanToVisibilityConverter}}">
-    <Button Content="{x:Static localization:UiStrings.SourcesRetry}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesRetry}" Command="{Binding RetrySourceCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
-    <Button Content="{x:Static localization:UiStrings.SourcesReconnect}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesReconnect}" Command="{Binding ReconnectSourceCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
-    <Button Content="{x:Static localization:UiStrings.SourcesViewDetails}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesViewDetails}" Click="ShowSourceDetailsClick" Style="{StaticResource SecondaryButtonStyle}"/>
+    <Button Content="{x:Static localization:UiStrings.SourcesRetry}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesRetry}" Command="{Binding RetrySourceCommand}" Visibility="{Binding CanOfferRetry, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}"/>
+    <Button Content="{x:Static localization:UiStrings.SourcesReconnect}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesReconnect}" Command="{Binding ReconnectSourceCommand}" Visibility="{Binding CanOfferReconnect, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource LinkButtonStyle}"/>
    </controls:ActionRow>
   </StackPanel>
  <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel>
-    <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}" Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{x:Static localization:UiStrings.SourcesApplyHelp}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginCardBottom}"/>
+   <controls:StatusBanner x:Name="NoticeBanner" Margin="{StaticResource MarginCardBottom}" Visibility="{Binding HasNotice, Converter={StaticResource BooleanToVisibilityConverter}}">
+    <controls:StatusBanner.Style>
+     <Style TargetType="{x:Type controls:StatusBanner}" BasedOn="{StaticResource {x:Type controls:StatusBanner}}">
+      <Setter Property="Title" Value="{Binding NoticeText}"/>
+      <Setter Property="Severity" Value="Info"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding Notice}" Value="{x:Static viewModels:SourceNotice.UpdateFailed}">
+        <Setter Property="Severity" Value="Warning"/>
+       </DataTrigger>
+       <DataTrigger Binding="{Binding DataContext.Settings.HasSavedKnowledgeBase, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+        <Setter Property="Title" Value="{x:Static localization:UiStrings.SourcesFolderNeededNotice}"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </controls:StatusBanner.Style>
+    <controls:StatusBanner.Action>
+     <controls:ActionRow>
+      <Button Content="{x:Static localization:UiStrings.ExperienceUpdate}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceUpdate}" Command="{Binding DataContext.UpdateDocumentsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{x:Static localization:UiStrings.SourcesApplyHelp}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsUpdateMain}">
+       <Button.Visibility>
+        <Binding Path="DataContext.Settings.HasSavedKnowledgeBase" RelativeSource="{RelativeSource AncestorType=Window}" Converter="{StaticResource BooleanToVisibilityConverter}"/>
+       </Button.Visibility>
+      </Button>
+      <Button Content="{x:Static localization:UiStrings.SourcesChooseFolder}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesChooseFolder}" Click="ChooseFolderClick" Visibility="{Binding DataContext.Settings.LacksSavedFolder, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsUpdateMain}"/>
+     </controls:ActionRow>
+    </controls:StatusBanner.Action>
+   </controls:StatusBanner>
+   <Button Content="{x:Static localization:UiStrings.SourcesOpenSettings}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesOpenSettings}" Click="OpenSettingsClick" Visibility="{Binding NeedsCortex, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsOpenSettingsMain}" HorizontalAlignment="Left" Margin="{StaticResource MarginCardBottom}"/>
    <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
-    <StackPanel>
-     <TextBlock Text="{x:Static localization:UiStrings.ExperienceLocal}" FontWeight="SemiBold" />
-     <TextBlock Text="{Binding DataContext.LocalSourcePath, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" />
-     <TextBlock Text="{x:Static localization:UiStrings.HomeIndex}" Foreground="{DynamicResource TextSecondaryBrush}" />
-     <TextBlock Text="{Binding DataContext.Sync.Freshness.LastIndex, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" />
-     <Button Content="{x:Static localization:UiStrings.ExperienceEditFolder}" AutomationProperties.Name="{x:Static localization:UiStrings.ExperienceEditFolder}"
-             controls:Icon.Glyph="{StaticResource GlyphFolder}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static models:NavigationPage.Settings}"
-             Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginSectionTop}" />
+    <StackPanel DataContext="{Binding DataContext.Settings, RelativeSource={RelativeSource AncestorType=Window}}">
+     <TextBlock Text="{x:Static localization:UiStrings.SourcesFolderTitle}" FontWeight="SemiBold"/>
+     <TextBlock Text="{Binding SavedKnowledgeBasePath}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasSavedKnowledgeBase, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+     <TextBlock Text="{x:Static localization:UiStrings.SourcesNoFolderYet}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasNoSavedFolder, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+     <TextBlock Text="{Binding DocumentCountText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Visibility="{Binding HasDocumentCount, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+     <TextBlock Text="{Binding LastUpdateText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Visibility="{Binding HasLastUpdateText, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+     <Button Content="{Binding FolderActionText}" AutomationProperties.Name="{Binding FolderActionText}" controls:Icon.Glyph="{StaticResource GlyphFolder}" Click="ChooseFolderClick" Style="{StaticResource LinkButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginSectionTop}"/>
     </StackPanel>
    </Border>
-   <TextBlock Text="{x:Static localization:UiStrings.ExperienceConfluence}" FontWeight="SemiBold" Margin="{StaticResource MarginStackItem}" />
-   <TextBlock Text="{x:Static localization:UiStrings.ManageHelp}" TextWrapping="Wrap"/>
+   <TextBlock Text="{x:Static localization:UiStrings.SourcesConfluenceTitle}" FontWeight="SemiBold" Margin="{StaticResource MarginStackItem}"/>
+   <TextBlock Text="{x:Static localization:UiStrings.ManageHelp}" TextWrapping="Wrap" Visibility="{Binding HasConfiguredSources, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+   <TextBlock Text="{x:Static localization:UiStrings.SourcesEmpty}" TextWrapping="Wrap" Visibility="{Binding HasNoSources, Converter={StaticResource BooleanToVisibilityConverter}}"/>
    <controls:ActionRow Margin="{StaticResource MarginSectionTop}">
-    <Button Content="{x:Static localization:UiStrings.SourcesAdd}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesAdd}" controls:Icon.Glyph="{StaticResource GlyphAdd}" Command="{Binding ShowAddSourceCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+    <Button Content="{Binding AddButtonText}" AutomationProperties.Name="{Binding AddButtonText}" controls:Icon.Glyph="{StaticResource GlyphAdd}" Command="{Binding ShowAddSourceCommand}" Visibility="{Binding ShowAddButton, Converter={StaticResource BooleanToVisibilityConverter}}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsAddMain}"/>
     <Button Content="{x:Static localization:UiStrings.SourcesUndo}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesUndo}" Command="{Binding UndoRemovalCommand}" Visibility="{Binding CanUndoRemoval, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="{x:Static localization:UiStrings.SourcesUndoHelp}" Style="{StaticResource SecondaryButtonStyle}"/>
    </controls:ActionRow>
+   <controls:StatusBanner Margin="{StaticResource MarginSectionTop}" Visibility="{Binding ShowReadiness, Converter={StaticResource BooleanToVisibilityConverter}}">
+    <controls:StatusBanner.Style>
+     <Style TargetType="{x:Type controls:StatusBanner}" BasedOn="{StaticResource {x:Type controls:StatusBanner}}">
+      <Setter Property="Title" Value="{Binding SourceReadiness}"/>
+      <Setter Property="Severity" Value="Info"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding ReadinessState}" Value="{x:Static models:SourceReadinessState.Available}">
+        <Setter Property="Severity" Value="Success"/>
+       </DataTrigger>
+       <DataTrigger Binding="{Binding ReadinessState}" Value="{x:Static models:SourceReadinessState.Attention}">
+        <Setter Property="Severity" Value="Warning"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </controls:StatusBanner.Style>
+   </controls:StatusBanner>
    <StackPanel Visibility="{Binding HasConfiguredSources, Converter={StaticResource BooleanToVisibilityConverter}}">
     <TextBlock Text="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginSectionTop}"/>
     <TextBox Text="{Binding SourceSearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static localization:UiStrings.SourcesSearch}" Margin="{StaticResource MarginStackItem}"/>
-    <TextBlock Text="{Binding SourceReadiness}" FontWeight="SemiBold" Margin="{StaticResource MarginStackItem}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding SourceReadiness}"/>
    </StackPanel>
-   <TextBlock Text="{x:Static localization:UiStrings.SourcesEmpty}" TextWrapping="Wrap" Visibility="{Binding HasNoSources, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="{StaticResource MarginSectionTop}"/>
    <TextBlock Text="{x:Static localization:UiStrings.SourcesNoMatch}" TextWrapping="Wrap" Visibility="{Binding NoMatchingSources, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-
-    <StackPanel Margin="{StaticResource MarginSectionTop}">
-
-            <ItemsControl ItemsSource="{Binding VisibleSpaces}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type viewModels:ConfiguredSpaceViewModel}">
-                        <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
-                            <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding SpaceKey}"  Margin="{StaticResource MarginNone}" Style="{StaticResource SectionTitleStyle}" />
-                                    <Button Grid.Column="1"
-                                            Content="{x:Static localization:UiStrings.ManageEdit}"
-                                            AutomationProperties.Name="{Binding EditAccessibleName}"
-                                            Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Style="{StaticResource SecondaryButtonStyle}" />
-                                </Grid>
-                                <controls:ActionRow Margin="{StaticResource MarginDetailRow}">
-                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" controls:Icon.Glyph="{StaticResource GlyphOpen}" Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
-                                    <Button Content="{x:Static localization:UiStrings.ManageRemove}" AutomationProperties.Name="{Binding RemoveAccessibleName}" Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
-                                </controls:ActionRow>
-                                <WrapPanel Margin="{StaticResource MarginDetailRow}">
-                                    <TextBlock Text="{Binding ModeSummary}"
-                                               FontWeight="SemiBold"
-                                               Margin="{StaticResource MarginInlineControlSpaced}" />
-                                    <TextBlock Text="{Binding ClassificationSummary}" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding SelectionDescription}" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           Margin="{StaticResource MarginStackItem}" />
-                                <controls:StatusBanner Severity="Warning"
-                                                       Title="{Binding ScopeWarning}"
-                                                       IsQuiet="True"
-                                                       Margin="{StaticResource MarginStackItem}"
-                                                       Visibility="{Binding HasScopeWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <controls:StatusBanner.Action>
-                                        <Button Content="{x:Static localization:UiStrings.ManageEdit}"
-                                                AutomationProperties.Name="{Binding EditAccessibleName}"
-                                                Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                Style="{StaticResource SecondaryButtonStyle}" />
-                                    </controls:StatusBanner.Action>
-                                </controls:StatusBanner>
-                                <TextBlock Text="{Binding CoverageSummary}"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           Margin="{StaticResource MarginStackItem}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{x:Static localization:UiStrings.PagesEmptySelection}"
-                                           Foreground="{DynamicResource WarningBrush}"
-                                           FontWeight="SemiBold"
-                                           Margin="{StaticResource MarginStackItem}"
-                                           Visibility="{Binding IsEmptyPagesSelection, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                <ItemsControl ItemsSource="{Binding Pages}"
-                                              Visibility="{Binding IsPagesSelection, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type viewModels:ConfiguredPageViewModel}">
-                                            <Border Background="{DynamicResource HighlightBrush}"
-                                                    BorderBrush="{DynamicResource DividerBrush}"
-                                                    BorderThickness="{StaticResource BorderThin}"
-                                                    Padding="{StaticResource SpacingMd}"
-                                                    Margin="{StaticResource MarginStackItem}">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                                        <TextBlock Text="{Binding TitleProvenance}" TextWrapping="Wrap"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                   FontSize="{StaticResource FontSizeCaption}" />
-                                                        <TextBlock Text="{Binding PageIdSummary}"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    </StackPanel>
-                                                    <controls:ActionRow Grid.Column="1" VerticalAlignment="Center">
-                                                    <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" controls:Icon.Glyph="{StaticResource GlyphOpen}" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
-                                                    <Button
-                                                            Content="{x:Static localization:UiStrings.PagesRemove}"
-                                                            AutomationProperties.Name="{Binding RemoveAccessibleName}"
-                                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}"
-                                                            Style="{StaticResource SecondaryButtonStyle}" />
-                                                    </controls:ActionRow>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-    </StackPanel>
-   <Expander x:Name="AddSourcePanel" Header="{Binding SourceFormTitle}" AutomationProperties.Name="{Binding SourceFormTitle}" IsExpanded="{Binding ShowAddSource, Mode=TwoWay}" Expanded="AddSourceExpanded" Margin="{StaticResource MarginCardBottom}">
+   <ItemsControl ItemsSource="{Binding VisibleSpaces}" Margin="{StaticResource MarginSectionTop}">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate DataType="{x:Type viewModels:ConfiguredSpaceViewModel}">
+      <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <TextBlock Text="{Binding SpaceKey}" Margin="{StaticResource MarginNone}" Style="{StaticResource SectionTitleStyle}"/>
+         <Button Grid.Column="1" Content="{x:Static localization:UiStrings.ManageEdit}" AutomationProperties.Name="{Binding EditAccessibleName}" Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
+        </Grid>
+        <TextBlock Text="{Binding SelectionDescription}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="{StaticResource MarginStackItem}"/>
+        <TextBlock Text="{Binding CoverageSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasCoverage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        <controls:ActionRow Margin="{StaticResource MarginDetailRow}">
+         <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" controls:Icon.Glyph="{StaticResource GlyphOpen}" Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource LinkButtonStyle}"/>
+         <Button Content="{x:Static localization:UiStrings.ManageRemove}" AutomationProperties.Name="{Binding RemoveAccessibleName}" Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource LinkButtonStyle}"/>
+        </controls:ActionRow>
+        <controls:StatusBanner Severity="Warning" Title="{Binding ScopeWarning}" IsQuiet="True" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasScopeWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
+         <controls:StatusBanner.Action>
+          <Button Content="{x:Static localization:UiStrings.ManageEdit}" AutomationProperties.Name="{Binding EditAccessibleName}" Command="{Binding DataContext.EditSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
+         </controls:StatusBanner.Action>
+        </controls:StatusBanner>
+        <TextBlock Text="{x:Static localization:UiStrings.PagesEmptySelection}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding IsEmptyPagesSelection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        <StackPanel Visibility="{Binding IsPagesSelection, Converter={StaticResource BooleanToVisibilityConverter}}">
+         <StackPanel.Resources>
+          <DataTemplate DataType="{x:Type viewModels:ConfiguredPageViewModel}">
+                   <Border Background="{DynamicResource HighlightBrush}"
+                           BorderBrush="{DynamicResource DividerBrush}"
+                           BorderThickness="{StaticResource BorderThin}"
+                           Padding="{StaticResource SpacingMd}"
+                           Margin="{StaticResource MarginStackItem}">
+                       <Grid>
+                           <Grid.ColumnDefinitions>
+                               <ColumnDefinition Width="*" />
+                               <ColumnDefinition Width="Auto" />
+                           </Grid.ColumnDefinitions>
+                           <StackPanel>
+                               <TextBlock Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                               <TextBlock Text="{Binding TitleProvenance}" TextWrapping="Wrap"
+                                          Foreground="{DynamicResource TextSecondaryBrush}"
+                                          FontSize="{StaticResource FontSizeCaption}" />
+                               <TextBlock Text="{Binding PageIdSummary}"
+                                          Foreground="{DynamicResource TextSecondaryBrush}" />
+                           </StackPanel>
+                           <controls:ActionRow Grid.Column="1" VerticalAlignment="Center">
+                           <Button Content="{x:Static localization:UiStrings.ManageOpen}" AutomationProperties.Name="{Binding OpenAccessibleName}" controls:Icon.Glyph="{StaticResource GlyphOpen}" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource SecondaryButtonStyle}"/>
+                           <Button
+                                   Content="{x:Static localization:UiStrings.PagesRemove}"
+                                   AutomationProperties.Name="{Binding RemoveAccessibleName}"
+                                   Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   CommandParameter="{Binding}"
+                                   Style="{StaticResource SecondaryButtonStyle}" />
+                           </controls:ActionRow>
+                       </Grid>
+                   </Border>
+          </DataTemplate>
+         </StackPanel.Resources>
+         <ItemsControl ItemsSource="{Binding InlinePages}"/>
+         <Expander Header="{Binding ShowPagesHeader}" AutomationProperties.Name="{Binding ShowPagesHeader}" Visibility="{Binding HasLongPageList, Converter={StaticResource BooleanToVisibilityConverter}}">
+          <ItemsControl ItemsSource="{Binding CollapsedPages}" Margin="{StaticResource MarginSectionTop}"/>
+         </Expander>
+        </StackPanel>
+       </StackPanel>
+      </Border>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+   <Expander x:Name="AddSourcePanel" Header="{Binding SourceFormTitle}" AutomationProperties.Name="{Binding SourceFormTitle}" IsExpanded="{Binding ShowAddSource, Mode=TwoWay}" Visibility="{Binding ShowAddSource, Converter={StaticResource BooleanToVisibilityConverter}}" Expanded="AddSourceExpanded" Collapsed="AddSourceCollapsed" Margin="{StaticResource MarginCardBottom}">
     <StackPanel>
    <TextBlock Text="{Binding SourceFormHelp}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionBottom}"/>
    <Border Style="{StaticResource PageCardStyle}" Margin="{StaticResource MarginCardBottom}">
@@ -165,6 +174,7 @@
      <TextBox x:Name="SourceLinkInput" Text="{Binding SourceUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.LabeledBy="{Binding ElementName=SourceUrlLabel}" Margin="{StaticResource MarginStackItem}">
       <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding InspectSourceCommand}"/></TextBox.InputBindings>
      </TextBox>
+     <TextBlock Text="{Binding LinkError}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}" Visibility="{Binding HasLinkError, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" accessibility:LiveRegionBehavior.Announcement="{Binding LinkError}"/>
      <TextBlock Text="{Binding SourceIdentity}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}"/>
      <StackPanel Visibility="{Binding NeedsSpaceKey, Converter={StaticResource BooleanToVisibilityConverter}}">
       <TextBlock Text="{x:Static localization:UiStrings.FlowSpaceHelp}" TextWrapping="Wrap"/>
@@ -178,16 +188,18 @@
      </StackPanel>
      <StackPanel Visibility="{Binding ShowSourceDetails, Converter={StaticResource BooleanToVisibilityConverter}}">
       <TextBlock Text="{x:Static localization:UiStrings.PagesSetupExpiryLabel}" Margin="{StaticResource MarginLabelBottom}"/>
-      <DatePicker SelectedDate="{Binding SetupExpiryDate}" AutomationProperties.Name="{x:Static localization:UiStrings.PagesSetupExpiryLabel}" Margin="{StaticResource MarginStackItem}"/>
+      <DatePicker x:Name="SourceExpiryInput" SelectedDate="{Binding SetupExpiryDate}" AutomationProperties.Name="{x:Static localization:UiStrings.PagesSetupExpiryLabel}" Margin="{StaticResource MarginStackItem}"/>
       <TextBlock Text="{x:Static localization:UiStrings.FlowToken}" Margin="{StaticResource MarginLabelBottom}"/>
       <PasswordBox x:Name="SourcePatInput" AutomationProperties.Name="{x:Static localization:UiStrings.FlowToken}" MaxLength="{x:Static constants:AppConstants.MaximumPatLength}" KeyDown="SourcePatKeyDown" Margin="{StaticResource MarginStackItem}"/>
       <Expander Header="{x:Static localization:UiStrings.FlowTokenHelp}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowTokenHelp}" Margin="{StaticResource MarginStackItem}">
        <TextBlock Text="{x:Static localization:UiStrings.FlowTokenInstructions}" TextWrapping="Wrap" Margin="{StaticResource MarginSectionTop}"/>
       </Expander>
-      <Button Content="{x:Static localization:UiStrings.FlowConnect}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowConnect}" Click="StoreSourceCredentialClick" IsEnabled="{Binding DataContext.Settings.CanStoreConfluenceCredential, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}"/>
-      <TextBlock Text="{Binding DataContext.Settings.ConfluenceCredentialStateText, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" Margin="{StaticResource MarginStackItem}"/>
+      <Button Content="{x:Static localization:UiStrings.FlowConnect}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowConnect}" Click="StoreSourceCredentialClick" IsEnabled="{Binding DataContext.Settings.CanStoreConfluenceCredential, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsSaveTokenMain}" HorizontalAlignment="Left" Margin="{StaticResource MarginStackItem}"/>
      </StackPanel>
-     <Button Visibility="{Binding ShowSourceLink, Converter={StaticResource BooleanToVisibilityConverter}}" Content="{x:Static localization:UiStrings.FlowInspect}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowInspect}" Command="{Binding InspectSourceCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left"/>
+     <controls:ActionRow>
+      <Button Visibility="{Binding ShowSourceLink, Converter={StaticResource BooleanToVisibilityConverter}}" Content="{x:Static localization:UiStrings.FlowInspect}" AutomationProperties.Name="{x:Static localization:UiStrings.FlowInspect}" Command="{Binding InspectSourceCommand}" Style="{StaticResource SecondaryButtonStyle}" controls:ButtonEmphasis.IsMain="{Binding IsInspectMain}"/>
+      <Button Content="{x:Static localization:UiStrings.ManageCancel}" AutomationProperties.Name="{x:Static localization:UiStrings.ManageCancel}" Command="{Binding CloseSourceFormCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
+     </controls:ActionRow>
     </StackPanel>
    </Border>
     </StackPanel>

@@ -84,6 +84,8 @@ public sealed partial class SettingsViewModel
     private void ApplySectionRoots(SectionRootsSnapshot? snapshot, string? failure)
     {
         _sectionRootsSnapshot = snapshot;
+        // A whole-folder search has no section to place: the card shows only for sections or a failure.
+        _showSections = failure is not null || snapshot is { IsValid: false } or { IndexWholeFolder: false };
         SectionRoots = snapshot is null
             ? []
             : [.. snapshot.Sections.Select(entry => new SectionRootItem(entry, snapshot.IndexWholeFolder))];
@@ -99,6 +101,7 @@ public sealed partial class SettingsViewModel
                         : UiStrings.SettingsSectionsLoaded);
         OnPropertyChanged(nameof(HasMissingSectionRoots));
         OnPropertyChanged(nameof(MissingSectionRootsNotice));
+        NotifyPresentation();
     }
 
     private async Task MountSectionElsewhereAsync(SectionRootItem item)

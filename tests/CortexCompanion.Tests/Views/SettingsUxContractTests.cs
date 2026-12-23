@@ -286,8 +286,7 @@ public sealed partial class SettingsUxContractTests
     [TestMethod]
     public void MissingConfluenceConfigurationNoLongerRequiresManualTomlEditing()
     {
-        Assert.Contains("Initialisez Confluence", UiStrings.PagesConfigurationRequired, StringComparison.Ordinal);
-        Assert.Contains("Aucun fichier TOML", UiStrings.PagesConfigurationRequired, StringComparison.Ordinal);
+        Assert.AreEqual("Ajoutez des pages Confluence pour commencer.", UiStrings.PagesConfigurationRequired);
     }
 
     [TestMethod]
@@ -320,8 +319,8 @@ public sealed partial class SettingsUxContractTests
             new(StringComparer.Ordinal)
             {
                 ["PagesNoSpaces"] = "configuré",
-                ["PagesCliError"] = "échoué",
-                ["WholeSpaceModeDescription"] = "collecté",
+                ["PagesCliError"] = "Réessayez",
+                ["WholeSpaceModeDescription"] = "créées",
                 ["SyncStateReady"] = "rechargé",
                 ["SyncNeverRun"] = "synchronisé",
                 ["PatExpired"] = "Expiré",

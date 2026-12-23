@@ -147,7 +147,7 @@ public sealed class ConfluenceSourceService(
         ConfluenceSpaceConfiguration? replace = SourceMergeReview.ReplaceCandidate(existing, selection, preview.PageId);
         if (widen is null && replace is null)
         {
-            throw new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured);
+            throw new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured, PageMutationRejectionReason.PageAlreadyConfigured);
         }
         ConfluenceCliResult<SourceCatalogContract> read = await client.GetCatalogAsync(existing.SpaceKey, token);
         SourceCatalogContract? catalog = read.IsSuccess && read.Value?.SpaceKey == existing.SpaceKey ? read.Value : null;
@@ -165,7 +165,7 @@ public sealed class ConfluenceSourceService(
         SourceMergeChoice? choice = confirmations.ChooseMerge(review);
         if (choice is null) { return null; }
         ConfluenceSpaceConfiguration chosen = (choice == SourceMergeChoice.Widen ? widen : replace)
-            ?? throw new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured);
+            ?? throw new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured, PageMutationRejectionReason.PageAlreadyConfigured);
         LastSaveMerged = true;
         return chosen;
     }

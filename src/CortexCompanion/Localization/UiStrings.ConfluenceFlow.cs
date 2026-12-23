@@ -27,9 +27,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized FlowSearchReady text.</summary>
     public static string FlowSearchReady => GetString(nameof(FlowSearchReady));
 
-    /// <summary>Gets the localized FlowTitle text.</summary>
-    public static string FlowTitle => GetString(nameof(FlowTitle));
-
     /// <summary>Gets the localized FlowIntro text.</summary>
     public static string FlowIntro => GetString(nameof(FlowIntro));
 
@@ -84,20 +81,8 @@ public static partial class UiStrings
     /// <summary>Gets the localized FlowOverrides text.</summary>
     public static string FlowOverrides => GetString(nameof(FlowOverrides));
 
-    /// <summary>Gets the localized FlowNextTitle text.</summary>
-    public static string FlowNextTitle => GetString(nameof(FlowNextTitle));
-
-    /// <summary>Gets the localized FlowCollect text.</summary>
-    public static string FlowCollect => GetString(nameof(FlowCollect));
-
-    /// <summary>Gets the localized FlowIndex text.</summary>
-    public static string FlowIndex => GetString(nameof(FlowIndex));
-
     /// <summary>Gets the localized FlowSearch text.</summary>
     public static string FlowSearch => GetString(nameof(FlowSearch));
-
-    /// <summary>Gets the localized FlowNextHelp text.</summary>
-    public static string FlowNextHelp => GetString(nameof(FlowNextHelp));
 
     /// <summary>Gets the localized FlowSources text.</summary>
     public static string FlowSources => GetString(nameof(FlowSources));
@@ -107,9 +92,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the localized FlowScopeHelp text.</summary>
     public static string FlowScopeHelp => GetString(nameof(FlowScopeHelp));
-
-    /// <summary>Gets the localized FlowSpaceHomepage text.</summary>
-    public static string FlowSpaceHomepage => GetString(nameof(FlowSpaceHomepage));
 
     private static readonly CompositeFormat FlowCountFormat = CompositeFormat.Parse(GetString("FlowConfirmCount"));
     private static readonly CompositeFormat FlowIdentityFormat = CompositeFormat.Parse(GetString("FlowScopeIdentity"));

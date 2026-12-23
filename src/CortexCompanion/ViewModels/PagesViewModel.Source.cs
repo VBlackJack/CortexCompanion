@@ -26,6 +26,7 @@ public sealed partial class PagesViewModel
         set
         {
             if (!SetProperty(ref _sourceUrl, value)) { return; }
+            LinkError = string.Empty;
             // A new draft must not hide previously saved changes awaiting collection.
             SetupPageUrl = value;
             _inspectSourceCommand.RaiseCanExecuteChanged();
@@ -57,7 +58,7 @@ public sealed partial class PagesViewModel
         get => _needsCredential;
         private set
         {
-            if (SetProperty(ref _needsCredential, value)) { OnPropertyChanged(nameof(ShowSourceDetails)); }
+            if (SetProperty(ref _needsCredential, value)) { OnPropertyChanged(nameof(ShowSourceDetails)); NotifyPresentation(); }
         }
     }
 
@@ -72,7 +73,7 @@ public sealed partial class PagesViewModel
         !Spaces.Any(space => string.Equals(space.SpaceKey, InferSpaceKeyOrNull(SourceUrl), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Gets whether the last explicit selection was committed, independently of collection.</summary>
-    public bool SourceAdded { get => _sourceAdded; private set => SetProperty(ref _sourceAdded, value); }
+    public bool SourceAdded { get => _sourceAdded; private set { if (SetProperty(ref _sourceAdded, value)) { NotifyPresentation(); } } }
 
     /// <summary>Measures the link, presents scope choices, then saves the confirmed selection.</summary>
     public ICommand InspectSourceCommand => _inspectSourceCommand;
@@ -83,11 +84,24 @@ public sealed partial class PagesViewModel
         _retryAction = InspectSourceAsync;
         ErrorContext = SourceIdentity;
         ClearSourceError();
+        LinkError = string.Empty;
         bool apply = false;
         if (HasOverrides) { StateMessage = UiStrings.FlowOverrides; return; }
+        ConfluencePageUrlAnalysis analysis;
         try
         {
-            ConfluencePageUrlAnalysis analysis = ConfluencePageUrlAnalyzer.Analyze(SourceUrl);
+            analysis = ConfluencePageUrlAnalyzer.Analyze(SourceUrl);
+        }
+        catch (ConfluenceSetupValidationException exception)
+        {
+            // A wrong link is shown under its field: nothing failed that could be tried again.
+            LinkError = DescribeFailure(exception);
+            StateMessage = string.Empty;
+            return;
+        }
+
+        try
+        {
             NeedsSpaceKey = analysis.InferredSpaceKey is null;
             if (NeedsSpaceKey && string.IsNullOrWhiteSpace(SetupSpaceKey))
             {
@@ -118,18 +132,24 @@ public sealed partial class PagesViewModel
             NeedsCredential = exception.ExitCode == CortexExitCode.Auth;
             StateMessage = NeedsCredential ? UiStrings.FlowAuthenticationRequired :
                 FormatCliFailure(exception.ExitCode, exception.Message, exception.TimedOut, null);
+            MarkTokenRefused(NeedsCredential);
         }
         catch (ConfluenceConfigConflictException) { SetSourceError(UiStrings.PagesCasConflict); }
         catch (Exception exception) when (exception is ConfluenceSetupValidationException or PageMutationRejectedException or
             ConfluenceConfigValidationException or ConfluenceConfigLockedException or ConfluenceConfigMutationException or IOException)
         {
-            SetSourceError(DescribeFailure(exception));
             if (exception is PageMutationRejectedException
                 {
                     Reason: PageMutationRejectionReason.WholeSpaceCovered or PageMutationRejectionReason.PageAlreadyConfigured,
                 })
             {
+                // The page is already followed: that is an answer, not a failure.
+                StateMessage = DescribeFailure(exception);
                 SourceAdded = true;
+            }
+            else
+            {
+                SetSourceError(DescribeFailure(exception));
             }
         }
         finally { IsBusy = false; }

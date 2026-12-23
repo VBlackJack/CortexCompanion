@@ -63,7 +63,7 @@ public sealed class PagesViewModelTests
             [new ConfluenceConfigConflictException($"Changed at '{profilePath}'.")] = UiStrings.PagesCasConflict,
             [new IOException($"Sharing violation on '{profilePath}'.")] = UiStrings.PagesConfigFileAccessFailed,
             [new InvalidOperationException($"Unexpected at '{profilePath}'.")] = UiStrings.PagesConfigUnexpectedFailure,
-            [new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured)] = UiStrings.PagesRejectPageAlreadyConfigured,
+            [new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured, PageMutationRejectionReason.PageAlreadyConfigured)] = UiStrings.PagesRejectPageAlreadyConfigured,
             [new ConfluenceSetupValidationException(UiStrings.ConfluenceSetupInvalidSpaceKey)] = UiStrings.ConfluenceSetupInvalidSpaceKey,
         };
 

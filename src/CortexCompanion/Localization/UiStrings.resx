@@ -46,40 +46,25 @@
   <data name="SchedulingNavigation" xml:space="preserve">
     <value>Schedule</value>
   </data>
-  <data name="PagesTitle" xml:space="preserve">
-    <value>Confluence pages</value>
-  </data>
-  <data name="PagesRefresh" xml:space="preserve"><value>Reload</value></data>
-  <data name="PagesAddReferenceLabel" xml:space="preserve"><value>Page URL or ID</value></data>
-  <data name="PagesAddReferenceHint" xml:space="preserve"><value>Paste a Confluence URL or a numeric ID</value></data>
-  <data name="PagesResolveAndAdd" xml:space="preserve"><value>Resolve and add</value></data>
   <data name="ScopeDialogTitle" xml:space="preserve"><value>Choose the Confluence scope</value></data>
-  <data name="ScopeRootDetails" xml:space="preserve"><value>Root page: {0}&#xA;This page contains {1:N0} descendant page(s).</value></data>
   <data name="ScopeChoicePageOnly" xml:space="preserve"><value>This page only</value></data>
   <data name="ScopeChoiceSubtree" xml:space="preserve"><value>Page and subtree</value></data>
   <data name="ScopeChoiceWholeSpace" xml:space="preserve"><value>The whole space {0}</value></data>
   <data name="ScopeChoiceDetails" xml:space="preserve"><value>{0:N0} page(s) - about {1:N1} MB</value></data>
   <data name="ScopeRecommended" xml:space="preserve"><value>Recommended</value></data>
   <data name="ScopeRecommendedSeparator" xml:space="preserve"><value> - </value></data>
-  <data name="ScopeStorageDetails" xml:space="preserve"><value>Generation storage: {0}&#xA;Bounded retention: {1:N0} generation(s).</value></data>
+  <data name="ScopeStorageDetails" xml:space="preserve"><value>Saved in: {0}
+Copies kept: {1:N0}.</value></data>
   <data name="PagesLoading" xml:space="preserve"><value>Loading spaces locally...</value></data>
   <data name="PagesReady" xml:space="preserve"><value>Confluence pages configuration loaded.</value></data>
-  <data name="PagesNotConfigured" xml:space="preserve"><value>Cortex is not connected: no Confluence pages configuration can be read. Open Settings to select cortex.exe.</value></data>
-  <data name="PagesConfigurationRequired" xml:space="preserve"><value>Initialize Confluence below to enable adding pages. No TOML file has to be edited by hand.</value></data>
-  <data name="PagesSetupTitle" xml:space="preserve"><value>First Confluence setup</value></data>
-  <data name="PagesSetupDescription" xml:space="preserve"><value>Paste the URL of a page. Companion measures its page tree and its cost, recommends including it, then saves your explicit choice.</value></data>
-  <data name="PagesSetupPageUrlLabel" xml:space="preserve"><value>First page URL</value></data>
-  <data name="PagesSetupPageUrlHint" xml:space="preserve"><value>Full URL copied from your browser in Confluence</value></data>
+  <data name="PagesNotConfigured" xml:space="preserve"><value>Connect Cortex in Settings to see your Confluence pages.</value></data>
+  <data name="PagesConfigurationRequired" xml:space="preserve"><value>Add Confluence pages to get started.</value></data>
   <data name="PagesSetupSpaceKeyLabel" xml:space="preserve"><value>Space key</value></data>
-  <data name="PagesSetupSpaceKeyHint" xml:space="preserve"><value>Detected automatically when the URL contains it</value></data>
-  <data name="PagesSetupExpiryLabel" xml:space="preserve"><value>PAT expiry date</value></data>
-  <data name="PagesSetupExpiryHint" xml:space="preserve"><value>Date declared when the PAT was created. The Initialize button stays disabled until it is chosen.</value></data>
-  <data name="PagesSetupClassificationLabel" xml:space="preserve"><value>Local classification</value></data>
+  <data name="PagesSetupExpiryLabel" xml:space="preserve"><value>Access token expiry date</value></data>
+  <data name="PagesSetupClassificationLabel" xml:space="preserve"><value>Type of documents</value></data>
   <data name="PagesSetupConverterLabel" xml:space="preserve"><value>Confluence converter</value></data>
   <data name="PagesSetupConverterHint" xml:space="preserve"><value>Provided automatically with Cortex. Change it only for development.</value></data>
-  <data name="PagesSetupAdvanced" xml:space="preserve"><value>Advanced options for developers</value></data>
   <data name="PagesSetupBrowse" xml:space="preserve"><value>Browse</value></data>
-  <data name="PagesSetupInitialize" xml:space="preserve"><value>Initialize and add the page</value></data>
   <data name="PagesSetupProfessional" xml:space="preserve"><value>Work - confidential</value></data>
   <data name="PagesSetupPersonal" xml:space="preserve"><value>Personal - not sensitive</value></data>
   <data name="PagesSetupCompleted" xml:space="preserve"><value>Confluence is configured and the first page has been added.</value></data>
@@ -88,35 +73,30 @@
   <data name="ConfluenceSetupInvalidPageUrl" xml:space="preserve"><value>Paste a complete, supported Confluence page URL.</value></data>
   <data name="ConfluenceSetupInvalidSpaceKey" xml:space="preserve"><value>The space key accepts only letters, digits, dot, hyphen and underscore.</value></data>
   <data name="ConfluenceSetupSpaceMismatch" xml:space="preserve"><value>The space key does not match the one detected in the URL.</value></data>
-  <data name="ConfluenceSetupExpiredAuthentication" xml:space="preserve"><value>The PAT expiry date must be in the future.</value></data>
+  <data name="ConfluenceSetupExpiredAuthentication" xml:space="preserve"><value>The expiry date must be in the future.</value></data>
   <data name="ConfluenceSetupInvalidClassification" xml:space="preserve"><value>The selected classification is not supported.</value></data>
   <data name="ConfluenceSetupInvalidConverter" xml:space="preserve"><value>The Cortex converter could not be found. Reinstall Cortex or choose the console converter shipped with the application.</value></data>
   <data name="ConfluenceSetupIncompatibleConverter" xml:space="preserve"><value>This file is not the compatible Cortex console converter. The path was not saved.</value></data>
   <data name="ConfluenceConverterFileDialogTitle" xml:space="preserve"><value>Choose the Confluence converter</value></data>
   <data name="ConfluenceConverterFileDialogFilter" xml:space="preserve"><value>Confluence converter (ConfluenceRAGBuilder.Console.exe)|ConfluenceRAGBuilder.Console.exe|Executables (*.exe)|*.exe</value></data>
   <data name="PagesNoSpaces" xml:space="preserve"><value>No Confluence space is configured.</value></data>
-  <data name="SpaceCoverageLabel" xml:space="preserve"><value>Coverage</value></data>
-  <data name="SpaceCoverageUnknown" xml:space="preserve"><value>unknown, no collection measured</value></data>
-  <data name="SpaceCoverage" xml:space="preserve"><value>{0:N0} page(s) at the last collection</value></data>
+  <data name="SpaceCoverage" xml:space="preserve"><value>{0:N0} page(s) at the last download</value></data>
   <data name="ConfirmKeepEmptySpaceTitle" xml:space="preserve"><value>No page selected</value></data>
   <data name="ConfirmKeepEmptySpaceMessage" xml:space="preserve"><value>No page is selected in space {0}, so nothing will be downloaded. Do you want to remove this space from your sources?</value></data>
-  <data name="PagesEmptySelection" xml:space="preserve"><value>Empty list: ZERO pages will be collected.</value></data>
-  <data name="PagesModeDescription" xml:space="preserve"><value>Only the listed pages are collected.</value></data>
+  <data name="PagesEmptySelection" xml:space="preserve"><value>No page selected: nothing will be downloaded.</value></data>
+  <data name="PagesModeDescription" xml:space="preserve"><value>Cortex follows the pages listed here, without their subpages.</value></data>
   <data name="PagesModeName" xml:space="preserve"><value>This page only</value></data>
   <data name="SubtreeModeName" xml:space="preserve"><value>Page and subtree</value></data>
   <data name="WholeSpaceModeName" xml:space="preserve"><value>The whole space</value></data>
-  <data name="ScopeAnomaly" xml:space="preserve"><value>{0:N0} page(s) collected out of {1:N0} available: {2:N0} descendant(s) are not included.</value></data>
-  <data name="ExpandToSubtree" xml:space="preserve"><value>Expand to subtree</value></data>
-  <data name="LogicalTargetExplanation" xml:space="preserve"><value>The logical prefix is a name inside the Cortex index, not a folder in your Vault.</value></data>
-  <data name="WholeSpaceModeDescription" xml:space="preserve"><value>The whole space is collected; no page list applies.</value></data>
-  <data name="SubtreeModeDescription" xml:space="preserve"><value>Each listed page is a root page: it is collected with all its descendant pages.</value></data>
-  <data name="PagesSwitchMode" xml:space="preserve"><value>Change mode</value></data>
+  <data name="ScopeAnomaly" xml:space="preserve"><value>{0:N0} page(s) followed out of {1:N0}: {2:N0} subpage(s) are left out.</value></data>
+  <data name="WholeSpaceModeDescription" xml:space="preserve"><value>Cortex follows the whole space, including the pages created later.</value></data>
+  <data name="SubtreeModeDescription" xml:space="preserve"><value>Cortex follows the pages listed here and their subpages.</value></data>
   <data name="PagesRemove" xml:space="preserve"><value>Remove from Cortex</value></data>
   <data name="PageRemoveAccessibleName" xml:space="preserve"><value>Remove from Cortex: {0} ({1})</value></data>
-  <data name="PagesReadOnly" xml:space="preserve"><value>Read-only: changes are disabled.</value></data>
+  <data name="PagesReadOnly" xml:space="preserve"><value>Changes are off until Cortex is connected.</value></data>
   <data name="PagesMutationCommitted" xml:space="preserve"><value>Configuration updated.</value></data>
   <data name="PagesMutationCancelled" xml:space="preserve"><value>Operation canceled; nothing was written.</value></data>
-  <data name="PagesCasConflict" xml:space="preserve"><value>The configuration has changed. It has been reloaded; check it before trying again.</value></data>
+  <data name="PagesCasConflict" xml:space="preserve"><value>The settings changed elsewhere. Check them, then try again.</value></data>
   <data name="ConfigPathLabel" xml:space="preserve"><value>TOML configuration</value></data>
   <data name="ConfigOriginLabel" xml:space="preserve"><value>Origin</value></data>
   <data name="ConfigPathUnavailable" xml:space="preserve"><value>unavailable</value></data>
@@ -124,53 +104,43 @@
   <data name="ConfigOrigin" xml:space="preserve"><value>{0}</value></data>
   <data name="EnvironmentOverridesTitle" xml:space="preserve"><value>Fields locked by the environment</value></data>
   <data name="EnvironmentOverrideOrigin" xml:space="preserve"><value>Locked - origin: {0}</value></data>
-  <data name="SpaceTargetLabel" xml:space="preserve"><value>Logical prefix</value></data>
-  <data name="SpaceClassificationLabel" xml:space="preserve"><value>Classification</value></data>
-  <data name="SpaceModeLabel" xml:space="preserve"><value>Mode</value></data>
   <data name="PageIdLabel" xml:space="preserve"><value>ID</value></data>
   <data name="PageTitleUnknown" xml:space="preserve"><value>Unknown title</value></data>
-  <data name="PageTitleUnknownUntilSync" xml:space="preserve"><value>Title unknown until the next synchronization.</value></data>
-  <data name="PageTitleLastSync" xml:space="preserve"><value>Title at the last synchronization on {0}</value></data>
+  <data name="PageTitleUnknownUntilSync" xml:space="preserve"><value>Title shown after the next update.</value></data>
+  <data name="PageTitleLastSync" xml:space="preserve"><value>Title at the last update on {0}</value></data>
   <data name="PageTitleNeverSynced" xml:space="preserve"><value>Title from the last local state; no synchronization date available.</value></data>
-  <data name="PagesCliError" xml:space="preserve"><value>Cortex failed while reading the Confluence pages. Check the local logs.</value></data>
-  <data name="PagesCliLocked" xml:space="preserve"><value>The CLI reports an active lock.</value></data>
-  <data name="PagesCliNotDue" xml:space="preserve"><value>The command is not due.</value></data>
+  <data name="PagesCliError" xml:space="preserve"><value>The Confluence pages could not be read. Try again.</value></data>
+  <data name="PagesCliLocked" xml:space="preserve"><value>Another update is running. Wait for it to finish.</value></data>
+  <data name="PagesCliNotDue" xml:space="preserve"><value>Already up to date.</value></data>
   <data name="PagesCliAuth" xml:space="preserve"><value>Confluence authentication is unavailable.</value></data>
   <data name="PagesCliRemote" xml:space="preserve"><value>The remote Confluence service is unavailable.</value></data>
-  <data name="PagesCliInvalidInput" xml:space="preserve"><value>The Confluence configuration or the page reference is invalid.</value></data>
+  <data name="PagesCliInvalidInput" xml:space="preserve"><value>The Confluence settings or the page link are not valid.</value></data>
   <data name="PagesCliNotFound" xml:space="preserve"><value>The page does not exist.</value></data>
-  <data name="PagesCliOutsideAllowlist" xml:space="preserve"><value>The page belongs to a space outside the allowlist.</value></data>
-  <data name="PagesAddSpaceTitle" xml:space="preserve"><value>Allow a new space</value></data>
-  <data name="PagesAddSpaceDescription" xml:space="preserve"><value>A space must be allowed before its pages can be collected. Paste the URL of a page in this space: its space key is derived from it.</value></data>
-  <data name="PagesAddSpaceReferenceLabel" xml:space="preserve"><value>URL of a page in the space</value></data>
-  <data name="PagesAddSpaceReferenceHint" xml:space="preserve"><value>Example: https://your-confluence/spaces/ANSSIWS/pages/123456/Title. The space cannot be derived from a short link.</value></data>
-  <data name="PagesAddSpaceClassificationLabel" xml:space="preserve"><value>Space classification</value></data>
+  <data name="PagesCliOutsideAllowlist" xml:space="preserve"><value>This page is in a space you have not added.</value></data>
   <data name="PagesAddSpaceInferredKey" xml:space="preserve"><value>Derived space: {0}</value></data>
   <data name="PagesAddSpaceNoInferredKey" xml:space="preserve"><value>No space could be derived from this URL.</value></data>
-  <data name="PagesAddSpaceButton" xml:space="preserve"><value>Allow this space</value></data>
-  <data name="PagesSpaceNotAllowlisted" xml:space="preserve"><value>Space {0} is not allowed. Allow it below and the page will be added right after.</value></data>
+  <data name="PagesSpaceNotAllowlisted" xml:space="preserve"><value>Space {0} is not in your sources yet. Paste the link of one of its pages to add it.</value></data>
   <data name="PagesRejectSpaceAlreadyAllowlisted" xml:space="preserve"><value>This space is already allowed.</value></data>
   <data name="PagesRejectSpaceKeyNotInferable" xml:space="preserve"><value>This URL carries no space. Open the page in Confluence and copy the full URL from the address bar.</value></data>
   <data name="PagesRejectSpaceForeignBaseUrl" xml:space="preserve"><value>This URL does not point to the configured Confluence server.</value></data>
   <data name="ConfirmAddSpaceTitle" xml:space="preserve"><value>Allow a space</value></data>
-  <data name="ConfirmAddSpaceMessage" xml:space="preserve"><value>Space {0} will be allowed with classification {1}. No page is collected until you explicitly add one.</value></data>
-  <data name="PagesCliTimedOut" xml:space="preserve"><value>Cortex did not answer within the configured timeout. Raise it to at most {0} seconds in Settings, select Save and connect, then try again. If the maximum timeout is not enough, the space is too large for this operation.</value></data>
-  <data name="PagesCliLaunchFailed" xml:space="preserve"><value>The CLI could not be started.</value></data>
-  <data name="PagesCliInvalidJson" xml:space="preserve"><value>The JSON response from the CLI is invalid.</value></data>
-  <data name="PagesRejectWholeSpaceCovered" xml:space="preserve"><value>This page is already included in the whole space. Collect now or edit its selection in My sources below.</value></data>
+  <data name="ConfirmAddSpaceMessage" xml:space="preserve"><value>Add space {0} ({1})? No page is downloaded until you choose one.</value></data>
+  <data name="PagesCliTimedOut" xml:space="preserve"><value>Cortex takes too long to answer. In Settings, under Connection to Cortex, allow up to {0} seconds, select Save and connect, then try again. If that is not enough, the space is too large for this operation.</value></data>
+  <data name="PagesCliLaunchFailed" xml:space="preserve"><value>Cortex could not start. Check its path in Settings.</value></data>
+  <data name="PagesCliInvalidJson" xml:space="preserve"><value>Cortex sent an unreadable answer. Update Cortex, then try again.</value></data>
+  <data name="PagesRejectWholeSpaceCovered" xml:space="preserve"><value>This page is already included: Cortex follows the whole space.</value></data>
   <data name="PagesRejectPageAlreadyConfigured" xml:space="preserve"><value>This page is already configured.</value></data>
   <data name="PagesRejectPageNotConfigured" xml:space="preserve"><value>This page is not configured in this mode.</value></data>
-  <data name="PagesRejectSpaceNotAllowlisted" xml:space="preserve"><value>The space of this page is no longer declared in the Confluence configuration. Reload the screen, then allow it with the Allow a new space card before starting over.</value></data>
-  <data name="PagesRejectReadOnly" xml:space="preserve"><value>Changes are disabled in read-only mode.</value></data>
+  <data name="PagesRejectSpaceNotAllowlisted" xml:space="preserve"><value>This space is no longer in your sources. Paste the link of the page to add it again.</value></data>
+  <data name="PagesRejectReadOnly" xml:space="preserve"><value>Changes are off until Cortex is connected.</value></data>
   <data name="ConfirmAddTitle" xml:space="preserve"><value>Confirm addition</value></data>
   <data name="ConfirmAddMessage" xml:space="preserve"><value>Add the page "{0}" (ID {1}) to space {2}?</value></data>
   <data name="ConfirmRemoveTitle" xml:space="preserve"><value>Confirm removal</value></data>
-  <data name="ConfirmRemoveMessage" xml:space="preserve"><value>Remove page {0} from space {1}? It will be removed from the next generation, then purged from the index.</value></data>
-  <data name="ConfirmModeTitle" xml:space="preserve"><value>Typed mode confirmation</value></data>
-  <data name="ConfirmModeWholeSpace" xml:space="preserve"><value>Space {0} will be collected in full; its list of explicit IDs will be removed from the file. Type its key exactly to confirm.</value></data>
-  <data name="ConfirmModePagesEmpty" xml:space="preserve"><value>Space {0} will switch to page mode with an empty initial list: ZERO pages will be collected. Type its key exactly to confirm.</value></data>
-  <data name="ConfirmModeSubtree" xml:space="preserve"><value>Space {0} will switch to subtree mode. Its {1} explicit page(s) become root pages: their descendant pages will be collected as well. Type its key exactly to confirm.</value></data>
-  <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>Space {0} will switch to subtree mode with an empty initial list: ZERO pages will be collected. Type its key exactly to confirm.</value></data>
+  <data name="ConfirmModeTitle" xml:space="preserve"><value>Confirm the new selection</value></data>
+  <data name="ConfirmModeWholeSpace" xml:space="preserve"><value>Space {0} will be followed as a whole, and its list of pages removed. Type its key exactly to confirm.</value></data>
+  <data name="ConfirmModePagesEmpty" xml:space="preserve"><value>Space {0} will follow single pages. The list is empty: nothing will be downloaded. Type its key exactly to confirm.</value></data>
+  <data name="ConfirmModeSubtree" xml:space="preserve"><value>Space {0} will follow its {1} page(s) and their subpages. Type its key exactly to confirm.</value></data>
+  <data name="ConfirmModeSubtreeEmpty" xml:space="preserve"><value>Space {0} will follow pages and their subpages. The list is empty: nothing will be downloaded. Type its key exactly to confirm.</value></data>
   <data name="ConfirmModeInputLabel" xml:space="preserve"><value>Space key to type</value></data>
   <data name="ConfirmButton" xml:space="preserve"><value>Confirm</value></data>
   <data name="UnexpectedFailureNotice" xml:space="preserve"><value>Something went wrong and the action did not finish. Try again. If it happens again, the details are in the log folder.</value></data>
@@ -192,28 +162,28 @@
     <value>Schedule</value>
   </data>
   <data name="HandshakePending" xml:space="preserve">
-    <value>Cortex: check in progress</value>
+    <value>Connecting to Cortex...</value>
   </data>
   <data name="HandshakeNotConfigured" xml:space="preserve">
-    <value>Cortex: not configured - read-only</value>
+    <value>Cortex was not found. Choose where it is in Settings.</value>
   </data>
   <data name="HandshakeLaunchFailed" xml:space="preserve">
-    <value>Cortex: could not be started - read-only</value>
+    <value>Cortex could not start. Check the connection in Settings.</value>
   </data>
   <data name="HandshakeTimedOut" xml:space="preserve">
-    <value>Cortex: timed out - read-only</value>
+    <value>Cortex takes too long to answer. Try again, or allow more time in Settings.</value>
   </data>
   <data name="HandshakeNonZeroExit" xml:space="preserve">
-    <value>Cortex: command failed - read-only</value>
+    <value>Cortex answered with an error. Check the connection in Settings.</value>
   </data>
   <data name="HandshakeUnparseable" xml:space="preserve">
-    <value>Cortex: version not recognized - read-only</value>
+    <value>Cortex gave an unexpected answer. Check the connection in Settings.</value>
   </data>
   <data name="HandshakeIncompatible" xml:space="preserve">
-    <value>Cortex: version too old (detected {0}, minimum {1}) - read-only</value>
+    <value>Cortex {0} is too old. Companion needs version {1} or later.</value>
   </data>
   <data name="HandshakeCompatible" xml:space="preserve">
-    <value>Cortex: version {0} compatible</value>
+    <value>Cortex {0}</value>
   </data>
   <data name="SyncRefresh" xml:space="preserve"><value>Reload</value></data>
   <data name="SyncReadOnly" xml:space="preserve"><value>Connect a compatible version of Cortex in Settings to synchronize the local database. States already recorded remain readable.</value></data>
@@ -332,77 +302,104 @@
   <data name="SettingsNavigation" xml:space="preserve"><value>Settings</value></data>
   <data name="StartupInitializationError" xml:space="preserve"><value>Cortex initialization failed. The window stays open so that you can correct the path in Settings or check the local logs.</value></data>
   <data name="BrowseButton" xml:space="preserve"><value>Browse</value></data>
-  <data name="RefreshButton" xml:space="preserve"><value>Reload</value></data>
+  <data name="RefreshButton" xml:space="preserve"><value>Refresh</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
-  <data name="SettingsIntroduction" xml:space="preserve"><value>Connect Cortex Companion to Cortex, choose your knowledge base and manage your settings without editing the configuration files by hand.</value></data>
-  <data name="SettingsCurrentStateTitle" xml:space="preserve"><value>Current status</value></data>
+  <data name="SourcesDescription" xml:space="preserve"><value>Cortex searches in these documents.</value></data>
+  <data name="SourcesAddFirst" xml:space="preserve"><value>Add Confluence pages</value></data>
+  <data name="SourcesConfluenceTitle" xml:space="preserve"><value>Confluence</value></data>
+  <data name="SourcesFolderTitle" xml:space="preserve"><value>Documents folder</value></data>
+  <data name="SourcesChangeFolder" xml:space="preserve"><value>Change the folder</value></data>
+  <data name="SourcesChooseFolder" xml:space="preserve"><value>Choose my folder</value></data>
+  <data name="SourcesDocumentCount" xml:space="preserve"><value>{0} document</value></data>
+  <data name="SourcesDocumentCountMany" xml:space="preserve"><value>{0} documents</value></data>
+  <data name="SourcesLastUpdate" xml:space="preserve"><value>Last update: {0}</value></data>
+  <data name="SourcesNotUpdatedYet" xml:space="preserve"><value>Not updated yet.</value></data>
+  <data name="SourcesNoFolderYet" xml:space="preserve"><value>No documents folder yet.</value></data>
+  <data name="SourcesOpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <data name="SourcesShowPages" xml:space="preserve"><value>Show the {0} pages</value></data>
+  <data name="SourcesChangedNotice" xml:space="preserve"><value>Your sources changed since the last update. Update your documents to apply the changes.</value></data>
+  <data name="SourcesAccessSavedNotice" xml:space="preserve"><value>Your Confluence access is saved. Update your documents to get the latest pages.</value></data>
+  <data name="SourcesFolderNeededNotice" xml:space="preserve"><value>Choose your documents folder first.</value></data>
+  <data name="SourcesReconnectHelp" xml:space="preserve"><value>Enter your new access token and its expiry date. To correct only the date, leave the token empty.</value></data>
+  <data name="SourcesReadFailed" xml:space="preserve"><value>Your sources could not be read. Nothing was changed. Try again.</value></data>
+  <data name="SourcesActionFailed" xml:space="preserve"><value>This action stopped on an unexpected problem. Refresh to see what was saved, then try again.</value></data>
+  <data name="SourcesBrowserFailed" xml:space="preserve"><value>The page could not be opened in your browser. Try again.</value></data>
+  <data name="SourcesTokenFailed" xml:space="preserve"><value>The connection to Confluence was not finished. Try again.</value></data>
+  <data name="SettingsConnectionTitle" xml:space="preserve"><value>Connection to Cortex</value></data>
+  <data name="SettingsFolderHelp" xml:space="preserve"><value>Choose the folder that holds your documents, save it, then update your documents.</value></data>
+  <data name="SettingsTokenChange" xml:space="preserve"><value>Change the token and its expiry date</value></data>
+  <data name="SettingsTokenExpiryInSources" xml:space="preserve"><value>The expiry date is changed in My sources.</value></data>
+  <data name="SettingsHealthCheck" xml:space="preserve"><value>Check</value></data>
+  <data name="SettingsHealthNoneFound" xml:space="preserve"><value>No AI tool was found on this computer.</value></data>
+  <data name="SettingsHealthRestart" xml:space="preserve"><value>Restart {0} to load Cortex.</value></data>
+  <data name="SettingsHealthNotConnected" xml:space="preserve"><value>{0} could not be connected. Open Diagnostic to see why.</value></data>
+  <data name="SettingsIntroduction" xml:space="preserve"><value>Folder, AI tools, appearance and connection.</value></data>
   <data name="SettingsLoading" xml:space="preserve"><value>Initializing Cortex Companion...</value></data>
   <data name="SettingsCliTitle" xml:space="preserve"><value>Connect Cortex</value></data>
-  <data name="SettingsCliDescription" xml:space="preserve"><value>Cortex Companion looks for cortex.exe in the same Cortex installation (including its parent folder), then in the standard Windows installation. You can also select the file manually.</value></data>
+  <data name="SettingsCliDescription" xml:space="preserve"><value>Companion finds Cortex by itself in most cases. Choose the program only if it does not.</value></data>
   <data name="SettingsCliPathLabel" xml:space="preserve"><value>Path to cortex.exe</value></data>
-  <data name="SettingsCliTimeoutLabel" xml:space="preserve"><value>Cortex command timeout (seconds)</value></data>
+  <data name="SettingsCliTimeoutLabel" xml:space="preserve"><value>Time allowed for Cortex to answer (seconds)</value></data>
   <data name="SettingsCliTimeoutDescription" xml:space="preserve"><value>This value applies to the connection, the settings and the Confluence pages. Raise it on a slow computer.</value></data>
   <data name="SettingsBrowseCliAccessibleName" xml:space="preserve"><value>Choose the cortex.exe file</value></data>
   <data name="SettingsSaveAndConnect" xml:space="preserve"><value>Save and connect</value></data>
-  <data name="SettingsKnowledgeBaseTitle" xml:space="preserve"><value>Document folder</value></data>
-  <data name="SettingsKnowledgeBaseDescription" xml:space="preserve"><value>This folder holds the documents indexed by Cortex. The change is sent to the Cortex command with protection against concurrent changes.</value></data>
-  <data name="SettingsKnowledgeBasePathLabel" xml:space="preserve"><value>Knowledge base folder</value></data>
-  <data name="SettingsBrowseKnowledgeBaseAccessibleName" xml:space="preserve"><value>Choose the knowledge base folder</value></data>
+  <data name="SettingsKnowledgeBaseTitle" xml:space="preserve"><value>Documents folder</value></data>
+  <data name="SettingsKnowledgeBasePathLabel" xml:space="preserve"><value>Documents folder</value></data>
+  <data name="SettingsBrowseKnowledgeBaseAccessibleName" xml:space="preserve"><value>Choose the documents folder</value></data>
   <data name="SettingsSaveKnowledgeBase" xml:space="preserve"><value>Save the folder</value></data>
-  <data name="SettingsConfluenceCredentialTitle" xml:space="preserve"><value>Confluence connection</value></data>
-  <data name="SettingsConfluenceCredentialDescription" xml:space="preserve"><value>The PAT is saved in Windows Credential Manager for your account, protected by DPAPI. It is never written to settings.json or to CONFLUENCE.toml.</value></data>
-  <data name="SettingsConfluenceCredentialPatLabel" xml:space="preserve"><value>Personal Access Token (PAT)</value></data>
-  <data name="SettingsConfluenceCredentialSave" xml:space="preserve"><value>Save the PAT</value></data>
-  <data name="SettingsConfluenceCredentialUnavailable" xml:space="preserve"><value>Connect Cortex first to load the Confluence credential target.</value></data>
-  <data name="SettingsConfluenceCredentialConfigMissing" xml:space="preserve"><value>Open Confluence pages and complete First Confluence setup, then return to Settings to save the PAT.</value></data>
-  <data name="SettingsConfluenceCredentialConfigInvalid" xml:space="preserve"><value>The Confluence credential target could not be validated. Correct CONFLUENCE.toml, then reload.</value></data>
-  <data name="SettingsConfluenceCredentialReadyFormat" xml:space="preserve"><value>The PAT will be saved for the Windows target: {0}</value></data>
-  <data name="SettingsConfluenceCredentialEmpty" xml:space="preserve"><value>Enter a PAT before saving it.</value></data>
-  <data name="SettingsConfluenceCredentialSaving" xml:space="preserve"><value>Saving the PAT securely in Windows...</value></data>
-  <data name="SettingsConfluenceCredentialStored" xml:space="preserve"><value>The Confluence PAT has been saved for the current Windows account.</value></data>
-  <data name="SettingsConfluenceCredentialSaveFailed" xml:space="preserve"><value>Windows could not save the PAT. The secret was not written to the settings or to the logs.</value></data>
-  <data name="SettingsRefreshAccessibleName" xml:space="preserve"><value>Reload the Cortex configuration</value></data>
-  <data name="SettingsCliNotConfigured" xml:space="preserve"><value>No valid Cortex executable is configured.</value></data>
-  <data name="SettingsFirstRun" xml:space="preserve"><value>Welcome. Select cortex.exe, then select Save and connect.</value></data>
-  <data name="SettingsFileCorrupt" xml:space="preserve"><value>The local settings were unreadable. Select cortex.exe again to rebuild them.</value></data>
+  <data name="SettingsConfluenceCredentialTitle" xml:space="preserve"><value>Confluence access token</value></data>
+  <data name="SettingsConfluenceCredentialDescription" xml:space="preserve"><value>Windows keeps your token safe. Cortex never writes it to a file.</value></data>
+  <data name="SettingsConfluenceCredentialPatLabel" xml:space="preserve"><value>Confluence access token</value></data>
+  <data name="SettingsConfluenceCredentialSave" xml:space="preserve"><value>Save the token</value></data>
+  <data name="SettingsConfluenceCredentialUnavailable" xml:space="preserve"><value>Connect Cortex first to save a token.</value></data>
+  <data name="SettingsConfluenceCredentialConfigMissing" xml:space="preserve"><value>Add Confluence pages in My sources first: the token is asked there.</value></data>
+  <data name="SettingsConfluenceCredentialConfigInvalid" xml:space="preserve"><value>The Confluence settings cannot be read. Open My sources to see what is wrong.</value></data>
+  <data name="SettingsConfluenceCredentialReadyFormat" xml:space="preserve"><value>Ready to save. Entry name: {0}</value></data>
+  <data name="SettingsConfluenceCredentialEmpty" xml:space="preserve"><value>Enter a token before saving.</value></data>
+  <data name="SettingsConfluenceCredentialSaving" xml:space="preserve"><value>Saving the token...</value></data>
+  <data name="SettingsConfluenceCredentialStored" xml:space="preserve"><value>Token saved for your Windows account.</value></data>
+  <data name="SettingsConfluenceCredentialSaveFailed" xml:space="preserve"><value>Windows could not save the token. Try again.</value></data>
+  <data name="SettingsRefreshAccessibleName" xml:space="preserve"><value>Refresh the settings</value></data>
+  <data name="SettingsCliNotConfigured" xml:space="preserve"><value>No Cortex program is chosen yet.</value></data>
+  <data name="SettingsFirstRun" xml:space="preserve"><value>Welcome. Cortex was not found: choose where it is under Connection to Cortex.</value></data>
+  <data name="SettingsFileCorrupt" xml:space="preserve"><value>Companion could not read its own settings. Choose where Cortex is under Connection to Cortex.</value></data>
   <data name="SettingsFileUnreadable" xml:space="preserve"><value>The local settings could not be read. Check the local folder permissions, then try again.</value></data>
-  <data name="SettingsCliDetected" xml:space="preserve"><value>Cortex has been detected, validated and saved automatically. The application is ready to use.</value></data>
-  <data name="SettingsCliReady" xml:space="preserve"><value>Cortex is connected. Settings and operations are available.</value></data>
-  <data name="SettingsCliSelectionPending" xml:space="preserve"><value>Path selected. Select Save and connect to validate it.</value></data>
-  <data name="SettingsCliFixPath" xml:space="preserve"><value>Correct the path to cortex.exe before continuing.</value></data>
-  <data name="SettingsCliSaved" xml:space="preserve"><value>Cortex has been validated, saved and reconnected without a restart.</value></data>
-  <data name="SettingsSaveFailed" xml:space="preserve"><value>The path is valid, but the local settings could not be saved. Check the local folder permissions.</value></data>
+  <data name="SettingsCliDetected" xml:space="preserve"><value>Cortex was found and connected.</value></data>
+  <data name="SettingsCliReady" xml:space="preserve"><value>Cortex is connected.</value></data>
+  <data name="SettingsCliSelectionPending" xml:space="preserve"><value>Program chosen. Select Save and connect to check it.</value></data>
+  <data name="SettingsCliFixPath" xml:space="preserve"><value>Choose the Cortex program again before continuing.</value></data>
+  <data name="SettingsCliSaved" xml:space="preserve"><value>Cortex is connected and your choice is saved.</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>The settings could not be saved on this computer. Try again.</value></data>
   <data name="SettingsCliReplacementFailedPreviousRetained" xml:space="preserve"><value>The new Cortex could not be prepared. The previously connected Cortex stays active; its path was not replaced.</value></data>
   <data name="SettingsCheckingCli" xml:space="preserve"><value>Checking the Cortex version and loading features...</value></data>
-  <data name="SettingsCliHandshakeFailed" xml:space="preserve"><value>Cortex is not compatible or did not answer. Actions stay disabled. Check the path, or raise the timeout on a slow computer, then try again.</value></data>
+  <data name="SettingsCliHandshakeFailed" xml:space="preserve"><value>Cortex did not answer. Check the program under Connection to Cortex, or allow more time, then try again.</value></data>
   <data name="SettingsCliHandshakeIncompatible" xml:space="preserve"><value>Cortex is too old. Update Cortex to {0} or newer; actions stay disabled until then.</value></data>
-  <data name="SettingsRefreshing" xml:space="preserve"><value>Reloading the Cortex configuration...</value></data>
-  <data name="SettingsRefreshed" xml:space="preserve"><value>The Cortex configuration has been reloaded.</value></data>
-  <data name="SettingsConfigUnavailable" xml:space="preserve"><value>Configuration unavailable until Cortex is connected.</value></data>
+  <data name="SettingsRefreshing" xml:space="preserve"><value>Refreshing the settings...</value></data>
+  <data name="SettingsRefreshed" xml:space="preserve"><value>The settings are refreshed.</value></data>
+  <data name="SettingsConfigUnavailable" xml:space="preserve"><value>The settings appear once Cortex is connected.</value></data>
   <data name="SettingsConfigLoaded" xml:space="preserve"><value>Valid Cortex configuration loaded.</value></data>
-  <data name="SettingsConfigDefaults" xml:space="preserve"><value>No user file exists yet. Cortex is using its default values.</value></data>
-  <data name="SettingsConfigInvalid" xml:space="preserve"><value>The Cortex configuration is invalid. Saving again will rebuild it from the default values and keep a backup.</value></data>
-  <data name="SettingsConfigReadFailed" xml:space="preserve"><value>The Cortex configuration response could not be authenticated. Do not start any change, and check the local logs.</value></data>
-  <data name="SettingsConfigTimedOut" xml:space="preserve"><value>Cortex did not answer within the configured timeout during the local read. Raise it in Settings, select Save and connect, then try again.</value></data>
-  <data name="SettingsConfigOutcomeUnknown" xml:space="preserve"><value>Cortex did not finish reading the local configuration. Do not start any change. Restart Cortex Companion before trying again.</value></data>
-  <data name="SettingsKnowledgeBaseSelectionPending" xml:space="preserve"><value>Folder selected. Save it to apply the change to Cortex.</value></data>
-  <data name="SettingsKnowledgeBaseInvalid" xml:space="preserve"><value>Choose an existing folder with an absolute path.</value></data>
-  <data name="SettingsConfigRefreshRequired" xml:space="preserve"><value>Reload the configuration before changing the folder.</value></data>
-  <data name="SettingsSavingKnowledgeBase" xml:space="preserve"><value>Cortex is saving the folder...</value></data>
+  <data name="SettingsConfigDefaults" xml:space="preserve"><value>Cortex uses its default settings.</value></data>
+  <data name="SettingsConfigInvalid" xml:space="preserve"><value>The Cortex settings are damaged. Choose your documents folder again and save it: Cortex starts again with its default settings and keeps a copy of the old file.</value></data>
+  <data name="SettingsConfigReadFailed" xml:space="preserve"><value>The settings could not be read. Refresh before changing anything.</value></data>
+  <data name="SettingsConfigTimedOut" xml:space="preserve"><value>Cortex takes too long to answer. Refresh, or allow more time in Settings, under Connection to Cortex.</value></data>
+  <data name="SettingsConfigOutcomeUnknown" xml:space="preserve"><value>Cortex did not confirm the result. Refresh to see what was saved.</value></data>
+  <data name="SettingsKnowledgeBaseSelectionPending" xml:space="preserve"><value>Folder selected. Save it to apply the change.</value></data>
+  <data name="SettingsKnowledgeBaseInvalid" xml:space="preserve"><value>Choose an existing folder with its full location.</value></data>
+  <data name="SettingsConfigRefreshRequired" xml:space="preserve"><value>Refresh before changing the folder.</value></data>
+  <data name="SettingsSavingKnowledgeBase" xml:space="preserve"><value>Saving the folder...</value></data>
   <data name="SettingsKnowledgeBaseSaved" xml:space="preserve"><value>The folder has been saved.</value></data>
-  <data name="SettingsKnowledgeBaseSavedReindex" xml:space="preserve"><value>The folder has been saved. Run a synchronization again to rebuild the index with this new location.</value></data>
-  <data name="SettingsKnowledgeBaseUnchanged" xml:space="preserve"><value>The folder was already configured. No file has been changed.</value></data>
-  <data name="SettingsConfigConflict" xml:space="preserve"><value>The configuration changed since it was displayed. Its state has been reloaded and your input kept; check it, then start again.</value></data>
-  <data name="SettingsConfigLocked" xml:space="preserve"><value>Another Cortex operation is changing the configuration. Wait for it to finish, refresh, then try again.</value></data>
-  <data name="SettingsKnowledgeBaseSaveFailed" xml:space="preserve"><value>Cortex could not save the folder. The configuration has been reloaded without a direct write.</value></data>
+  <data name="SettingsKnowledgeBaseSavedReindex" xml:space="preserve"><value>Folder saved. Update your documents to search in it.</value></data>
+  <data name="SettingsKnowledgeBaseUnchanged" xml:space="preserve"><value>This folder was already saved.</value></data>
+  <data name="SettingsConfigConflict" xml:space="preserve"><value>The settings were changed elsewhere. Your choice is kept: check it, then save again.</value></data>
+  <data name="SettingsConfigLocked" xml:space="preserve"><value>Cortex is changing the settings. Wait for it to finish, refresh, then try again.</value></data>
+  <data name="SettingsKnowledgeBaseSaveFailed" xml:space="preserve"><value>The folder was not saved. Try again.</value></data>
   <data name="CliFileDialogTitle" xml:space="preserve"><value>Choose cortex.exe</value></data>
   <data name="CliFileDialogFilter" xml:space="preserve"><value>Cortex (cortex.exe)|cortex.exe</value></data>
   <data name="KnowledgeBaseFolderDialogTitle" xml:space="preserve"><value>Choose the Cortex knowledge base</value></data>
-  <data name="SettingsCliPathMustBeAbsolute" xml:space="preserve"><value>The path must be absolute.</value></data>
-  <data name="SettingsCliWrongFileName" xml:space="preserve"><value>The selected file must be named cortex.exe.</value></data>
-  <data name="SettingsCliFileNotFound" xml:space="preserve"><value>The selected cortex.exe file does not exist.</value></data>
+  <data name="SettingsCliPathMustBeAbsolute" xml:space="preserve"><value>Choose the program with its full location.</value></data>
+  <data name="SettingsCliWrongFileName" xml:space="preserve"><value>This file is not the Cortex program.</value></data>
+  <data name="SettingsCliFileNotFound" xml:space="preserve"><value>The Cortex program is no longer at this place.</value></data>
   <data name="SettingsCliInvalidPath" xml:space="preserve"><value>The path contains invalid characters or an invalid form.</value></data>
-  <data name="SettingsCliPathValid" xml:space="preserve"><value>The cortex.exe file exists. Save to check its version.</value></data>
+  <data name="SettingsCliPathValid" xml:space="preserve"><value>The program was found. Save to check it.</value></data>
   <data name="SyncTechnicalDetails" xml:space="preserve"><value>Show technical details</value></data>
   <data name="SyncDiagnosticsSummaryTitle" xml:space="preserve"><value>Counters and diagnostics</value></data>
   <data name="SyncRawOutputTitle" xml:space="preserve"><value>Command output</value></data>
@@ -524,7 +521,6 @@
   <data name="SearchCopied" xml:space="preserve"><value>Excerpt and reference copied.</value></data>
   <data name="SearchCopyFailed" xml:space="preserve"><value>The clipboard is unavailable. Try again.</value></data>
   <data name="SearchPreview" xml:space="preserve"><value>Selected result preview</value></data>
-  <data name="FlowTitle" xml:space="preserve"><value>Add from Confluence</value></data>
   <data name="FlowIntro" xml:space="preserve"><value>Paste the link of a page or a space. You will then choose the documents to add.</value></data>
   <data name="FlowLink" xml:space="preserve"><value>Confluence link</value></data>
   <data name="FlowInspect" xml:space="preserve"><value>View the documents to add</value></data>
@@ -533,36 +529,31 @@
   <data name="FlowSpaceHelp" xml:space="preserve"><value>The key identifies the space in Confluence. It usually appears in its address.</value></data>
   <data name="FlowConnectFirst" xml:space="preserve"><value>To continue, provide the expiry date of your Confluence access. If your token is not saved yet, enter it here.</value></data>
   <data name="FlowAuthenticationRequired" xml:space="preserve"><value>Confluence did not accept the connection. Check your token, its validity and your permissions on this page, then try again.</value></data>
-  <data name="FlowConnect" xml:space="preserve"><value>Save the token and continue</value></data>
-  <data name="FlowToken" xml:space="preserve"><value>Confluence personal access token</value></data>
+  <data name="FlowConnect" xml:space="preserve"><value>Save and continue</value></data>
+  <data name="FlowToken" xml:space="preserve"><value>Confluence access token</value></data>
   <data name="FlowTokenHelp" xml:space="preserve"><value>Where do I find my token?</value></data>
   <data name="FlowTokenInstructions" xml:space="preserve"><value>In Confluence, open your profile then Personal Access Tokens. Create a token and copy it here. If that menu is missing, ask your administrator. The token stays in Windows Credential Manager and is not written to the configuration.</value></data>
   <data name="FlowClassificationHelp" xml:space="preserve"><value>Choose the nature of the documents. This classification will be kept with the source; sources already configured keep their classification.</value></data>
-  <data name="FlowAdded" xml:space="preserve"><value>Source added. The documents are not available in search yet. Start the collection, then the indexing.</value></data>
-  <data name="FlowMerged" xml:space="preserve"><value>Source updated. The documents are not available in search yet. Start the collection, then the indexing.</value></data>
+  <data name="FlowAdded" xml:space="preserve"><value>Source added. Update your documents to search it.</value></data>
+  <data name="FlowMerged" xml:space="preserve"><value>Source updated. Update your documents to search it.</value></data>
   <data name="FlowCancelled" xml:space="preserve"><value>Addition canceled. Your link is kept and no source has been added.</value></data>
-  <data name="FlowUnexpectedFailure" xml:space="preserve"><value>The addition did not complete. Your link is kept; try again or check the diagnostics.</value></data>
-  <data name="FlowExistingScope" xml:space="preserve"><value>This space already contains pages with a different scope. Choose the same scope to keep them, or manage its mode in the configured sources.</value></data>
-  <data name="FlowOverrides" xml:space="preserve"><value>Some Confluence settings are enforced by the environment. Check the advanced details before using the guided flow.</value></data>
-  <data name="FlowNextTitle" xml:space="preserve"><value>Make the documents available</value></data>
-  <data name="FlowCollect" xml:space="preserve"><value>Collect now</value></data>
-  <data name="FlowIndex" xml:space="preserve"><value>2. Index the collected documents</value></data>
+  <data name="FlowUnexpectedFailure" xml:space="preserve"><value>The source was not added. Your link is kept. Try again.</value></data>
+  <data name="FlowExistingScope" xml:space="preserve"><value>This space already has pages followed in another way. Choose the same option, or change its selection in the list.</value></data>
+  <data name="FlowOverrides" xml:space="preserve"><value>Some Confluence settings are set by Windows variables, so this page cannot change them. See Technical details.</value></data>
   <data name="FlowSearch" xml:space="preserve"><value>3. Search for a document</value></data>
-  <data name="FlowNextHelp" xml:space="preserve"><value>Your sources are downloaded, then prepared for search.</value></data>
   <data name="FlowSources" xml:space="preserve"><value>My sources</value></data>
-  <data name="FlowAdvanced" xml:space="preserve"><value>Technical details and advanced options</value></data>
+  <data name="FlowAdvanced" xml:space="preserve"><value>Technical details</value></data>
   <data name="FlowConfirmCount" xml:space="preserve"><value>Add these {0} pages</value></data>
   <data name="FlowScopeHelp" xml:space="preserve"><value>Choose what Cortex can search. The whole space also includes pages outside this page tree.</value></data>
   <data name="FlowScopeIdentity" xml:space="preserve"><value>{0} - space {1}</value></data>
-  <data name="FlowSpaceHomepage" xml:space="preserve"><value>The space link is presented from its homepage.</value></data>
   <data name="FlowCollectionUnavailable" xml:space="preserve"><value>Confluence is not ready. Check its settings. The documents already on this computer were updated.</value></data>
   <data name="FlowCollecting" xml:space="preserve"><value>Reading Confluence documents...</value></data>
   <data name="FlowCollectionUnconfirmed" xml:space="preserve"><value>Confluence could not be read. The documents already on this computer were updated.</value></data>
   <data name="FlowIndexing" xml:space="preserve"><value>Preparing documents for search...</value></data>
   <data name="FlowIndexUnconfirmed" xml:space="preserve"><value>Availability in search not confirmed. Check the indexing result below.</value></data>
   <data name="FlowSearchReady" xml:space="preserve"><value>Documents indexed. You can now search for a document.</value></data>
-  <data name="ManageEdit" xml:space="preserve"><value>Edit selection</value></data>
-  <data name="SpaceEditAccessibleName" xml:space="preserve"><value>Edit selection: {0}</value></data>
+  <data name="ManageEdit" xml:space="preserve"><value>Change</value></data>
+  <data name="SpaceEditAccessibleName" xml:space="preserve"><value>Change the selection: {0}</value></data>
   <data name="ManageRemove" xml:space="preserve"><value>Remove from Cortex</value></data>
   <data name="SpaceRemoveAccessibleName" xml:space="preserve"><value>Remove from Cortex: {0}</value></data>
   <data name="ManageOpen" xml:space="preserve"><value>Open in Confluence</value></data>
@@ -574,34 +565,30 @@
   <data name="ManageSubtree" xml:space="preserve"><value>The checked pages and their child pages</value></data>
   <data name="ManageWhole" xml:space="preserve"><value>The whole space</value></data>
   <data name="ManageLink" xml:space="preserve"><value>Add a page to this selection (Confluence link optional)</value></data>
-  <data name="ManageReview" xml:space="preserve"><value>Review changes</value></data>
   <data name="ManageCancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="ManageConsequences" xml:space="preserve"><value>Save and update applies the change to search after a successful collection and indexing. Save for later keeps only the selection. No original page will be deleted in Confluence. Documents still covered by another subtree stay included.</value></data>
+  <data name="ManageConsequences" xml:space="preserve"><value>It takes effect at the next update. Nothing is changed in Confluence.</value></data>
   <data name="ManageEmpty" xml:space="preserve"><value>Select at least one page or paste its link. To remove the whole space, use Remove from Cortex.</value></data>
   <data name="ManageReviewTitle" xml:space="preserve"><value>Confirm the new selection</value></data>
-  <data name="ManageRemaining" xml:space="preserve"><value>Directly tracked pages:</value></data>
   <data name="ManageBefore" xml:space="preserve"><value>Before:</value></data>
   <data name="ManageAfter" xml:space="preserve"><value>After:</value></data>
-  <data name="ManageRemoveHelp" xml:space="preserve"><value>Remove this source from Cortex tracking? Documents that are no longer covered will be removed from search after a successful collection and indexing. No original page will be deleted in Confluence. Documents covered by another subtree will remain available.</value></data>
-  <data name="ManageRefresh" xml:space="preserve"><value>Refresh my sources</value></data>
+  <data name="ManageRemoveHelp" xml:space="preserve"><value>The removed pages leave search at the next update. Nothing is changed in Confluence. Pages covered by another selection stay.</value></data>
+  <data name="ManageRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="ManageStillCovered" xml:space="preserve"><value>This page is still included in another selected subtree. This removal alone will not remove it from Cortex.</value></data>
   <data name="ManageCoverageUnknown" xml:space="preserve"><value>Coverage by the other subtrees could not be verified. This page may remain included.</value></data>
-  <data name="SourcesAdd" xml:space="preserve"><value>Add a source</value></data>
+  <data name="SourcesAdd" xml:space="preserve"><value>Add pages</value></data>
   <data name="SourcesSearch" xml:space="preserve"><value>Search for a space or a page</value></data>
   <data name="SourcesNoMatch" xml:space="preserve"><value>No source matches this search.</value></data>
-  <data name="SourcesPending" xml:space="preserve"><value>Pending</value></data>
+  <data name="SourcesPending" xml:space="preserve"><value>Update needed</value></data>
   <data name="SourcesUpdating" xml:space="preserve"><value>Updating</value></data>
   <data name="SourcesAvailable" xml:space="preserve"><value>Available in search</value></data>
   <data name="SourcesAttention" xml:space="preserve"><value>Action required</value></data>
   <data name="SourcesUnknown" xml:space="preserve"><value>Unverified</value></data>
   <data name="SourcesSaveUpdate" xml:space="preserve"><value>Save and update</value></data>
   <data name="SourcesSaveLater" xml:space="preserve"><value>Save for later</value></data>
-  <data name="SourcesApply" xml:space="preserve"><value>Update search</value></data>
   <data name="SourcesUndo" xml:space="preserve"><value>Undo the last removal</value></data>
   <data name="SourcesUndoHelp" xml:space="preserve"><value>The last removal in this session can be undone as long as the configuration does not change. A new update may be needed to restore the results.</value></data>
   <data name="SourcesRetry" xml:space="preserve"><value>Try again</value></data>
   <data name="SourcesReconnect" xml:space="preserve"><value>Reconnect Confluence</value></data>
-  <data name="SourcesError" xml:space="preserve"><value>This action failed. Your source remains accessible below.</value></data>
   <data name="SourcesLoadTree" xml:space="preserve"><value>Load the pages in this space</value></data>
   <data name="SourcesTreeLoading" xml:space="preserve"><value>Reading the pages and their page tree...</value></data>
   <data name="SourcesTreeLoadingProgress" xml:space="preserve"><value>Loading space tree ({0} / {1})...</value></data>
@@ -613,15 +600,12 @@
   <data name="SourcesRemovedPages" xml:space="preserve"><value>Documents removed from the scope</value></data>
   <data name="SourcesImpactUnknown" xml:space="preserve"><value>The child pages could not be measured. The list below shows only the known pages; the total number of documents affected remains unknown.</value></data>
   <data name="SourcesImpactMeasured" xml:space="preserve"><value>The lists include child pages and account for overlapping subtrees. They reflect the current reading of Confluence.</value></data>
-  <data name="SourcesNoChange" xml:space="preserve"><value>No documents in this list.</value></data>
   <data name="SourcesCovered" xml:space="preserve"><value>Included with a parent page</value></data>
   <data name="SourcesReview" xml:space="preserve"><value>Review changes</value></data>
   <data name="SourcesConfirm" xml:space="preserve"><value>Confirm</value></data>
-  <data name="SourcesSyncFailure" xml:space="preserve"><value>The update is not confirmed. The changes are saved; try again or check Local database.</value></data>
-  <data name="SourcesViewDetails" xml:space="preserve"><value>View the detailed result</value></data>
-  <data name="SourcesSaved" xml:space="preserve"><value>Changes saved. Search will be updated at the next synchronization.</value></data>
-  <data name="SourcesEmpty" xml:space="preserve"><value>No sources tracked. Select Add a source to get started.</value></data>
-  <data name="SourcesApplyHelp" xml:space="preserve"><value>The update collects all sources, then prepares their documents for search. Availability is verified for this shared generation.</value></data>
+  <data name="SourcesSyncFailure" xml:space="preserve"><value>The update did not finish. Your changes are saved. Try again.</value></data>
+  <data name="SourcesEmpty" xml:space="preserve"><value>Cortex can also search in Confluence pages. Paste the link of a page or a space to start.</value></data>
+  <data name="SourcesApplyHelp" xml:space="preserve"><value>All sources are downloaded, then made searchable.</value></data>
   <data name="SourcesAddedRoots" xml:space="preserve"><value>Pages added to direct tracking</value></data>
   <data name="SourcesRemovedRoots" xml:space="preserve"><value>Pages removed from direct tracking</value></data>
   <data name="SettingsLanguageLabel" xml:space="preserve"><value>Interface language</value></data>
@@ -755,7 +739,7 @@
   <data name="ExperienceRemoveFilters" xml:space="preserve"><value>Remove search filters</value></data>
   <data name="ExperienceSources" xml:space="preserve"><value>Check my sources</value></data>
   <data name="ExperienceResize" xml:space="preserve"><value>Resize results and preview</value></data>
-  <data name="ExperienceSelection" xml:space="preserve"><value>{0} selected roots; {1} observed included subpages. Scope: {2}.</value></data>
+  <data name="ExperienceSelection" xml:space="preserve"><value>Pages chosen: {0}. Subpages included: {1}. {2}.</value></data>
   <data name="ExperienceSelectionUnknown" xml:space="preserve"><value>Page coverage has not been measured yet.</value></data>
   <data name="ExperienceDraft" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="ExperienceNoChanges" xml:space="preserve"><value>Selection unchanged</value></data>
@@ -765,23 +749,23 @@
   <data name="ExperienceFolderHelp" xml:space="preserve"><value>Choose the folder containing your documents. Save it, then update your documents to make them searchable.</value></data>
   <data name="SourcesResponseTooLarge" xml:space="preserve"><value>The source response exceeds the supported size. No partial selection has been loaded.</value></data>
   <data name="SourcesPreparingReview" xml:space="preserve"><value>Preparing the selection review. You can cancel this read without saving your changes.</value></data>
-  <data name="PagesConfigInvalid" xml:space="preserve"><value>The Confluence configuration file is invalid. Correct it or recreate it from this page, then try again.</value></data>
-  <data name="PagesConfigUnknownKeys" xml:space="preserve"><value>The Confluence configuration file contains unsupported settings: {0}. Remove them, then try again.</value></data>
-  <data name="PagesConfigLocked" xml:space="preserve"><value>Another process is changing the Confluence configuration. Wait a moment, then try again.</value></data>
-  <data name="PagesConfigMutationFailed" xml:space="preserve"><value>The Confluence configuration could not be saved. The previous file was kept; try again.</value></data>
-  <data name="PagesConfigFileAccessFailed" xml:space="preserve"><value>The Confluence configuration file could not be read or written. Check that no other program holds it, then try again.</value></data>
+  <data name="PagesConfigInvalid" xml:space="preserve"><value>The Confluence settings are damaged. Correct the file, or rename it and add your pages again here. Its location is under Technical details.</value></data>
+  <data name="PagesConfigUnknownKeys" xml:space="preserve"><value>The Confluence settings file contains unsupported settings: {0}. Remove them, then try again.</value></data>
+  <data name="PagesConfigLocked" xml:space="preserve"><value>Another program is changing the Confluence settings. Wait a moment, then try again.</value></data>
+  <data name="PagesConfigMutationFailed" xml:space="preserve"><value>The Confluence settings could not be saved. The previous file was kept; try again.</value></data>
+  <data name="PagesConfigFileAccessFailed" xml:space="preserve"><value>The Confluence settings file could not be read or written. Check that no other program holds it, then try again.</value></data>
   <data name="PagesConfigUnexpectedFailure" xml:space="preserve"><value>The Confluence operation failed unexpectedly. The details are in the application log.</value></data>
   <data name="SettingsSectionsTitle" xml:space="preserve"><value>Sections</value></data>
-  <data name="SettingsSectionsDescription" xml:space="preserve"><value>Each section is a folder Cortex indexes. A section normally lives in the document folder; it can also be mounted on a folder elsewhere.</value></data>
+  <data name="SettingsSectionsDescription" xml:space="preserve"><value>Each section is a folder Cortex searches. A section normally lives in the documents folder; it can also be placed on a folder elsewhere.</value></data>
   <data name="SettingsSectionsUnavailable" xml:space="preserve"><value>The section folders appear once Cortex is connected.</value></data>
   <data name="SettingsSectionsLoaded" xml:space="preserve"><value>Every section folder was found.</value></data>
   <data name="SettingsSectionsEmpty" xml:space="preserve"><value>No section is configured.</value></data>
-  <data name="SettingsSectionsInvalid" xml:space="preserve"><value>The sections cannot be listed while the Cortex configuration is invalid.</value></data>
+  <data name="SettingsSectionsInvalid" xml:space="preserve"><value>The sections cannot be listed while the Cortex settings are damaged.</value></data>
   <data name="SettingsSectionsReadFailed" xml:space="preserve"><value>The section folders could not be read. Refresh to try again; the details are in the application log.</value></data>
   <data name="SettingsSectionsMissing" xml:space="preserve"><value>{0} section folder(s) not found. Those sections are not indexed until their folder is back or they are mounted elsewhere.</value></data>
-  <data name="SettingsSectionMounted" xml:space="preserve"><value>Mounted outside the document folder</value></data>
+  <data name="SettingsSectionMounted" xml:space="preserve"><value>Outside the documents folder</value></data>
   <data name="SettingsSectionFolderMissing" xml:space="preserve"><value>Folder not found: this section is not indexed. Its indexed content is kept until the folder is back or the section is mounted elsewhere.</value></data>
-  <data name="SettingsSectionRootUnknown" xml:space="preserve"><value>No folder yet: choose the document folder first.</value></data>
+  <data name="SettingsSectionRootUnknown" xml:space="preserve"><value>No folder yet: choose the documents folder first.</value></data>
   <data name="ListSeparator" xml:space="preserve"><value>, </value></data>
   <data name="ExperienceSectionRootsMissing" xml:space="preserve"><value>Section folder not found: {0}. This content is no longer indexed; see Settings, Sections.</value></data>
   <data name="SettingsSectionMountElsewhere" xml:space="preserve"><value>Mount elsewhere</value></data>
@@ -791,71 +775,71 @@
   <data name="SectionRootFolderDialogTitle" xml:space="preserve"><value>Choose the folder that holds the section {0}</value></data>
   <data name="SettingsSectionConfirmTitle" xml:space="preserve"><value>Change where a section is read from</value></data>
   <data name="SettingsSectionConfirmMount" xml:space="preserve"><value>Cortex will read the section {0} from {1}. This changes what the next update indexes for this section; the content already indexed under the same names is kept.</value></data>
-  <data name="SettingsSectionConfirmDefault" xml:space="preserve"><value>Cortex will read the section {0} from its folder in the document folder again: {1}. This changes what the next update indexes for this section.</value></data>
+  <data name="SettingsSectionConfirmDefault" xml:space="preserve"><value>Cortex will read the section {0} from its folder in the documents folder again: {1}. This changes what the next update reads for this section.</value></data>
   <data name="SettingsSectionSaving" xml:space="preserve"><value>Cortex is saving the section location...</value></data>
   <data name="SettingsSectionMountSaved" xml:space="preserve"><value>The section {0} is now read from {1}.</value></data>
-  <data name="SettingsSectionMountSavedRestart" xml:space="preserve"><value>The section {0} is now read from {1}. Restart the applications that use Cortex so they read the new location, then update your documents.</value></data>
-  <data name="SettingsSectionDefaultSaved" xml:space="preserve"><value>The section {0} is read from the document folder again.</value></data>
-  <data name="SettingsSectionDefaultSavedRestart" xml:space="preserve"><value>The section {0} is read from the document folder again. Restart the applications that use Cortex so they read the new location, then update your documents.</value></data>
+  <data name="SettingsSectionMountSavedRestart" xml:space="preserve"><value>The section {0} is now read from {1}. Restart your AI tools so they read the new location, then update your documents.</value></data>
+  <data name="SettingsSectionDefaultSaved" xml:space="preserve"><value>The section {0} is read from the documents folder again.</value></data>
+  <data name="SettingsSectionDefaultSavedRestart" xml:space="preserve"><value>The section {0} is read from the documents folder again. Restart your AI tools so they read the new location, then update your documents.</value></data>
   <data name="SettingsSectionMountUnchanged" xml:space="preserve"><value>The section {0} was already read from this folder.</value></data>
   <data name="SettingsSectionDefaultUnchanged" xml:space="preserve"><value>The section {0} already used its default location.</value></data>
-  <data name="SettingsSectionConflict" xml:space="preserve"><value>The configuration changed since it was displayed. The sections have been reloaded; check them, then choose the action again.</value></data>
-  <data name="SettingsSectionRejected" xml:space="preserve"><value>Cortex refused this location for the section {0}. Choose an existing folder with an absolute path; a section cannot be mounted while the whole folder is indexed.</value></data>
+  <data name="SettingsSectionConflict" xml:space="preserve"><value>The settings were changed elsewhere. The sections are read again; check them, then choose the action again.</value></data>
+  <data name="SettingsSectionRejected" xml:space="preserve"><value>Cortex refused this location for the section {0}. Choose an existing folder; a section cannot be placed elsewhere while the whole folder is searched.</value></data>
   <data name="SettingsSectionSaveFailed" xml:space="preserve"><value>The location of the section {0} could not be saved. Refresh, then try again; the details are in the application log.</value></data>
-  <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Reload the sections before changing where one is read from.</value></data>
+  <data name="SettingsSectionsRefreshRequired" xml:space="preserve"><value>Refresh before changing where a section is read from.</value></data>
   <data name="SettingsSectionChangeCancelled" xml:space="preserve"><value>The section location was not changed.</value></data>
-  <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choose an existing folder with an absolute path.</value></data>
-  <data name="SettingsServerTitle" xml:space="preserve"><value>Background AI service</value></data>
-  <data name="SettingsServerDescription" xml:space="preserve"><value>Choose whether your AI apps share one Cortex background service (recommended to save memory and start faster) or each run their own copy.</value></data>
-  <data name="SettingsServerModeLabel" xml:space="preserve"><value>Startup mode</value></data>
-  <data name="SettingsServerModePerClient" xml:space="preserve"><value>Separate copy per AI app</value></data>
-  <data name="SettingsServerModeShared" xml:space="preserve"><value>Shared background service (recommended)</value></data>
-  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Each AI app launches and stops its own Cortex instance.</value></data>
-  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>All AI apps connect to one shared Cortex service in memory.</value></data>
-  <data name="SettingsServerModeSave" xml:space="preserve"><value>Apply server mode</value></data>
-  <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>The server mode appears once Cortex is connected.</value></data>
-  <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Save a document folder before switching the server mode.</value></data>
-  <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>The server configuration cannot be read while the Cortex configuration is invalid.</value></data>
-  <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>The server mode could not be read. Refresh to try again; the details are in the application log.</value></data>
+  <data name="SettingsSectionFolderInvalid" xml:space="preserve"><value>Choose an existing folder with its full location.</value></data>
+  <data name="SettingsServerTitle" xml:space="preserve"><value>Shared service</value></data>
+  <data name="SettingsServerDescription" xml:space="preserve"><value>All your AI tools can use one Cortex. It uses less memory and answers faster.</value></data>
+  <data name="SettingsServerModeLabel" xml:space="preserve"><value>How your AI tools use Cortex</value></data>
+  <data name="SettingsServerModePerClient" xml:space="preserve"><value>One Cortex per AI tool</value></data>
+  <data name="SettingsServerModeShared" xml:space="preserve"><value>One shared Cortex (recommended)</value></data>
+  <data name="SettingsServerModePerClientDescription" xml:space="preserve"><value>Each AI tool starts its own Cortex and stops it when it closes.</value></data>
+  <data name="SettingsServerModeSharedDescription" xml:space="preserve"><value>One Cortex starts when it is needed, serves every AI tool, and stops by itself.</value></data>
+  <data name="SettingsServerModeSave" xml:space="preserve"><value>Apply</value></data>
+  <data name="SettingsServerConfigUnavailable" xml:space="preserve"><value>This choice appears once Cortex is connected.</value></data>
+  <data name="SettingsServerConfigRequiresSavedFolder" xml:space="preserve"><value>Save your documents folder first.</value></data>
+  <data name="SettingsServerConfigInvalid" xml:space="preserve"><value>This choice cannot be read while the Cortex settings are damaged.</value></data>
+  <data name="SettingsServerConfigReadFailed" xml:space="preserve"><value>This choice could not be read. Refresh to try again.</value></data>
   <data name="SettingsServerConfigReady" xml:space="preserve"><value>Saved mode: {0} (idle exit after {1} s).</value></data>
-  <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Change Cortex server mode</value></data>
-  <data name="SettingsServerModeConfirm" xml:space="preserve"><value>Cortex will record "{0}" as the server mode. Restart connected clients so they use the updated setting.</value></data>
-  <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>Cortex will record "{0}" as the server mode. A shared daemon is currently running; stop it afterwards or restart connected clients so the new mode takes effect.</value></data>
-  <data name="SettingsServerModeSaving" xml:space="preserve"><value>Cortex is saving the server mode...</value></data>
-  <data name="SettingsServerModeSaved" xml:space="preserve"><value>Server mode set to "{0}".</value></data>
-  <data name="SettingsServerModeSavedRestart" xml:space="preserve"><value>Server mode set to "{0}". Restart connected applications (and stop the running daemon if active) to apply the change.</value></data>
-  <data name="SettingsServerModeUnchanged" xml:space="preserve"><value>Server mode is already "{0}".</value></data>
-  <data name="SettingsServerModeConflict" xml:space="preserve"><value>The configuration changed since it was displayed. Server settings have been reloaded; review them and try again.</value></data>
-  <data name="SettingsServerModeSaveFailed" xml:space="preserve"><value>The server mode could not be saved. Refresh, then try again; the details are in the application log.</value></data>
-  <data name="SettingsServerModeRefreshRequired" xml:space="preserve"><value>Save a document folder and refresh settings before changing the server mode.</value></data>
-  <data name="SettingsServerModeChangeCancelled" xml:space="preserve"><value>The server mode was not changed.</value></data>
-  <data name="SettingsDaemonStatusRefresh" xml:space="preserve"><value>Refresh background service status</value></data>
-  <data name="SettingsDaemonStop" xml:space="preserve"><value>Stop shared background service</value></data>
-  <data name="SettingsDaemonStateUnavailable" xml:space="preserve"><value>Shared background service status appears once Cortex is connected.</value></data>
-  <data name="SettingsDaemonStateReadFailed" xml:space="preserve"><value>The background service status could not be checked. Refresh to try again; the details are in the application log.</value></data>
-  <data name="SettingsDaemonRunning" xml:space="preserve"><value>Background service running ({0} session(s), {1} active call(s)).</value></data>
-  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>Background service running (indexing in progress, {0} session(s)).</value></data>
-  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>Background service shutting down ({0} session(s)).</value></data>
-  <data name="SettingsDaemonStopped" xml:space="preserve"><value>Background service stopped.</value></data>
-  <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>Background service unavailable ({0}).</value></data>
-  <data name="SettingsDaemonDetails" xml:space="preserve"><value>Endpoint: {0}</value></data>
-  <data name="SettingsDaemonDetailsWithPid" xml:space="preserve"><value>Endpoint: {0}; PID: {1}</value></data>
-  <data name="SettingsDaemonChecking" xml:space="preserve"><value>Checking the shared background service...</value></data>
-  <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Stop the shared Cortex background service</value></data>
-  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Stop the running shared Cortex background service? Clients can start a fresh one when needed.</value></data>
-  <data name="SettingsDaemonStopConfirmActive" xml:space="preserve"><value>Stop the running shared Cortex background service now? {0} client session(s) and {1} active call(s) (or an indexing run) are currently active and may be interrupted.</value></data>
-  <data name="SettingsDaemonStopping" xml:space="preserve"><value>Stopping the shared Cortex background service...</value></data>
-  <data name="SettingsDaemonStopCancelled" xml:space="preserve"><value>The shared background service was left running.</value></data>
-  <data name="SettingsDaemonStoppedOutcome" xml:space="preserve"><value>The shared background service stopped cleanly.</value></data>
-  <data name="SettingsDaemonStoppingOutcome" xml:space="preserve"><value>Stop requested; the shared background service is shutting down.</value></data>
-  <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>No shared background service was running.</value></data>
-  <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>The shared background service is still shutting down after the wait timeout.</value></data>
-  <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>The background service refused the stop request ({0}).</value></data>
+  <data name="SettingsServerModeConfirmTitle" xml:space="preserve"><value>Change how your AI tools use Cortex</value></data>
+  <data name="SettingsServerModeConfirm" xml:space="preserve"><value>"{0}" will be saved. Restart your AI tools to apply it.</value></data>
+  <data name="SettingsServerModeConfirmWithRunningDaemon" xml:space="preserve"><value>"{0}" will be saved. Restart your AI tools to apply it. The shared service is running: it stops by itself when nobody uses it.</value></data>
+  <data name="SettingsServerModeSaving" xml:space="preserve"><value>Saving your choice...</value></data>
+  <data name="SettingsServerModeSaved" xml:space="preserve"><value>Saved: {0}.</value></data>
+  <data name="SettingsServerModeSavedRestart" xml:space="preserve"><value>Saved: {0}. Restart your AI tools to apply it.</value></data>
+  <data name="SettingsServerModeUnchanged" xml:space="preserve"><value>This choice was already saved: {0}.</value></data>
+  <data name="SettingsServerModeConflict" xml:space="preserve"><value>The settings were changed elsewhere. Check your choice, then apply it again.</value></data>
+  <data name="SettingsServerModeSaveFailed" xml:space="preserve"><value>Your choice was not saved. Try again.</value></data>
+  <data name="SettingsServerModeRefreshRequired" xml:space="preserve"><value>Save your documents folder, then refresh before changing this choice.</value></data>
+  <data name="SettingsServerModeChangeCancelled" xml:space="preserve"><value>Nothing was changed.</value></data>
+  <data name="SettingsDaemonStatusRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="SettingsDaemonStop" xml:space="preserve"><value>Stop the shared service</value></data>
+  <data name="SettingsDaemonStateUnavailable" xml:space="preserve"><value>The state of the shared service appears once Cortex is connected.</value></data>
+  <data name="SettingsDaemonStateReadFailed" xml:space="preserve"><value>The state of the shared service could not be read. Refresh to try again.</value></data>
+  <data name="SettingsDaemonRunning" xml:space="preserve"><value>The shared service is running.</value></data>
+  <data name="SettingsDaemonRunningSync" xml:space="preserve"><value>The shared service is running and updates your documents.</value></data>
+  <data name="SettingsDaemonRunningDraining" xml:space="preserve"><value>The shared service is stopping.</value></data>
+  <data name="SettingsDaemonStopped" xml:space="preserve"><value>The shared service is stopped. It starts when an AI tool needs it.</value></data>
+  <data name="SettingsDaemonEndpointUnavailable" xml:space="preserve"><value>The shared service does not answer ({0}).</value></data>
+  <data name="SettingsDaemonDetails" xml:space="preserve"><value>Address: {0}</value></data>
+  <data name="SettingsDaemonDetailsWithPid" xml:space="preserve"><value>Address: {0}; process number: {1}</value></data>
+  <data name="SettingsDaemonChecking" xml:space="preserve"><value>Checking the shared service...</value></data>
+  <data name="SettingsDaemonStopConfirmTitle" xml:space="preserve"><value>Stop the shared service</value></data>
+  <data name="SettingsDaemonStopConfirmIdle" xml:space="preserve"><value>Stop the shared service? It starts again when an AI tool needs it.</value></data>
+  <data name="SettingsDaemonStopConfirmActive" xml:space="preserve"><value>Stop the shared service now? {0} AI tool connection(s) and {1} request(s) (or an update of your documents) are in progress and may be interrupted.</value></data>
+  <data name="SettingsDaemonStopping" xml:space="preserve"><value>Stopping the shared service...</value></data>
+  <data name="SettingsDaemonStopCancelled" xml:space="preserve"><value>The shared service was left running.</value></data>
+  <data name="SettingsDaemonStoppedOutcome" xml:space="preserve"><value>The shared service is stopped.</value></data>
+  <data name="SettingsDaemonStoppingOutcome" xml:space="preserve"><value>The shared service is stopping.</value></data>
+  <data name="SettingsDaemonNotRunningOutcome" xml:space="preserve"><value>The shared service was not running.</value></data>
+  <data name="SettingsDaemonStopTimeoutOutcome" xml:space="preserve"><value>The shared service is still stopping.</value></data>
+  <data name="SettingsDaemonStopUnavailableOutcome" xml:space="preserve"><value>The shared service did not accept to stop ({0}).</value></data>
   <data name="SettingsDaemonStopReasonEndpointForeign" xml:space="preserve"><value>another program is using the service address</value></data>
   <data name="SettingsDaemonStopReasonMalformedReply" xml:space="preserve"><value>the service sent an unreadable reply</value></data>
   <data name="SettingsDaemonStopReasonConnectionError" xml:space="preserve"><value>the service could not be reached</value></data>
   <data name="SettingsDaemonStopReasonUnknown" xml:space="preserve"><value>reason not recognized, see the application log</value></data>
-  <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The background service could not be stopped. Refresh the status and check the application log.</value></data>
+  <data name="SettingsDaemonStopFailed" xml:space="preserve"><value>The shared service could not be stopped. Refresh, then try again.</value></data>
   <data name="HomeDaemonHeading" xml:space="preserve"><value>Shared service</value></data>
   <data name="TechnicalDetailsHeader" xml:space="preserve"><value>Technical details</value></data>
   <data name="HomeDaemonAttention" xml:space="preserve"><value>Reason: {0}.</value></data>
@@ -881,77 +865,74 @@
   <data name="HistoryStatsResetAbsent" xml:space="preserve"><value>No local usage statistics file was present.</value></data>
   <data name="HistoryStatsResetCancelled" xml:space="preserve"><value>Local usage statistics were kept.</value></data>
   <data name="HistoryStatsResetFailed" xml:space="preserve"><value>Local usage statistics could not be deleted.</value></data>
-  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Team configuration profiles</value></data>
+  <data name="SettingsProfilesTitle" xml:space="preserve"><value>Team settings</value></data>
   <data name="SettingsProfilesDescription" xml:space="preserve"><value>Share your workspace settings (without tokens or passwords) with colleagues, or apply a team configuration file.</value></data>
-  <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choose a profile file to validate and import, or export your current configuration.</value></data>
-  <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Team profiles are available once Cortex is connected.</value></data>
-  <data name="SettingsProfilesImport" xml:space="preserve"><value>Import team profile...</value></data>
-  <data name="SettingsProfilesExport" xml:space="preserve"><value>Export team profile...</value></data>
+  <data name="SettingsProfilesStatusIdle" xml:space="preserve"><value>Choose a team file to check and apply it, or export your settings.</value></data>
+  <data name="SettingsProfilesUnavailable" xml:space="preserve"><value>Team settings are available once Cortex is connected.</value></data>
+  <data name="SettingsProfilesImport" xml:space="preserve"><value>Import team settings...</value></data>
+  <data name="SettingsProfilesExport" xml:space="preserve"><value>Export team settings...</value></data>
   <data name="SettingsProfilesReplaceSpaces" xml:space="preserve"><value>Replace existing Confluence spaces instead of merging</value></data>
-  <data name="ProfileOpenDialogTitle" xml:space="preserve"><value>Select a Cortex team profile to import</value></data>
-  <data name="ProfileSaveDialogTitle" xml:space="preserve"><value>Export Cortex team profile</value></data>
+  <data name="ProfileOpenDialogTitle" xml:space="preserve"><value>Choose a team settings file</value></data>
+  <data name="ProfileSaveDialogTitle" xml:space="preserve"><value>Export the team settings</value></data>
   <data name="ProfileFileDialogFilter" xml:space="preserve"><value>Team profile files (*.toml)|*.toml|All files (*.*)|*.*</value></data>
   <data name="ProfileDefaultExportFileName" xml:space="preserve"><value>cortex-profile.toml</value></data>
-  <data name="SettingsProfilesValidating" xml:space="preserve"><value>Validating and previewing team profile...</value></data>
-  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>The selected profile is not valid. Check it against the Cortex team profile format; the details are in the application log.</value></data>
-  <data name="SettingsProfilesPreviewFailed" xml:space="preserve"><value>The profile could not be previewed ({0}). Ensure a document folder is saved first.</value></data>
-  <data name="SettingsProfilesApplyConfirmTitle" xml:space="preserve"><value>Apply team profile</value></data>
-  <data name="SettingsProfilesApplyConfirm" xml:space="preserve"><value>Profile "{0}": user config changed = {1}, Confluence changed = {2} (+{3} added, {4} updated, {5} kept). Apply these settings now?</value></data>
-  <data name="SettingsProfilesApplyConfirmReplace" xml:space="preserve"><value>Profile "{0}": user config changed = {1}, Confluence changed = {2} (+{3} added; existing Confluence spaces will be REPLACED). Apply these settings now?</value></data>
-  <data name="SettingsProfilesApplying" xml:space="preserve"><value>Applying team profile...</value></data>
-  <data name="SettingsProfilesApplyCancelled" xml:space="preserve"><value>The team profile was not applied.</value></data>
-  <data name="SettingsProfilesApplied" xml:space="preserve"><value>Team profile applied (user config changed: {0}, Confluence changed: {1}).</value></data>
-  <data name="SettingsProfilesAppliedWithActions" xml:space="preserve"><value>Team profile applied (user config changed: {0}, Confluence changed: {1}). {2}</value></data>
-  <data name="SettingsProfilesRestartHint" xml:space="preserve"><value>Restart connected MCP clients (and stop the running daemon if active).</value></data>
-  <data name="SettingsProfilesReindexHint" xml:space="preserve"><value>Update your documents to apply section/filter changes to the search index.</value></data>
-  <data name="SettingsProfilesApplyFailed" xml:space="preserve"><value>The team profile could not be applied ({0}).</value></data>
-  <data name="SettingsProfilesExporting" xml:space="preserve"><value>Exporting current team profile...</value></data>
-  <data name="SettingsProfilesExported" xml:space="preserve"><value>Team profile exported to {0}.</value></data>
-  <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Team profile exported to {0} (warnings: {1}).</value></data>
-  <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>The team profile could not be exported ({0}). Ensure a valid document folder is saved.</value></data>
+  <data name="SettingsProfilesValidating" xml:space="preserve"><value>Checking the team file...</value></data>
+  <data name="SettingsProfilesInvalid" xml:space="preserve"><value>This file does not hold valid team settings. The details are in the application log.</value></data>
+  <data name="SettingsProfilesPreviewFailed" xml:space="preserve"><value>The team file could not be checked ({0}). Make sure a documents folder is saved.</value></data>
+  <data name="SettingsProfilesApplyConfirmTitle" xml:space="preserve"><value>Apply team settings</value></data>
+  <data name="SettingsProfilesApplyConfirm" xml:space="preserve"><value>Apply profile "{0}"? Settings change: {1}. Confluence change: {2}.</value></data>
+  <data name="SettingsProfilesApplyConfirmReplace" xml:space="preserve"><value>Apply profile "{0}"? Settings change: {1}. Confluence change: {2}. The Confluence spaces you have now will be replaced.</value></data>
+  <data name="SettingsProfilesApplying" xml:space="preserve"><value>Applying team settings...</value></data>
+  <data name="SettingsProfilesApplyCancelled" xml:space="preserve"><value>The team settings were not applied.</value></data>
+  <data name="SettingsProfilesApplied" xml:space="preserve"><value>Team settings applied.</value></data>
+  <data name="SettingsProfilesAppliedWithActions" xml:space="preserve"><value>Team settings applied. {2}</value></data>
+  <data name="SettingsProfilesRestartHint" xml:space="preserve"><value>Restart your AI tools to apply it.</value></data>
+  <data name="SettingsProfilesReindexHint" xml:space="preserve"><value>Update your documents to apply these settings to search.</value></data>
+  <data name="SettingsProfilesApplyFailed" xml:space="preserve"><value>The team settings could not be applied ({0}).</value></data>
+  <data name="SettingsProfilesExporting" xml:space="preserve"><value>Exporting the team settings...</value></data>
+  <data name="SettingsProfilesExported" xml:space="preserve"><value>Team settings exported to {0}.</value></data>
+  <data name="SettingsProfilesExportedWarnings" xml:space="preserve"><value>Team settings exported to {0} (warnings: {1}).</value></data>
+  <data name="SettingsProfilesExportFailed" xml:space="preserve"><value>The team settings could not be exported ({0}). Make sure a documents folder is saved.</value></data>
   <data name="SettingsProfilesConnectionBaseUrl" xml:space="preserve"><value>Confluence server</value></data>
   <data name="SettingsProfilesConnectionCredentialTarget" xml:space="preserve"><value>Windows credential entry</value></data>
   <data name="SettingsProfilesConnectionChange" xml:space="preserve"><value>{0}: {1} -> {2}</value></data>
   <data name="SettingsProfilesConnectionNoPreviousValue" xml:space="preserve"><value>(none)</value></data>
   <data name="SettingsProfilesConnectionWarning" xml:space="preserve"><value>Warning: this profile changes how Cortex connects to Confluence. The credential currently stored on this computer will be sent to the new server. Apply it only if you trust whoever wrote this profile.</value></data>
-  <data name="SettingsProfilesPinChanged" xml:space="preserve"><value>The profile file changed after it was previewed. Nothing was applied. Select the profile again.</value></data>
-  <data name="SettingsProfilesPinFailed" xml:space="preserve"><value>The profile file could not be read for review: it may be missing, unreadable or too large. Nothing was applied.</value></data>
+  <data name="SettingsProfilesPinChanged" xml:space="preserve"><value>The team file changed after it was checked. Nothing was applied. Choose the file again.</value></data>
+  <data name="SettingsProfilesPinFailed" xml:space="preserve"><value>The team file could not be read: it may be missing, unreadable or too large. Nothing was applied.</value></data>
   <data name="SettingsProfilesCliLocked" xml:space="preserve"><value>Cortex is busy with another operation. Try again in a moment.</value></data>
-  <data name="SettingsProfilesCliInvalidInput" xml:space="preserve"><value>Cortex refused the team profile.</value></data>
-  <data name="SettingsProfilesCliConflict" xml:space="preserve"><value>The configuration changed while the profile was being processed. Try again.</value></data>
-  <data name="SettingsProfilesCliError" xml:space="preserve"><value>Cortex could not process the team profile. Check the local logs.</value></data>
+  <data name="SettingsProfilesCliInvalidInput" xml:space="preserve"><value>Cortex refused the team file.</value></data>
+  <data name="SettingsProfilesCliConflict" xml:space="preserve"><value>The settings changed while the team file was being processed. Try again.</value></data>
+  <data name="SettingsProfilesCliError" xml:space="preserve"><value>Cortex could not process the team file. Try again.</value></data>
   <data name="BooleanYes" xml:space="preserve"><value>yes</value></data>
   <data name="BooleanNo" xml:space="preserve"><value>no</value></data>
-  <data name="SettingsHealthTitle" xml:space="preserve"><value>AI tools and health</value></data>
-  <data name="SettingsHealthDescription" xml:space="preserve"><value>Check that Cortex is healthy and connected to your AI apps on this computer.</value></data>
-  <data name="SettingsHealthStatusIdle" xml:space="preserve"><value>Run a health check anytime, or connect all detected AI apps in one click.</value></data>
-  <data name="SettingsHealthUnavailable" xml:space="preserve"><value>AI tool connections and health checks appear once Cortex is ready.</value></data>
-  <data name="SettingsHealthChecking" xml:space="preserve"><value>Checking Cortex health and AI tool connections...</value></data>
-  <data name="SettingsHealthConnectingClients" xml:space="preserve"><value>Connecting Cortex to your installed AI tools...</value></data>
+  <data name="SettingsHealthTitle" xml:space="preserve"><value>AI tools</value></data>
+  <data name="SettingsHealthStatusIdle" xml:space="preserve"><value>Connect Cortex to the AI tools of this computer, or check which ones are connected.</value></data>
+  <data name="SettingsHealthUnavailable" xml:space="preserve"><value>Your AI tools appear once Cortex is ready.</value></data>
+  <data name="SettingsHealthChecking" xml:space="preserve"><value>Checking Cortex and your AI tools...</value></data>
+  <data name="SettingsHealthConnectingClients" xml:space="preserve"><value>Connecting Cortex to your AI tools...</value></data>
   <data name="SettingsHealthAllGood" xml:space="preserve"><value>Everything looks good ({0} AI tool(s) connected).</value></data>
   <data name="SettingsHealthWarnings" xml:space="preserve"><value>Cortex works, with {0} warning(s) to review ({1} AI tool(s) connected).</value></data>
   <data name="SettingsHealthAttentionNeeded" xml:space="preserve"><value>Action needed: {0} check(s) reported an issue.</value></data>
-  <data name="SettingsHealthConnectSucceeded" xml:space="preserve"><value>AI tools connected ({0} configured, {1} not installed).</value></data>
-  <data name="SettingsHealthConnectPartial" xml:space="preserve"><value>Some AI tools could not be connected ({0} ok, {1} failed).</value></data>
   <data name="SettingsHealthConnectAiTools" xml:space="preserve"><value>Connect my AI tools</value></data>
-  <data name="SettingsHealthCheckNow" xml:space="preserve"><value>Check health</value></data>
+  <data name="SettingsHealthCheckNow" xml:space="preserve"><value>Check again</value></data>
   <data name="SettingsHealthCopyReport" xml:space="preserve"><value>Copy support report</value></data>
   <data name="SettingsHealthReportCopied" xml:space="preserve"><value>Support report copied to the clipboard (no document contents included).</value></data>
   <data name="SettingsHealthCopyFailed" xml:space="preserve"><value>Could not copy the support report to the clipboard.</value></data>
-  <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>Health check could not finish. Review technical settings or try again.</value></data>
-  <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>Connecting AI tools failed. Close your AI apps and try again.</value></data>
-  <data name="SettingsHealthRecheckFailed" xml:space="preserve"><value>{0} The follow-up health check could not finish. Select Check health to review.</value></data>
-  <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Diagnostic details for support</value></data>
+  <data name="SettingsHealthCheckFailed" xml:space="preserve"><value>The check could not finish. Try again.</value></data>
+  <data name="SettingsHealthConnectFailed" xml:space="preserve"><value>Connecting your AI tools failed. Close them and try again.</value></data>
+  <data name="SettingsHealthRecheckFailed" xml:space="preserve"><value>{0} The check that follows could not finish. Select Check again.</value></data>
+  <data name="SettingsHealthDetailsHeader" xml:space="preserve"><value>Diagnostic</value></data>
   <data name="SettingsHealthClientsHeading" xml:space="preserve"><value>AI tools on this computer</value></data>
   <data name="SettingsHealthClientConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="SettingsHealthClientNeedsRepair" xml:space="preserve"><value>Needs connection</value></data>
   <data name="SettingsHealthClientNotInstalled" xml:space="preserve"><value>Not installed</value></data>
   <data name="SettingsHealthClientUnknown" xml:space="preserve"><value>Status unknown</value></data>
   <data name="SettingsHealthClientStatus" xml:space="preserve"><value>{0}: {1}</value></data>
-  <data name="SettingsHealthFixClients" xml:space="preserve"><value>Tip: Click "Connect my AI tools" to link missing or outdated AI apps, then restart your AI apps.</value></data>
-  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Tip: Your search index needs a refresh or repair. Open Synchronization and run an update.</value></data>
-  <data name="SettingsHealthFixLock" xml:space="preserve"><value>Tip: A background indexing lock is still held. Wait for any sync in progress to finish or stop the background service above.</value></data>
-  <data name="SettingsHealthFixMcp" xml:space="preserve"><value>Tip: The AI server test failed. Check that your document folder exists and review technical settings below.</value></data>
+  <data name="SettingsHealthFixClients" xml:space="preserve"><value>Select "Connect my AI tools", then restart them.</value></data>
+  <data name="SettingsHealthFixIndex" xml:space="preserve"><value>Your documents need an update. Open Synchronization and start it.</value></data>
+  <data name="SettingsHealthFixLock" xml:space="preserve"><value>Cortex is busy with an update. Wait for it to finish, or stop the service under Shared service.</value></data>
+  <data name="SettingsHealthFixMcp" xml:space="preserve"><value>The test of Cortex failed. Check that your documents folder exists, then the connection under Connection to Cortex.</value></data>
   <data name="SettingsAppearanceTitle" xml:space="preserve"><value>Appearance and language</value></data>
   <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the visual theme and interface language.</value></data>
   <data name="SettingsThemeLabel" xml:space="preserve"><value>Theme</value></data>

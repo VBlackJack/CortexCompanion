@@ -346,6 +346,7 @@ public sealed class MainWindowSmokeTests
             viewModel.NavigateCommand.Execute(NavigationPage.Settings);
             OnDispatcherContext(window, () => VerifySettingsBanner(window, settingsView, settings, paths.SettingsPath));
             OnDispatcherContext(window, () => VerifySchedulePage(window, temporary.Path));
+            OnDispatcherContext(window, () => SourcesAndSettingsViewChecks.Verify(window, temporary.Path));
 
             viewModel.Pages.BeginSourceUpdate();
             Assert.IsTrue(viewModel.IsUpdateInProgress);
@@ -418,8 +419,8 @@ public sealed class MainWindowSmokeTests
         window.UpdateLayout();
         StatusBanner banner = Descendants(view).OfType<StatusBanner>().Single();
         Assert.IsTrue(settings.HasStatusMessage);
-        Assert.AreEqual(StatusSeverity.Info, banner.Severity);
-        Assert.AreEqual(settings.StatusMessage, banner.Title);
+        Assert.IsFalse(settings.HasBanner);
+        Assert.IsFalse(banner.IsVisible, "A progress message is not worth a banner.");
 
         // A directory where the file belongs makes the save fail.
         Directory.CreateDirectory(settingsPath);

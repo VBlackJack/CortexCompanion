@@ -48,10 +48,13 @@ public sealed partial class SettingsViewModel
         if (_observedStatus is not null) { _observedStatus.Changed -= OnStatusRead; }
         _observedStatus = eventArgs.Runtime.Status;
         if (_observedStatus is not null) { _observedStatus.Changed += OnStatusRead; }
+        NotifyPresentation();
     }
 
     private void OnStatusRead(object? sender, EventArgs eventArgs)
     {
+        // The folder card reads the status whether or not the settings were read.
+        NotifyPresentation();
         if (_configSnapshot is not null)
         {
             return;

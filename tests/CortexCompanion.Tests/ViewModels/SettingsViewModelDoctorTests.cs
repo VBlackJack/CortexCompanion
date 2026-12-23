@@ -73,7 +73,7 @@ public sealed class SettingsViewModelDoctorTests
 
         Assert.AreEqual(1, doctorClient.RegisterCalls);
         Assert.AreEqual(1, doctorClient.DoctorCalls);
-        Assert.AreEqual(UiStrings.FormatSettingsHealthConnectSucceeded(1, 1), settings.HealthStatusText);
+        Assert.AreEqual(UiStrings.FormatSettingsHealthRestart("Claude Desktop"), settings.HealthStatusText);
         Assert.IsTrue(settings.HasDetectedClients);
     }
 
@@ -97,7 +97,7 @@ public sealed class SettingsViewModelDoctorTests
         await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
         await ExecuteAsync(settings.ConnectAiToolsCommand);
 
-        string summary = UiStrings.FormatSettingsHealthConnectSucceeded(1, 1);
+        string summary = UiStrings.FormatSettingsHealthRestart("Claude Desktop");
         Assert.AreEqual(1, doctorClient.RegisterCalls);
         Assert.AreEqual(1, doctorClient.DoctorCalls);
         Assert.AreEqual(UiStrings.FormatSettingsHealthRecheckFailed(summary), settings.HealthStatusText);

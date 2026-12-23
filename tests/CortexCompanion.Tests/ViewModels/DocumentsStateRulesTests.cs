@@ -93,17 +93,6 @@ public sealed class DocumentsStateRulesTests
     public void EachFreshnessStateShowsItsText(IndexFreshnessState state, string text) =>
         Assert.AreEqual(Text(text), new IndexFreshness("a", "b", "c", state).Status);
 
-    [TestMethod]
-    public void RefusalsAScreenReactsToCarryTheirReason()
-    {
-        Assert.AreEqual(PageMutationRejectionReason.WholeSpaceCovered,
-            new PageMutationRejectedException(UiStrings.PagesRejectWholeSpaceCovered).Reason);
-        Assert.AreEqual(PageMutationRejectionReason.PageAlreadyConfigured,
-            new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured).Reason);
-        Assert.AreEqual(PageMutationRejectionReason.Other,
-            new PageMutationRejectedException(UiStrings.PagesRejectPageNotConfigured).Reason);
-    }
-
     private static string Text(string name) =>
         (string)typeof(UiStrings).GetProperty(name)!.GetValue(null)!;
 }

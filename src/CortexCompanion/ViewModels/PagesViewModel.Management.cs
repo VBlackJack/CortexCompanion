@@ -81,9 +81,9 @@ public sealed partial class PagesViewModel
             ClearSourceError();
             await _mutations!.OpenSourceAsync(page.SpaceKey, page.PageId, CancellationToken.None);
         }, _ => CanMutate);
-        _editSelectionCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _removeSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _openSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _openPageCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
+        _editSelectionCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
+        _removeSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
+        _openSourceCommand.ExecutionFailed += (_, _) => StateMessage = UiStrings.SourcesBrowserFailed;
+        _openPageCommand.ExecutionFailed += (_, _) => StateMessage = UiStrings.SourcesBrowserFailed;
     }
 }

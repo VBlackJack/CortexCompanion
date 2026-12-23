@@ -43,17 +43,17 @@ public sealed partial class PagesViewModel
     /// <summary>Gets whether a saved source selection was never downloaded.</summary>
     public bool HasUncollectedSources => SourceAdded || _sourceStatus is { SelectionCurrent: false };
     /// <summary>Gets whether the configured source list is empty.</summary>
-    public bool HasNoSources => Spaces.Count == 0;
+    public bool HasNoSources => _sourcesRead && Spaces.Count == 0;
     /// <summary>Gets whether at least one Confluence space is configured.</summary>
     public bool HasConfiguredSources => Spaces.Count > 0;
     /// <summary>Controls the optional source form without clearing its draft.</summary>
-    public bool ShowAddSource { get => _showAddSource; set => SetProperty(ref _showAddSource, value); }
+    public bool ShowAddSource { get => _showAddSource; set { if (SetProperty(ref _showAddSource, value)) { OnSourceFormToggled(value); } } }
     /// <summary>Combines this workflow with observed background activity to prevent concurrent edits.</summary>
     public bool IsApplyingSources { get => _isApplyingSources || _runtimeBusy; private set { if (SetProperty(ref _isApplyingSources, value)) { NotifyCommandAvailability(); NotifySourceState(); } } }
     /// <summary>Keeps actionable error feedback visible until recovery succeeds.</summary>
-    public bool HasSourceError { get => _hasSourceError; private set { if (SetProperty(ref _hasSourceError, value)) { NotifySourceState(); } } }
+    public bool HasSourceError { get => _hasSourceError; private set { if (!value) { _tokenRefused = false; } if (SetProperty(ref _hasSourceError, value)) { NotifySourceState(); } } }
     /// <summary>Identifies the source associated with the current action.</summary>
-    public string ErrorContext { get => _errorContext; private set => SetProperty(ref _errorContext, value); }
+    public string ErrorContext { get => _errorContext; private set { if (SetProperty(ref _errorContext, value)) { NotifyPresentation(); } } }
     /// <summary>Allows a session undo only while mutations are enabled; CAS is rechecked on use.</summary>
     public bool CanUndoRemoval => _mutations?.CanUndoRemoval == true && CanMutate && !HasOverrides;
     /// <summary>Requires matching selection and indexed generation evidence before declaring availability.</summary>
@@ -85,13 +85,13 @@ public sealed partial class PagesViewModel
         _showAddSourceCommand = CreateReportedCommand(() => { _reconnectingExisting = false; NotifyReconnect(); ShowAddSource = true; return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
         _reconnectSourceCommand = CreateReportedCommand(() => { BeginReconnect(); return Task.CompletedTask; }, () => !IsBusy && !IsApplyingSources);
         Spaces.CollectionChanged += (_, _) => NotifySourceList();
-        _applyPendingSourcesCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesSyncFailure);
-        _undoRemovalCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _retrySourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
+        _applyPendingSourcesCommand.ExecutionFailed += (_, _) => { _retryAction = ApplySourcesAsync; SetSourceError(UiStrings.SourcesSyncFailure); };
+        _undoRemovalCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
+        _retrySourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
     }
 
-    private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); }
-    private void NotifySourceState() { OnPropertyChanged(nameof(ReadinessState)); OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); }
+    private void NotifySourceList() { OnPropertyChanged(nameof(VisibleSpaces)); OnPropertyChanged(nameof(NoMatchingSources)); OnPropertyChanged(nameof(HasNoSources)); OnPropertyChanged(nameof(HasConfiguredSources)); NotifyPresentation(); }
+    private void NotifySourceState() { OnPropertyChanged(nameof(ReadinessState)); OnPropertyChanged(nameof(SourceReadiness)); OnPropertyChanged(nameof(CanUndoRemoval)); _undoRemovalCommand?.RaiseCanExecuteChanged(); _retrySourceCommand?.RaiseCanExecuteChanged(); NotifyPresentation(); }
     private void SetSourceError(string message) { _errorFromUpdate = false; HasSourceError = true; StateMessage = message; NotifySourceState(); }
     private void ClearSourceError() { _errorFromUpdate = false; HasSourceError = false; }
     private bool _errorFromUpdate;
@@ -116,7 +116,7 @@ public sealed partial class PagesViewModel
     }
     public void SetIndexEvidence(IndexFreshness evidence) { _indexEvidence = evidence; NotifySourceState(); }
     /// <summary>Locks source mutation for the complete collection/indexing operation.</summary>
-    public void BeginSourceUpdate() { ClearSourceError(); IsApplyingSources = true; }
+    public void BeginSourceUpdate() { ClearSourceError(); ErrorContext = string.Empty; _accessSaved = false; IsApplyingSources = true; }
     /// <summary>Reloads publication evidence after the shell finishes, preserving pending work after failure.</summary>
     public async Task EndSourceUpdateAsync(UpdateStage outcome)
     {

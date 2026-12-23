@@ -41,6 +41,8 @@ public sealed partial class SettingsViewModel
             if (SetProperty(ref _selectedServerMode, value))
             {
                 _applyServerModeCommand.RaiseCanExecuteChanged();
+                OnPropertyChanged(nameof(IsSharedModeSelected));
+                OnPropertyChanged(nameof(IsPerClientModeSelected));
             }
         }
     }
@@ -240,9 +242,7 @@ public sealed partial class SettingsViewModel
                 ? UiStrings.SettingsServerConfigRequiresSavedFolder
                 : !snapshot.IsValid || snapshot.Values is null
                     ? UiStrings.SettingsServerConfigInvalid
-                    : UiStrings.FormatSettingsServerConfigReady(
-                        FormatServerModeLabel(snapshot.Values.Mode),
-                        snapshot.Values.IdleTimeoutSeconds));
+                    : string.Empty);
         OnPropertyChanged(nameof(HomeServerModeText));
         _applyServerModeCommand?.RaiseCanExecuteChanged();
     }

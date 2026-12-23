@@ -63,9 +63,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized ManageLink text.</summary>
     public static string ManageLink => GetString(nameof(ManageLink));
 
-    /// <summary>Gets the localized ManageReview text.</summary>
-    public static string ManageReview => GetString(nameof(ManageReview));
-
     /// <summary>Gets the localized ManageCancel text.</summary>
     public static string ManageCancel => GetString(nameof(ManageCancel));
 
@@ -77,9 +74,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the localized ManageReviewTitle text.</summary>
     public static string ManageReviewTitle => GetString(nameof(ManageReviewTitle));
-
-    /// <summary>Gets the localized ManageRemaining text.</summary>
-    public static string ManageRemaining => GetString(nameof(ManageRemaining));
 
     /// <summary>Gets the localized ManageBefore text.</summary>
     public static string ManageBefore => GetString(nameof(ManageBefore));

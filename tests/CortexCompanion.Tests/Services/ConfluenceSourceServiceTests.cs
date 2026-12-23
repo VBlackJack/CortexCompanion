@@ -208,6 +208,33 @@ public sealed class ConfluenceSourceServiceTests
     }
 
     [TestMethod]
+    public async Task RefusalsAScreenReactsToCarryTheirReason()
+    {
+        // Nothing to widen nor to replace, then a choice that is not offered.
+        foreach ((ConfluenceSelection existing, string[] ids, string coverage, ConfluenceSelection chosen) in new[]
+        {
+            (ConfluenceSelection.Pages, new[] { "100" }, "page", ConfluenceSelection.Pages),
+            (ConfluenceSelection.WholeSpace, Array.Empty<string>(), "whole_space", ConfluenceSelection.Pages),
+        })
+        {
+            using TemporaryDirectory directory = new();
+            ConfluenceConfigStore store = new(Path.Combine(directory.Path, "confluence.toml"));
+            await store.WriteAsync(Configuration("DOC", existing, ids), null, CancellationToken.None);
+            Confirmations confirmations = new(chosen) { MergeChoice = SourceMergeChoice.Widen };
+            ConfluenceSourceService service = new(store, new(store, TimeProvider.System),
+                _ => new Client(coverage: coverage, root: coverage == "page" ? "100" : null), confirmations);
+
+            PageMutationRejectedException rejected = await Assert.ThrowsAsync<PageMutationRejectedException>(
+                () => service.AddAsync(Request(null), false, CancellationToken.None));
+
+            Assert.AreEqual(PageMutationRejectionReason.PageAlreadyConfigured, rejected.Reason);
+        }
+
+        Assert.AreEqual(PageMutationRejectionReason.Other,
+            new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured).Reason);
+    }
+
+    [TestMethod]
     public async Task AWholeSpaceSourceOffersOnlyToReplaceItsSelection()
     {
         using TemporaryDirectory directory = new();

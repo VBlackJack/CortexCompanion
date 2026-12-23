@@ -366,9 +366,9 @@ public enum PageMutationRejectionReason
 /// <summary>Reports a business-rule refusal that requires no write.</summary>
 public sealed class PageMutationRejectedException : Exception
 {
-    /// <summary>Initializes a user-safe refusal, reading its reason from the refusal text.</summary>
+    /// <summary>Initializes a user-safe refusal no screen reacts to in a particular way.</summary>
     public PageMutationRejectedException(string message)
-        : this(message, ReasonOf(message))
+        : this(message, PageMutationRejectionReason.Other)
     {
     }
 
@@ -381,12 +381,6 @@ public sealed class PageMutationRejectedException : Exception
 
     /// <summary>Gets why the request was refused.</summary>
     public PageMutationRejectionReason Reason { get; }
-
-    // For the throw sites that pass a message only.
-    private static PageMutationRejectionReason ReasonOf(string message) =>
-        message == UiStrings.PagesRejectWholeSpaceCovered ? PageMutationRejectionReason.WholeSpaceCovered :
-        message == UiStrings.PagesRejectPageAlreadyConfigured ? PageMutationRejectionReason.PageAlreadyConfigured :
-        PageMutationRejectionReason.Other;
 }
 
 /// <summary>Reports a CAS refusal together with the freshly reloaded raw snapshot.</summary>
