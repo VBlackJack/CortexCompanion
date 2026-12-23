@@ -17,27 +17,27 @@ Lancez l'installeur depuis l'Explorateur de fichiers.
 
 Ouvrez **Cortex Companion** depuis le menu Démarrer.
 
-### 1. Choisir votre dossier de documents
+L'installeur a choisi votre dossier de documents et connecté vos outils d'IA.
+**Accueil** dit **Vos documents ne sont pas encore prêts pour la recherche**.
+Faites une seule chose : mettez à jour vos documents.
 
-1. Sur **Accueil**, choisissez **Choisir mon dossier**.
-2. Choisissez **Parcourir** et désignez votre dossier.
-3. Choisissez **Enregistrer le dossier**.
+### 1. Mettre à jour vos documents
 
-### 2. Mettre à jour vos documents
-
-1. Revenez sur **Accueil**.
-2. Choisissez **Mettre à jour mes documents**.
+1. Mettez vos documents dans votre dossier. Cortex lit les fichiers Markdown (`.md`) et PDF.
+2. Sur **Accueil**, choisissez **Mettre à jour mes documents**. Companion ouvre **Synchronisation**.
 3. Attendez **Vos documents sont à jour**.
 
 La première mise à jour peut prendre du temps. Vous pouvez continuer à travailler.
+Si vous lisez **Aucun document n'a été trouvé dans ce dossier**, le dossier ne contient aucun fichier Markdown ou PDF.
+Aucun dossier choisi, ou un autre voulu ? Dans **Réglages**, sous **Dossier de documents**, choisissez **Parcourir**, puis **Enregistrer le dossier**.
 
-### 3. Connecter vos outils d'IA
+### 2. Redémarrer vos outils d'IA
+
+Fermez vos outils d'IA, puis rouvrez-les. Pour un outil installé ensuite :
 
 1. Sur **Accueil**, choisissez **Connecter un outil d'IA**.
 2. Choisissez **Connecter mes outils d'IA**.
 3. Redémarrez les outils d'IA que Companion nomme.
-
-Cette étape est facultative.
 
 ### Rechercher
 
@@ -60,6 +60,8 @@ Si vous modifiez la question, les résultats restent jusqu'à la recherche suiva
 
 Elle s'exécute quand votre session Windows est ouverte.
 Elle lit d'abord les nouvelles pages Confluence, puis votre dossier de documents.
+Confluence est lu environ une fois par jour, et plus tôt après un changement de vos sources, même avec **Toutes les heures**.
+Pour l'arrêter, choisissez **Désactiver la mise à jour automatique** sur la même page, puis confirmez.
 
 ## Les sept pages
 
@@ -76,14 +78,18 @@ Elle lit d'abord les nouvelles pages Confluence, puis votre dossier de documents
 1. Ouvrez **Mes sources**.
 2. Choisissez **Ajouter des pages Confluence** (ou **Ajouter des pages** si vous en avez déjà).
 3. Collez l'adresse d'une page ou d'un espace dans **Lien Confluence**.
-4. Choisissez **Voir les documents à ajouter**.
-5. Si Companion demande votre accès, remplissez **Date d'expiration du jeton d'accès** et **Jeton d'accès Confluence**, puis choisissez **Enregistrer et continuer**.
-6. Si Companion demande le **Type de documents**, choisissez-le.
-7. Choisissez **Cette page seule**, **Cette page et ses sous-pages**, ou tout l'espace.
+4. Si **Type de documents** s'affiche sous le lien, choisissez-le maintenant. L'espace garde ce choix.
+5. Choisissez **Voir les documents à ajouter**. Si Companion demande la **Clé de l'espace**, tapez-la sous le lien et choisissez de nouveau le bouton.
+6. Si Companion demande votre accès, remplissez **Date d'expiration du jeton d'accès** et **Jeton d'accès Confluence**, puis choisissez **Enregistrer et continuer**.
+7. Dans la fenêtre qui s'ouvre, choisissez **Cette page seule**, **Cette page et ses sous-pages**, ou tout l'espace.
 8. Vérifiez le nombre de pages, puis choisissez **Enregistrer et mettre à jour**.
+
+Si l'espace est déjà dans **Mes sources**, choisissez la même option qu'avant, ou tout l'espace : Companion refuse un mélange.
+Si la page est déjà couverte, une deuxième fenêtre demande de choisir **Élargir la source** ou **Remplacer la sélection**.
 
 **Enregistrer pour plus tard** garde votre choix sans rien télécharger.
 Pour modifier un espace ensuite, utilisez **Modifier** ou **Retirer de Cortex**.
+Après **Retirer de Cortex**, choisissez **Mettre à jour mes documents** : les pages quittent alors la recherche.
 Rien n'est jamais modifié ni supprimé dans Confluence.
 
 Où vont vos données :
@@ -91,21 +97,21 @@ Où vont vos données :
 - Votre jeton d'accès reste dans le Gestionnaire d'identification Windows. Cortex ne l'écrit dans aucun fichier et ne l'envoie qu'à votre serveur Confluence.
 - Votre dossier de documents est lu sur place. Companion n'en envoie rien.
 - L'index de recherche et les totaux d'activité restent sur votre ordinateur.
-- Companion contacte GitHub seulement quand vous choisissez **Vérifier les mises à jour**.
+- Companion contacte GitHub seulement quand vous choisissez **Vérifier les mises à jour**, sous **Versions et mises à jour** dans **Accueil**.
 - Un outil d'IA que vous connectez peut envoyer ce qu'il lit à son propre service.
 
 ## Quand quelque chose ne va pas
 
 1. Lisez le bandeau de **Accueil**. Il dit ce qui ne va pas et propose un bouton.
 2. Lisez **À regarder**. Chaque ligne a son bouton.
-3. Un bandeau rouge en haut d'une page signale qu'une action n'a pas abouti. Choisissez **Ouvrir le dossier des journaux**.
-4. Dans **Historique**, ouvrez **Ce qui s'est passé** sous un résultat.
+3. Un bandeau rouge avec **Ouvrir le dossier des journaux** signale qu'une action n'a pas abouti. Réessayez d'abord. Si cela se reproduit, choisissez **Ouvrir le dossier des journaux**.
+4. Dans **Historique**, ouvrez **Ce qui s'est passé** sous une mise à jour en échec ou incomplète.
 
 Détails techniques :
 
-- **Détails techniques**, dans **Mes sources**, **Synchronisation** et **Réglages**.
-- **Copier les détails techniques**, dans **Historique**.
-- **Copier le rapport d'aide**, sous **Diagnostic** dans **Réglages**. Il ne contient aucun document.
+- **Détails techniques**, en bas de **Mes sources** et de **Synchronisation**.
+- **Copier les détails techniques**, dans **Historique**, à l'intérieur de **Ce qui s'est passé**.
+- **Copier le rapport d'aide**, sous **Diagnostic** dans **Réglages**. Choisissez d'abord **Vérifier** sous **Outils d'IA** : **Diagnostic** apparaît après la vérification. Le rapport ne contient aucun document.
 - **Détails techniques de la tâche Windows**, dans **Planification**.
 
 Les journaux sont dans `%LOCALAPPDATA%\CortexCompanion\logs`.
@@ -113,14 +119,14 @@ Les journaux sont dans `%LOCALAPPDATA%\CortexCompanion\logs`.
 Si Cortex est introuvable ou répond trop lentement :
 
 1. Ouvrez **Réglages**, puis **Connexion à Cortex**.
-2. Vérifiez **Chemin de cortex.exe**, ou augmentez **Temps laissé à Cortex pour répondre (secondes)**.
+2. Vérifiez **Chemin de cortex.exe**. L'installeur le place dans `%LOCALAPPDATA%\Programs\Cortex\cortex.exe`. Si Cortex est trop lent, choisissez une durée plus longue dans **Temps laissé à Cortex pour répondre (secondes)**.
 3. Choisissez **Enregistrer et connecter**.
 
 ## Clavier
 
 | Touche | Action |
 |---|---|
-| `F5` | Actualiser la page (toutes les pages sauf Recherche) |
+| `F5` | Actualiser la page (toutes les pages sauf Recherche). La touche marche dès qu'un bouton ou un champ de la page est actif ; juste après un clic dans le menu, choisissez plutôt **Actualiser** en haut de la page |
 | `Entrée` | Valider le champ : question, lien, jeton, dossier, chemin du programme, heure. Sur un résultat, ouvrir sa source |
 | `Flèche bas` | Aller de la question au premier résultat |
 | `Ctrl+S` | Dans Réglages : enregistrer le dossier, ou enregistrer et connecter, depuis le champ du chemin concerné |

@@ -35,14 +35,14 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Scénario | Résultat attendu |
 |---|---|
 | Démarrer sans dossier de documents | Le bandeau propose **Choisir mon dossier** ; sous **Premiers pas**, **1. Choisir votre dossier de documents** et **2. Préparer vos documents pour la recherche** sont à faire |
-| Enregistrer un dossier, puis choisir **Mettre à jour mes documents** | Le bandeau finit sur **Vos documents sont à jour** et les premiers pas disparaissent |
+| Enregistrer un dossier qui contient un fichier Markdown ou PDF, puis choisir **Mettre à jour mes documents** | Le bandeau finit sur **Vos documents sont à jour** et les premiers pas disparaissent |
 | Choisir **Actualiser** | **Vérification en cours...** s'affiche pendant le contrôle |
 | Faire échouer un contrôle | L'accueil garde le dernier rapport et dit quand a eu lieu la dernière vérification réussie |
 | Laisser la mise à jour automatique s'exécuter, fenêtre ouverte | L'accueil la suit tout seul |
 | Une planification à enregistrer de nouveau | **À regarder** affiche **La mise à jour automatique doit être enregistrée de nouveau** avec **Ouvrir Planification** |
 | Ouvrir **Versions et mises à jour**, choisir **Vérifier les mises à jour** hors ligne, puis en ligne | L'échec est dit ; la réussite affiche la version stable ; **Ouvrir le téléchargement officiel** ouvre le navigateur sans rien installer |
 | Faire échouer une mise à jour après une réussite | L'accueil montre l'échec, pas l'ancienne réussite |
-| Démarrer sans Cortex | Le bandeau propose **Ouvrir les réglages**, qui mène au champ **Chemin de cortex.exe** |
+| Démarrer sans Cortex | Companion s'ouvre sur **Réglages**, avec **Connexion à Cortex** ouverte ; sur **Accueil**, le bandeau propose **Ouvrir les réglages**, qui mène au champ **Chemin de cortex.exe** |
 
 ### Recherche
 
@@ -53,7 +53,8 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Ouvrir **Filtres** | **Notes (.md)** et **Fichiers PDF et pages Confluence** ; méthodes **Automatique**, **Par le sens**, **Par le sens et les mots**, **La plus précise, plus lente** ; une liste de sections seulement si des sections choisies sont indexées |
 | Ne rien trouver | Seules les offres utiles : **Effacer les filtres**, d'autres mots, ou **Mettre à jour mes documents** |
 | Choisir **Arrêter** ou appuyer sur `Échap` pendant une recherche | La recherche s'arrête |
-| Chercher deux fois, service partagé arrêté | Le service démarre après la première réponse ; la suivante est plus rapide ; il s'arrête ensuite tout seul |
+| Avec **Un seul Cortex partagé (recommandé)** et le service arrêté, ouvrir **Recherche** | Le service démarre en arrière-plan dès que la page s'affiche ; il s'arrête ensuite tout seul |
+| Avec **Un Cortex par outil d'IA**, chercher deux fois | Le service démarre après la première réponse ; la suivante est plus rapide |
 | Obtenir aucun résultat, un classement moins bon, un délai dépassé, un échec | Chacun a sa phrase ; un échec n'affiche aucun ancien résultat |
 | Choisir un résultat dont le fichier a disparu ou dont la cible est refusée | Une phrase dit pourquoi il ne s'ouvre pas |
 | Glisser la séparation entre résultats et aperçu, puis la déplacer au clavier | Les deux restent utilisables |
@@ -63,7 +64,7 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Scénario | Résultat attendu |
 |---|---|
 | Ouvrir sans dossier de documents | **Choisir mon dossier** vient en premier |
-| Choisir **Ajouter des pages Confluence** et coller un mauvais lien | L'erreur s'affiche sous **Lien Confluence** |
+| Choisir **Ajouter des pages Confluence**, coller un mauvais lien, puis choisir **Voir les documents à ajouter** | L'erreur s'affiche sous **Lien Confluence** |
 | Coller le lien d'une page ou d'un espace | **Voir les documents à ajouter** ne demande l'accès que s'il manque ou est refusé ; le lien reste |
 | Choisir un périmètre et **Enregistrer pour plus tard** | Rien n'est téléchargé |
 | Choisir un périmètre et **Enregistrer et mettre à jour** | Téléchargement d'abord, puis les documents ; un téléchargement raté n'est pas annoncé comme réussi |
@@ -72,7 +73,7 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Pendant le chargement d'une arborescence, annuler ou appuyer sur `Échap` | La lecture s'arrête et vos choix restent |
 | Retirer une source, puis **Annuler le dernier retrait** après un autre changement | La restauration est refusée |
 | Faire échouer la lecture des sources | La dernière liste reste, avec **Réessayer** |
-| Coller un lien sans clé d'espace | Companion demande la **Clé de l'espace** |
+| Coller un lien sans clé d'espace, puis choisir **Voir les documents à ajouter** | Companion demande la **Clé de l'espace** |
 | Annuler après **Voir les documents à ajouter** | Aucune source n'est ajoutée et le lien reste |
 | **Charger les pages de cet espace**, puis chercher une page | Ses parents restent visibles et les pages cochées le restent |
 | Changer une sélection | La confirmation montre les pages avant et après, et les documents réellement ajoutés ou retirés |
@@ -94,7 +95,10 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Ouvrir **Lancer une seule étape** | Seulement avec Confluence : **Télécharger depuis Confluence seulement** et **Ajouter les documents à la recherche seulement** |
 | Fermer la fenêtre pendant un téléchargement dont l'étape des documents n'a pas commencé | **Une opération est en cours** demande **Rester** ou **Fermer** |
 | Fermer la fenêtre pendant la dernière étape | Pas de question ; l'étape continue |
-| Lancer une deuxième mise à jour | Companion dit qu'une autre est en cours |
+| Pendant une mise à jour, regarder **Accueil** | **Voir l'avancement** remplace **Mettre à jour mes documents** : une deuxième mise à jour ne peut pas y être lancée |
+| Lancer `cortex sync` dans un terminal quand des documents attendent une mise à jour, puis choisir **Actualiser** sur **Accueil** | Le bandeau dit **Un autre programme s'en charge.** et propose **Voir l'avancement** |
+| Laisser la mise à jour automatique s'exécuter, puis regarder **Accueil** et **Synchronisation** | Les deux disent **Vos documents sont en cours de mise à jour** ; aucun ne demande de mise à jour |
+| Avec Confluence configuré, lancer `cortex sync` dans un terminal, puis aussitôt une étape sous **Lancer une seule étape** | L'étape ne démarre pas ; la page dit qu'une autre mise à jour est en cours, ou **Cette étape n'a pas démarré : une autre mise à jour était en cours. Réessayez dans quelques minutes.** quand plus aucune ne tourne |
 
 ### Historique
 
@@ -102,7 +106,8 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 |---|---|
 | Consulter des mises à jour réussies, partielles, en échec, arrêtées et inachevées | Chacune garde son résultat ; une preuve absente n'est jamais une réussite |
 | Ouvrir **Ce qui s'est passé** | Les fichiers et les raisons en toutes lettres ; une longue liste finit par le nombre des autres |
-| Regarder le résultat le plus récent | Au plus un bouton, comme **Réessayer** ou **Reconnecter** ; les plus anciens n'en ont pas, sauf **Reconnecter** sous une mise à jour des documents dont le téléchargement a été refusé |
+| Regarder le résultat le plus récent | Un bouton au plus, comme **Réessayer** ou **Reconnecter** ; les résultats plus anciens n'en proposent pas, sauf le téléchargement de la même mise à jour quand il a échoué |
+| Faire échouer le téléchargement pendant que les documents sont mis à jour, puis ouvrir **Historique** | Le téléchargement en échec a son bouton : **Réessayer**, **Reconnecter** pour un jeton refusé, ou **Ouvrir Mes sources** pour une source refusée |
 | Choisir **Copier les détails techniques** | **Détails techniques copiés.** s'affiche à côté du bouton |
 | Lire un enregistrement abîmé | Les autres restent lisibles |
 
@@ -112,10 +117,11 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 |---|---|
 | Choisir **Fréquence** et une heure, puis **Activer la mise à jour automatique** | **La mise à jour automatique est activée** avec la prochaine exécution |
 | Changer la planification, puis **Enregistrer la planification** | La nouvelle heure est utilisée |
-| L'exécuter avec le dossier de documents absent ou vide | L'exécution n'est pas une réussite |
+| L'exécuter avec le dossier de documents absent, ou vidé après une mise à jour qui avait trouvé des documents | L'exécution n'est pas une réussite |
 | L'exécuter avec un téléchargement en échec | Les documents sont quand même mis à jour et la raison du téléchargement est gardée |
-| Définir une variable Windows différente de la valeur enregistrée | Companion refuse et dit de le fermer puis de l'ouvrir depuis le menu Démarrer |
-| Choisir **Désactiver la mise à jour automatique** sans Cortex | La désactivation reste possible |
+| Dans un terminal, donner à `CORTEX_KB_PATH` un autre dossier, puis lancer Companion depuis ce terminal | **Planification** nomme la variable, ne peut pas être enregistrée, et dit de fermer Companion puis de l'ouvrir depuis le menu Démarrer |
+| Redémarrer Windows pendant la mise à jour automatique, puis ouvrir Companion | **Accueil** dit **La dernière mise à jour a été interrompue**, dans le bandeau ou sous **À regarder**, avec **Mettre à jour mes documents** |
+| Choisir **Désactiver la mise à jour automatique** sans Cortex | Une question est d'abord posée, puis elle est désactivée |
 
 ### Réglages
 
@@ -127,7 +133,7 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | Choisir **Arrêter le service partagé** | Une question est d'abord posée et dit ce qui est en cours, ou que c'est inconnu |
 | Changer le thème ou la langue, puis **Enregistrer apparence et langue** | La langue s'applique au prochain démarrage |
 | Importer un fichier d'équipe qui change le serveur Confluence | La confirmation liste les anciennes et nouvelles valeurs |
-| Monter une section ailleurs, renommer ce dossier, actualiser | La section est signalée introuvable, aussi sur l'accueil ; **Monter ailleurs** répare ; **Utiliser l'emplacement par défaut** la ramène |
+| Seulement quand Cortex cherche dans des sections choisies (sinon **Réglages** n'affiche pas **Sections**) : monter une section ailleurs et confirmer, renommer ce dossier, actualiser | La section est signalée introuvable, aussi sur l'accueil ; **Monter ailleurs** répare ; **Utiliser l'emplacement par défaut** la ramène ; chaque bouton pose d'abord une question |
 
 ## Ce qui reste à vérifier à la main
 

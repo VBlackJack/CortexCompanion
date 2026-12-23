@@ -17,27 +17,27 @@ Start the installer from File Explorer.
 
 Open **Cortex Companion** from the Start menu.
 
-### 1. Choose your documents folder
+The installer has chosen your documents folder and connected your AI tools.
+**Home** says **Your documents are not ready to search yet**.
+Do one thing: update your documents.
 
-1. On **Home**, select **Choose my folder**.
-2. Select **Browse** and pick your folder.
-3. Select **Save the folder**.
+### 1. Update your documents
 
-### 2. Update your documents
-
-1. Go back to **Home**.
-2. Select **Update my documents**.
+1. Put your documents in your folder. Cortex reads Markdown (`.md`) and PDF files.
+2. On **Home**, select **Update my documents**. Companion opens **Synchronization**.
 3. Wait for **Your documents are up to date**.
 
 The first update can take a while. You can keep working.
+If you read **No document was found in this folder**, the folder holds no Markdown or PDF file.
+No folder chosen, or another one wanted? In **Settings**, under **Documents folder**, select **Browse**, then **Save the folder**.
 
-### 3. Connect your AI tools
+### 2. Restart your AI tools
+
+Close your AI tools and open them again. For a tool installed later:
 
 1. On **Home**, select **Connect an AI tool**.
 2. Select **Connect my AI tools**.
 3. Restart the AI tools that Companion names.
-
-This step is optional.
 
 ### Search
 
@@ -60,6 +60,8 @@ If you edit the question, the results stay until you search again.
 
 It runs while your Windows session is open.
 It reads new Confluence pages first, then your documents folder.
+Confluence is read about once a day, and sooner after a change of your sources, even with **Every hour**.
+To stop it, select **Turn off automatic update** on the same page, then confirm.
 
 ## The seven pages
 
@@ -76,14 +78,18 @@ It reads new Confluence pages first, then your documents folder.
 1. Open **My sources**.
 2. Select **Add Confluence pages** (or **Add pages** if you already have some).
 3. Paste the address of a page or a space in **Confluence link**.
-4. Select **View the documents to add**.
-5. If Companion asks for your access, fill in **Access token expiry date** and **Confluence access token**, then select **Save and continue**.
-6. If Companion asks for the **Type of documents**, choose it.
-7. Choose **This page only**, **Page and subtree**, or the whole space.
+4. If **Type of documents** shows under the link, choose it now. The space keeps this choice.
+5. Select **View the documents to add**. If Companion asks for the **Space key**, type it under the link and select the button again.
+6. If Companion asks for your access, fill in **Access token expiry date** and **Confluence access token**, then select **Save and continue**.
+7. In the window that opens, choose **This page only**, **Page and subtree**, or the whole space.
 8. Check the number of pages, then select **Save and update**.
+
+If the space is already in **My sources**, choose the same option as before, or the whole space: Companion refuses a mix.
+If the page is already covered, a second window asks you to choose **Widen the source** or **Replace the selection**.
 
 **Save for later** keeps your choice without downloading.
 To change a space later, use **Change** or **Remove from Cortex**.
+After **Remove from Cortex**, select **Update my documents**: the pages leave the search then.
 Nothing is ever changed or deleted in Confluence.
 
 Where your data goes:
@@ -91,21 +97,21 @@ Where your data goes:
 - Your access token is kept in Windows Credential Manager. Cortex writes it to no file and sends it only to your Confluence server.
 - Your documents folder is read where it is. Companion uploads none of it.
 - The search index and the search activity totals stay on your computer.
-- Companion contacts GitHub only when you select **Check for updates**.
+- Companion contacts GitHub only when you select **Check for updates**, under **Versions and updates** on **Home**.
 - An AI tool that you connect may send what it reads to its own service.
 
 ## When something goes wrong
 
 1. Read the banner on **Home**. It says what is wrong and offers one button.
 2. Read **To look at**. Each line has its own button.
-3. A red banner at the top of a page means that an action did not finish. Select **Open the log folder**.
-4. In **History**, open **What happened** under a result.
+3. A red banner with **Open the log folder** means that an action did not finish. Try again first. If it happens again, select **Open the log folder**.
+4. In **History**, open **What happened** under an update that failed or is incomplete.
 
 Technical details:
 
-- **Technical details**, in **My sources**, **Synchronization** and **Settings**.
-- **Copy the technical details**, in **History**.
-- **Copy support report**, under **Diagnostic** in **Settings**. It holds no document content.
+- **Technical details**, at the bottom of **My sources** and of **Synchronization**.
+- **Copy the technical details**, in **History**, inside **What happened**.
+- **Copy support report**, under **Diagnostic** in **Settings**. Select **Check** under **AI tools** first: **Diagnostic** shows after the check. The report holds no document content.
 - **Technical details of the Windows task**, in **Schedule**.
 
 Logs are in `%LOCALAPPDATA%\CortexCompanion\logs`.
@@ -113,14 +119,14 @@ Logs are in `%LOCALAPPDATA%\CortexCompanion\logs`.
 If Cortex is not found or answers too slowly:
 
 1. Open **Settings**, then **Connection to Cortex**.
-2. Check **Path to cortex.exe**, or raise **Time allowed for Cortex to answer (seconds)**.
+2. Check **Path to cortex.exe**. The installer puts it in `%LOCALAPPDATA%\Programs\Cortex\cortex.exe`. If Cortex is too slow, choose a longer time in **Time allowed for Cortex to answer (seconds)**.
 3. Select **Save and connect**.
 
 ## Keyboard
 
 | Key | Action |
 |---|---|
-| `F5` | Refresh the page (every page except Search) |
+| `F5` | Refresh the page (every page except Search). It works once a button or a field of the page is active; right after using the menu, select **Refresh** at the top of the page instead |
 | `Enter` | Confirm the field: question, link, token, folder, program path, start time. On a result, open its source |
 | `Down arrow` | Go from the question to the first result |
 | `Ctrl+S` | In Settings: save the folder, or save and connect, from their path field |
