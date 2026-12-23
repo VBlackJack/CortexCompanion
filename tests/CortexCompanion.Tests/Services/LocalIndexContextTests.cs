@@ -35,7 +35,7 @@ public sealed class LocalIndexContextTests
         LocalIndexContext? durable = await SyncRunPersistence.ReadJsonAsync<LocalIndexContext>(
             Path.Combine(temporary.Path, LocalIndexContext.FileName), CancellationToken.None);
         Assert.AreEqual(expected, durable is not null);
-        IndexFreshness freshness = new("generation", "generation", "today", UiStrings.FreshnessCurrent)
+        IndexFreshness freshness = new("generation", "generation", "today", IndexFreshnessState.Current)
         { LatestLocalRunSucceeded = true, LocalContext = durable };
         Assert.AreEqual(expected, freshness.MatchesLocalConfiguration(after));
         Assert.IsFalse((freshness with { LatestLocalRunSucceeded = false }).MatchesLocalConfiguration(after));

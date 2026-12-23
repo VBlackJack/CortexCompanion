@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using CortexCompanion.Services;
 
@@ -28,12 +29,22 @@ public partial class ConfirmationDialog : Window
         InputLabelText.Text = inputLabel ?? string.Empty;
         _expectedText = expectedText;
         ConfirmButton.IsEnabled = !usesTypedInput;
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
     }
 
-    /// <summary>Creates a two-button confirmation without typed input.</summary>
-    public static ConfirmationDialog CreateSimple(string title, string message, bool isDestructive) =>
-        new(title, message, false, isDestructive, null, null);
+    /// <summary>Creates a two-button confirmation without typed input, optionally with verb labels.</summary>
+    public static ConfirmationDialog CreateSimple(
+        string title,
+        string message,
+        bool isDestructive,
+        string? confirmLabel = null,
+        string? cancelLabel = null)
+    {
+        ConfirmationDialog dialog = new(title, message, false, isDestructive, null, null);
+        ApplyLabel(dialog.ConfirmButton, confirmLabel);
+        ApplyLabel(dialog.CancelButton, cancelLabel);
+        return dialog;
+    }
 
     /// <summary>Creates a confirmation whose Confirm button stays disabled until the user types the expected text.</summary>
     public static ConfirmationDialog CreateTyped(string title, string message, string inputLabel, string expectedText) =>
@@ -48,6 +59,17 @@ public partial class ConfirmationDialog : Window
 
     /// <summary>Maps a modal result so that only explicit confirmation can authorize a mutation.</summary>
     public static bool IsConfirmed(bool? dialogResult) => dialogResult == true;
+
+    private static void ApplyLabel(Button button, string? label)
+    {
+        if (label is null)
+        {
+            return;
+        }
+
+        button.Content = label;
+        AutomationProperties.SetName(button, label);
+    }
 
     private void ConfirmationInputChanged(object sender, TextChangedEventArgs e) =>
         ConfirmButton.IsEnabled = IsTypedConfirmationSatisfied(ConfirmationInput.Text, _expectedText);

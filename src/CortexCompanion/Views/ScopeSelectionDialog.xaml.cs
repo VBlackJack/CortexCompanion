@@ -58,7 +58,7 @@ public partial class ScopeSelectionDialog : Window
         SubtreeOption.Checked += SelectionChanged;
         WholeSpaceOption.Checked += SelectionChanged;
         UpdateConfirmation();
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
     }
 
     /// <summary>Gets the explicit selected mode after confirmation.</summary>

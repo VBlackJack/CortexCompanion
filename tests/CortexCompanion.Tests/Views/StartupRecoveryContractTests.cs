@@ -36,7 +36,7 @@ public sealed class StartupRecoveryContractTests
             "FileLogger.Error(\"Cortex Companion shell composition failed\"",
             StringComparison.Ordinal);
         int flush = source.IndexOf("FileLogger.Flush();", fatalLog, StringComparison.Ordinal);
-        int dialog = source.IndexOf("MessageBox.Show(", flush, StringComparison.Ordinal);
+        int dialog = source.IndexOf("ShowFatalMessage(", flush, StringComparison.Ordinal);
         int shutdown = source.IndexOf("Shutdown();", dialog, StringComparison.Ordinal);
 
         Assert.IsGreaterThanOrEqualTo(0, fatalLog);

@@ -23,10 +23,12 @@ public sealed partial class SettingsViewModel
     private AsyncRelayCommand _stopDaemonCommand = null!;
     private ServerConfigSnapshot? _serverConfigSnapshot;
     private DaemonStatusReport? _daemonStatusSnapshot;
+    // The mode of the last saved settings that were read: a choice that differs from it is not saved yet.
+    private string? _savedServerMode;
     private readonly IReadOnlyList<ServerModeOption> _serverModeOptions = CreateServerModeOptions();
     private ServerModeOption _selectedServerMode = null!;
-    private string _serverConfigStateText = UiStrings.SettingsServerConfigUnavailable;
-    private string _daemonStateText = UiStrings.SettingsDaemonStateUnavailable;
+    private string _serverConfigStateText = UiStrings.StatusChecking;
+    private string _daemonStateText = UiStrings.StatusChecking;
     private string _daemonDetailsText = string.Empty;
 
     /// <summary>Gets the selectable Cortex server modes.</summary>
@@ -41,6 +43,8 @@ public sealed partial class SettingsViewModel
             if (SetProperty(ref _selectedServerMode, value))
             {
                 _applyServerModeCommand.RaiseCanExecuteChanged();
+                OnPropertyChanged(nameof(IsSharedModeSelected));
+                OnPropertyChanged(nameof(IsPerClientModeSelected));
             }
         }
     }
@@ -92,13 +96,17 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets a compact server mode label for the Home details expander.</summary>
     public string HomeServerModeText =>
         !IsCliReady || _serverConfigSnapshot is not { IsValid: true, Values: not null }
-            ? UiStrings.SettingsServerConfigUnavailable
+            ? IsStillChecking
+                ? UiStrings.StatusChecking
+                : UiStrings.SettingsServerConfigUnavailable
             : FormatServerModeLabel(_serverConfigSnapshot.Values.Mode);
 
     /// <summary>Gets a compact daemon status label for the Home details expander.</summary>
     public string HomeDaemonStatusText =>
         !IsCliReady || _daemonStatusSnapshot is null
-            ? UiStrings.SettingsDaemonStateUnavailable
+            ? IsStillChecking
+                ? UiStrings.StatusChecking
+                : UiStrings.SettingsDaemonStateUnavailable
             : DaemonStateText;
 
     /// <summary>Gets the command that persists the selected `[server].mode` through CAS.</summary>
@@ -119,9 +127,9 @@ public sealed partial class SettingsViewModel
         _serverConfigClient = serverConfigClient;
         _daemonControlClient = daemonControlClient;
         _serverModeConfirmations = serverModeConfirmations ?? new ServerModeConfirmationService();
-        _applyServerModeCommand = new AsyncRelayCommand(ApplyServerModeAsync, CanApplyServerMode);
-        _refreshDaemonStatusCommand = new AsyncRelayCommand(RefreshDaemonStatusAsync, CanRefreshDaemonStatus);
-        _stopDaemonCommand = new AsyncRelayCommand(StopDaemonAsync, CanStopDaemon);
+        _applyServerModeCommand = CreateReportedCommand(ApplyServerModeAsync, CanApplyServerMode);
+        _refreshDaemonStatusCommand = CreateReportedCommand(RefreshDaemonStatusAsync, CanRefreshDaemonStatus);
+        _stopDaemonCommand = CreateReportedCommand(StopDaemonAsync, CanStopDaemon);
     }
 
     private bool CanApplyServerMode() =>
@@ -144,14 +152,17 @@ public sealed partial class SettingsViewModel
 
     private async Task RefreshServerAndDaemonCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
-        await RefreshServerConfigCoreAsync(cliPath, cancellationToken);
-        await RefreshDaemonStatusCoreAsync(cliPath, cancellationToken);
+        await RefreshServerConfigCoreAsync(cliPath, isReplaced, cancellationToken);
+        if (isReplaced()) { return; }
+        await RefreshDaemonStatusCoreAsync(cliPath, isReplaced, cancellationToken);
     }
 
     private async Task RefreshServerConfigCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
         if (_serverConfigClient is null)
@@ -166,6 +177,7 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_server", "succeeded", snapshot.Error);
@@ -176,6 +188,7 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex server config contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplyServerConfig(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsServerConfigReadFailed);
@@ -184,6 +197,7 @@ public sealed partial class SettingsViewModel
 
     private async Task RefreshDaemonStatusCoreAsync(
         string cliPath,
+        Func<bool> isReplaced,
         CancellationToken cancellationToken)
     {
         if (_daemonControlClient is null)
@@ -198,11 +212,13 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             ApplyDaemonStatus(status, null);
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex daemon status contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplyDaemonStatus(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsDaemonStateReadFailed);
@@ -218,7 +234,13 @@ public sealed partial class SettingsViewModel
                 option => string.Equals(option.WireValue, snapshot.Values.Mode, StringComparison.Ordinal));
             if (matching is not null)
             {
-                SelectedServerMode = matching;
+                // A read never replaces a choice that was not applied.
+                if (_savedServerMode is null || IsModeSelected(_savedServerMode))
+                {
+                    SelectedServerMode = matching;
+                }
+
+                _savedServerMode = matching.WireValue;
             }
         }
 
@@ -228,9 +250,7 @@ public sealed partial class SettingsViewModel
                 ? UiStrings.SettingsServerConfigRequiresSavedFolder
                 : !snapshot.IsValid || snapshot.Values is null
                     ? UiStrings.SettingsServerConfigInvalid
-                    : UiStrings.FormatSettingsServerConfigReady(
-                        FormatServerModeLabel(snapshot.Values.Mode),
-                        snapshot.Values.IdleTimeoutSeconds));
+                    : string.Empty);
         OnPropertyChanged(nameof(HomeServerModeText));
         _applyServerModeCommand?.RaiseCanExecuteChanged();
     }
@@ -281,8 +301,21 @@ public sealed partial class SettingsViewModel
         return UiStrings.DaemonStopReasonText(reason);
     }
 
+    // The selection follows the saved mode only while it is still the choice that was submitted.
+    private void FollowSavedServerMode(string wireMode, ServerModeOption submitted)
+    {
+        _savedServerMode = wireMode;
+        ServerModeOption? saved = _serverModeOptions.FirstOrDefault(
+            option => string.Equals(option.WireValue, wireMode, StringComparison.Ordinal));
+        if (saved is not null && ReferenceEquals(SelectedServerMode, submitted))
+        {
+            SelectedServerMode = saved;
+        }
+    }
+
     private void ClearServerModeProjection()
     {
+        _savedServerMode = null;
         ApplyServerConfig(null, null);
         ApplyDaemonStatus(null, null);
     }
@@ -301,30 +334,44 @@ public sealed partial class SettingsViewModel
             return;
         }
 
+        ServerModeOption target = SelectedServerMode;
+        if (await RunChangeAsync(
+            UiStrings.StatusChecking,
+            _ => SubmitServerModeAsync(_serverConfigClient, target)))
+        {
+            ReadStatusAfterChange();
+            await RefreshConfigCoreAsync(CancellationToken.None);
+        }
+    }
+
+    // True once Cortex has answered: the settings are then read again, after the change is over.
+    private async Task<bool> SubmitServerModeAsync(
+        IServerConfigClient serverConfigClient,
+        ServerModeOption target)
+    {
+        await WaitForReadAsync();
         string? contentHash = _serverConfigSnapshot is { IsValid: true } snapshot ? snapshot.ContentHash : null;
         if (!TryGetActiveCliPath(out string? cliPath) ||
             cliPath is null ||
             !HasSavedKnowledgeBase ||
             contentHash is null)
         {
-            StatusMessage = UiStrings.SettingsServerModeRefreshRequired;
-            return;
+            SetStatus(UiStrings.SettingsServerModeRefreshRequired, StatusSeverity.Warning);
+            return false;
         }
 
-        ServerModeOption target = SelectedServerMode;
         bool daemonRunning = _daemonStatusSnapshot is { State: DaemonStateKind.Running };
         if (_serverModeConfirmations is not null &&
             !_serverModeConfirmations.ConfirmModeChange(target.DisplayName, daemonRunning))
         {
-            StatusMessage = UiStrings.SettingsServerModeChangeCancelled;
-            return;
+            SetStatus(UiStrings.SettingsServerModeChangeCancelled, StatusSeverity.Info);
+            return false;
         }
 
-        IsBusy = true;
-        StatusMessage = UiStrings.SettingsServerModeSaving;
+        SetShortStatus(UiStrings.SettingsServerModeSaving);
         try
         {
-            ServerModeMutationResult result = await _serverConfigClient.SetServerModeAsync(
+            ServerModeMutationResult result = await serverConfigClient.SetServerModeAsync(
                 cliPath,
                 target.WireValue,
                 contentHash,
@@ -343,19 +390,23 @@ public sealed partial class SettingsViewModel
                 _ => UiStrings.SettingsServerModeSaveFailed,
             };
 
-            await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusMessage = outcome;
+            if (result.Status is CortexConfigMutationStatus.Succeeded or CortexConfigMutationStatus.Unchanged)
+            {
+                FollowSavedServerMode(result.Values?.Mode ?? target.WireValue, target);
+            }
+
+            SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
+            return true;
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex server mode mutation contract failed", exception);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.SettingsServerModeSaveFailed;
-        }
-        finally
-        {
-            IsBusy = false;
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.SettingsServerModeSaveFailed,
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
+            return false;
         }
     }
 
@@ -366,18 +417,22 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        IsBusy = true;
-        StatusMessage = UiStrings.SettingsDaemonChecking;
-        try
+        SetStatus(UiStrings.SettingsDaemonChecking, StatusSeverity.Info);
+        await ReadDaemonStatusAloneAsync(cliPath);
+        SetStatus(DaemonStateText, _daemonStatusSnapshot switch
         {
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = DaemonStateText;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            null => StatusSeverity.Error,
+            { State: DaemonStateKind.Running or DaemonStateKind.Stopped } => StatusSeverity.Info,
+            _ => StatusSeverity.Warning,
+        });
     }
+
+    private Task<bool> ReadDaemonStatusAloneAsync(string cliPath) =>
+        ReadAloneAsync(async () =>
+        {
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
+            return true;
+        }, CancellationToken.None);
 
     private async Task StopDaemonAsync()
     {
@@ -386,21 +441,35 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        if (_serverModeConfirmations is not null &&
-            !_serverModeConfirmations.ConfirmStopDaemon(
-                _daemonStatusSnapshot?.Sessions,
-                _daemonStatusSnapshot?.InFlight,
-                _daemonStatusSnapshot?.SyncRunning))
+        await RunChangeAsync(
+            UiStrings.SettingsDaemonChecking,
+            _ => ConfirmAndStopDaemonAsync(_daemonControlClient, cliPath));
+    }
+
+    private async Task<bool> ConfirmAndStopDaemonAsync(ICortexDaemonControlClient daemonControlClient, string cliPath)
+    {
+        // The state shown may be old: an AI tool can have connected, or the service stopped, since then.
+        await ReadDaemonStatusAloneAsync(cliPath);
+        DaemonStatusReport? current = _daemonStatusSnapshot;
+        if (current is { State: DaemonStateKind.Stopped })
         {
-            StatusMessage = UiStrings.SettingsDaemonStopCancelled;
-            return;
+            SetStatus(DaemonStateText, StatusSeverity.Info);
+            return false;
         }
 
-        IsBusy = true;
-        StatusMessage = UiStrings.SettingsDaemonStopping;
+        // Null counts mean that the state is unknown.
+        DaemonStatusReport? running = current is { State: DaemonStateKind.Running } ? current : null;
+        if (_serverModeConfirmations is not null &&
+            !_serverModeConfirmations.ConfirmStopDaemon(running?.Sessions, running?.InFlight, running?.SyncRunning))
+        {
+            SetStatus(UiStrings.SettingsDaemonStopCancelled, StatusSeverity.Info);
+            return false;
+        }
+
+        SetShortStatus(UiStrings.SettingsDaemonStopping);
         try
         {
-            DaemonStopResult result = await _daemonControlClient.StopDaemonAsync(
+            DaemonStopResult result = await daemonControlClient.StopDaemonAsync(
                 cliPath,
                 wait: true,
                 MaxTimeout(_activeSettings.EffectiveCliTimeout, AppConstants.MinimumDaemonStopTimeout),
@@ -422,20 +491,26 @@ public sealed partial class SettingsViewModel
                 _ => UiStrings.SettingsDaemonStopFailed,
             };
 
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = outcome;
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
+            SetStatus(outcome, result.Outcome switch
+            {
+                DaemonStopOutcomeKind.Stopped => StatusSeverity.Success,
+                DaemonStopOutcomeKind.Stopping or DaemonStopOutcomeKind.NotRunning => StatusSeverity.Info,
+                DaemonStopOutcomeKind.Timeout => StatusSeverity.Warning,
+                _ => StatusSeverity.Error,
+            });
+            return true;
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex daemon stop contract failed", exception);
-            await RefreshDaemonStatusCoreAsync(cliPath, CancellationToken.None);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.SettingsDaemonStopFailed;
-        }
-        finally
-        {
-            IsBusy = false;
+            await RefreshDaemonStatusCoreAsync(cliPath, static () => false, CancellationToken.None);
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.SettingsDaemonStopFailed,
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
+            return false;
         }
     }
 

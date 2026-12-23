@@ -49,9 +49,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized SearchRunning text.</summary>
     public static string SearchRunning => GetString(nameof(SearchRunning));
 
-    /// <summary>Gets the localized SearchComplete text.</summary>
-    public static string SearchComplete => GetString(nameof(SearchComplete));
-
     /// <summary>Gets the localized SearchEmpty text.</summary>
     public static string SearchEmpty => GetString(nameof(SearchEmpty));
 
@@ -61,23 +58,11 @@ public static partial class UiStrings
     /// <summary>Gets the localized SearchFailed text.</summary>
     public static string SearchFailed => GetString(nameof(SearchFailed));
 
-    /// <summary>Gets the localized SearchTimeout text.</summary>
-    public static string SearchTimeout => GetString(nameof(SearchTimeout));
-
     /// <summary>Gets the localized SearchCancelled text.</summary>
     public static string SearchCancelled => GetString(nameof(SearchCancelled));
 
     /// <summary>Gets the localized SearchOpenFailed text.</summary>
     public static string SearchOpenFailed => GetString(nameof(SearchOpenFailed));
-
-    /// <summary>Gets the localized FreshnessPublished text.</summary>
-    public static string FreshnessPublished => GetString(nameof(FreshnessPublished));
-
-    /// <summary>Gets the localized FreshnessIndexed text.</summary>
-    public static string FreshnessIndexed => GetString(nameof(FreshnessIndexed));
-
-    /// <summary>Gets the localized FreshnessLastIndex text.</summary>
-    public static string FreshnessLastIndex => GetString(nameof(FreshnessLastIndex));
 
     /// <summary>Gets the localized FreshnessCurrent text.</summary>
     public static string FreshnessCurrent => GetString(nameof(FreshnessCurrent));
@@ -102,8 +87,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SourcesMergeSummaryFormat"));
     private static readonly CompositeFormat SourcesCoveredBySubtreeFormat =
         CompositeFormat.Parse(GetString("SourcesCoveredBySubtreeFormat"));
-    private static readonly CompositeFormat SearchCriteriaFormat = CompositeFormat.Parse(GetString("SearchExecutedFormat"));
-    private static readonly CompositeFormat SearchSummaryFormatTemplate = CompositeFormat.Parse(GetString("SearchSummaryFormat"));
     private static readonly CompositeFormat FatalStartupErrorFormat =
         CompositeFormat.Parse(GetString("FatalStartupErrorFormat"));
     private static readonly CompositeFormat HandshakeCompatibleFormat =
@@ -133,8 +116,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SourcesTreeTimedOutProgress"));
     private static readonly CompositeFormat PagesCliTimedOutFormat =
         CompositeFormat.Parse(GetString("PagesCliTimedOut"));
-    private static readonly CompositeFormat ScopeRootDetailsFormat =
-        CompositeFormat.Parse(GetString("ScopeRootDetails"));
     private static readonly CompositeFormat ScopeChoiceWholeSpaceFormat =
         CompositeFormat.Parse(GetString("ScopeChoiceWholeSpace"));
     private static readonly CompositeFormat ScopeChoiceDetailsFormat =
@@ -143,8 +124,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("ScopeStorageDetails"));
     private static readonly CompositeFormat ScopeAnomalyFormat =
         CompositeFormat.Parse(GetString("ScopeAnomaly"));
-    private static readonly CompositeFormat ConfirmRemoveMessageFormat =
-        CompositeFormat.Parse(GetString("ConfirmRemoveMessage"));
     private static readonly CompositeFormat ConfirmModeWholeSpaceFormat =
         CompositeFormat.Parse(GetString("ConfirmModeWholeSpace"));
     private static readonly CompositeFormat ConfirmModePagesEmptyFormat =
@@ -180,8 +159,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsConfluenceCredentialReadyFormat"));
     private static readonly CompositeFormat LabelledValueFormat =
         CompositeFormat.Parse(GetString("LabelledValueFormat"));
-    private static readonly CompositeFormat SettingsServerConfigReadyFormat =
-        CompositeFormat.Parse(GetString("SettingsServerConfigReady"));
     private static readonly CompositeFormat SettingsServerModeConfirmFormat =
         CompositeFormat.Parse(GetString("SettingsServerModeConfirm"));
     private static readonly CompositeFormat SettingsServerModeConfirmWithRunningDaemonFormat =
@@ -276,17 +253,6 @@ public static partial class UiStrings
     /// <summary>Gets the Scheduling navigation label.</summary>
     public static string SchedulingNavigation => GetString(nameof(SchedulingNavigation));
 
-    /// <summary>Gets the Pages screen title.</summary>
-    public static string PagesTitle => GetString(nameof(PagesTitle));
-
-    /// <summary>Gets a Pages UI resource by its public property name.</summary>
-    public static string PagesRefresh => GetString(nameof(PagesRefresh));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesAddReferenceLabel => GetString(nameof(PagesAddReferenceLabel));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesAddReferenceHint => GetString(nameof(PagesAddReferenceHint));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesResolveAndAdd => GetString(nameof(PagesResolveAndAdd));
     /// <summary>Gets the measured scope dialog title.</summary>
     public static string ScopeDialogTitle => GetString(nameof(ScopeDialogTitle));
     /// <summary>Gets the page-only scope label.</summary>
@@ -297,9 +263,6 @@ public static partial class UiStrings
     public static string ScopeRecommended => GetString(nameof(ScopeRecommended));
     /// <summary>Gets the separator between a scope label and its recommended badge.</summary>
     public static string ScopeRecommendedSeparator => GetString(nameof(ScopeRecommendedSeparator));
-    /// <summary>Formats the measured root and descendant count.</summary>
-    public static string FormatScopeRoot(string title, int descendantCount) =>
-        string.Format(CultureInfo.CurrentCulture, ScopeRootDetailsFormat, title, descendantCount);
     /// <summary>Formats live page tree progress while reading a remote space.</summary>
     public static string FormatSourcesTreeLoadingProgress(int current, int total) =>
         string.Format(CultureInfo.CurrentCulture, SourcesTreeLoadingProgressFormat, current, total);
@@ -340,34 +303,18 @@ public static partial class UiStrings
     public static string PagesNotConfigured => GetString(nameof(PagesNotConfigured));
     /// <summary>Gets a Pages UI resource.</summary>
     public static string PagesConfigurationRequired => GetString(nameof(PagesConfigurationRequired));
-    /// <summary>Gets the first-run setup title.</summary>
-    public static string PagesSetupTitle => GetString(nameof(PagesSetupTitle));
-    /// <summary>Gets the first-run setup explanation.</summary>
-    public static string PagesSetupDescription => GetString(nameof(PagesSetupDescription));
-    /// <summary>Gets the first-run page URL label.</summary>
-    public static string PagesSetupPageUrlLabel => GetString(nameof(PagesSetupPageUrlLabel));
-    /// <summary>Gets the first-run page URL hint.</summary>
-    public static string PagesSetupPageUrlHint => GetString(nameof(PagesSetupPageUrlHint));
     /// <summary>Gets the first-run space key label.</summary>
     public static string PagesSetupSpaceKeyLabel => GetString(nameof(PagesSetupSpaceKeyLabel));
-    /// <summary>Gets the first-run space key hint.</summary>
-    public static string PagesSetupSpaceKeyHint => GetString(nameof(PagesSetupSpaceKeyHint));
     /// <summary>Gets the first-run PAT expiry label.</summary>
     public static string PagesSetupExpiryLabel => GetString(nameof(PagesSetupExpiryLabel));
-    /// <summary>Gets the first-run PAT expiry hint.</summary>
-    public static string PagesSetupExpiryHint => GetString(nameof(PagesSetupExpiryHint));
     /// <summary>Gets the first-run classification label.</summary>
     public static string PagesSetupClassificationLabel => GetString(nameof(PagesSetupClassificationLabel));
     /// <summary>Gets the first-run converter label.</summary>
     public static string PagesSetupConverterLabel => GetString(nameof(PagesSetupConverterLabel));
     /// <summary>Gets the first-run converter hint.</summary>
     public static string PagesSetupConverterHint => GetString(nameof(PagesSetupConverterHint));
-    /// <summary>Gets the advanced first-run section label.</summary>
-    public static string PagesSetupAdvanced => GetString(nameof(PagesSetupAdvanced));
     /// <summary>Gets the converter browse action.</summary>
     public static string PagesSetupBrowse => GetString(nameof(PagesSetupBrowse));
-    /// <summary>Gets the first-run commit action.</summary>
-    public static string PagesSetupInitialize => GetString(nameof(PagesSetupInitialize));
     /// <summary>Gets the secure default classification label.</summary>
     public static string PagesSetupProfessional => GetString(nameof(PagesSetupProfessional));
     /// <summary>Gets the personal classification label.</summary>
@@ -408,10 +355,6 @@ public static partial class UiStrings
     public static string SubtreeModeName => GetString(nameof(SubtreeModeName));
     /// <summary>Gets the user-facing whole-space mode name.</summary>
     public static string WholeSpaceModeName => GetString(nameof(WholeSpaceModeName));
-    /// <summary>Gets the one-click corrective scope action.</summary>
-    public static string ExpandToSubtree => GetString(nameof(ExpandToSubtree));
-    /// <summary>Gets the logical target explanation.</summary>
-    public static string LogicalTargetExplanation => GetString(nameof(LogicalTargetExplanation));
     /// <summary>Formats a measured narrow-scope warning.</summary>
     public static string FormatScopeAnomaly(int selected, int available, int excluded) =>
         string.Format(
@@ -424,8 +367,6 @@ public static partial class UiStrings
     public static string WholeSpaceModeDescription => GetString(nameof(WholeSpaceModeDescription));
     /// <summary>Gets the subtree mode consequence.</summary>
     public static string SubtreeModeDescription => GetString(nameof(SubtreeModeDescription));
-    /// <summary>Gets a Pages UI resource.</summary>
-    public static string PagesSwitchMode => GetString(nameof(PagesSwitchMode));
     /// <summary>Gets a Pages UI resource.</summary>
     public static string PagesRemove => GetString(nameof(PagesRemove));
     /// <summary>Gets a Pages UI resource.</summary>
@@ -452,19 +393,13 @@ public static partial class UiStrings
     /// <summary>Formats one override origin.</summary>
     public static string FormatEnvironmentOverrideOrigin(string origin) =>
         string.Format(CultureInfo.CurrentCulture, EnvironmentOverrideOriginFormat, origin);
-    /// <summary>Gets the space target label.</summary>
-    public static string SpaceTargetLabel => GetString(nameof(SpaceTargetLabel));
-    /// <summary>Gets the classification label.</summary>
-    public static string SpaceClassificationLabel => GetString(nameof(SpaceClassificationLabel));
-    /// <summary>Gets the mode label.</summary>
-    public static string SpaceModeLabel => GetString(nameof(SpaceModeLabel));
     /// <summary>Gets the page identifier label.</summary>
     public static string PageIdLabel => GetString(nameof(PageIdLabel));
     /// <summary>Gets the unknown title state.</summary>
     public static string PageTitleUnknown => GetString(nameof(PageTitleUnknown));
     /// <summary>Gets the unknown-until-sync title explanation.</summary>
     public static string PageTitleUnknownUntilSync => GetString(nameof(PageTitleUnknownUntilSync));
-    /// <summary>Gets the known-title state when no sync date exists.</summary>
+    /// <summary>Gets the no-date state of a title.</summary>
     public static string PageTitleNeverSynced => GetString(nameof(PageTitleNeverSynced));
     /// <summary>Formats the stale title date, or its no-date state.</summary>
     public static string FormatPageTitleLastSync(DateTimeOffset? value) => value is null
@@ -508,30 +443,14 @@ public static partial class UiStrings
     /// <summary>Formats the add confirmation.</summary>
     public static string FormatConfirmAdd(string title, string pageId, string spaceKey) =>
         string.Format(CultureInfo.CurrentCulture, ConfirmAddMessageFormat, title, pageId, spaceKey);
-    /// <summary>Gets the space allowlisting card title.</summary>
-    public static string PagesAddSpaceTitle => GetString(nameof(PagesAddSpaceTitle));
-    /// <summary>Gets the space allowlisting card description.</summary>
-    public static string PagesAddSpaceDescription => GetString(nameof(PagesAddSpaceDescription));
-    /// <summary>Gets the space reference field label.</summary>
-    public static string PagesAddSpaceReferenceLabel => GetString(nameof(PagesAddSpaceReferenceLabel));
-    /// <summary>Gets the space reference field hint.</summary>
-    public static string PagesAddSpaceReferenceHint => GetString(nameof(PagesAddSpaceReferenceHint));
-    /// <summary>Gets the space classification field label.</summary>
-    public static string PagesAddSpaceClassificationLabel => GetString(nameof(PagesAddSpaceClassificationLabel));
     /// <summary>Gets the message shown when no space key can be inferred.</summary>
     public static string PagesAddSpaceNoInferredKey => GetString(nameof(PagesAddSpaceNoInferredKey));
-    /// <summary>Gets the space allowlisting button caption.</summary>
-    public static string PagesAddSpaceButton => GetString(nameof(PagesAddSpaceButton));
     /// <summary>Gets the space-already-allowlisted refusal.</summary>
     public static string PagesRejectSpaceAlreadyAllowlisted => GetString(nameof(PagesRejectSpaceAlreadyAllowlisted));
     /// <summary>Gets the refusal for a reference carrying no space key.</summary>
     public static string PagesRejectSpaceKeyNotInferable => GetString(nameof(PagesRejectSpaceKeyNotInferable));
     /// <summary>Gets the refusal for a reference pointing at another Confluence server.</summary>
     public static string PagesRejectSpaceForeignBaseUrl => GetString(nameof(PagesRejectSpaceForeignBaseUrl));
-    /// <summary>Gets the coverage label shown on every space card.</summary>
-    public static string SpaceCoverageLabel => GetString(nameof(SpaceCoverageLabel));
-    /// <summary>Gets the coverage value used before any collection was measured.</summary>
-    public static string SpaceCoverageUnknown => GetString(nameof(SpaceCoverageUnknown));
     /// <summary>Formats the measured coverage of one space.</summary>
     public static string FormatSpaceCoverage(int selectedPageCount) =>
         string.Format(CultureInfo.CurrentCulture, SpaceCoverageFormat, selectedPageCount);
@@ -553,9 +472,6 @@ public static partial class UiStrings
         string.Format(CultureInfo.CurrentCulture, ConfirmAddSpaceMessageFormat, spaceKey, classification);
     /// <summary>Gets the removal confirmation title.</summary>
     public static string ConfirmRemoveTitle => GetString(nameof(ConfirmRemoveTitle));
-    /// <summary>Formats the removal consequence.</summary>
-    public static string FormatConfirmRemove(string pageId, string spaceKey) =>
-        string.Format(CultureInfo.CurrentCulture, ConfirmRemoveMessageFormat, pageId, spaceKey);
     /// <summary>Gets the typed confirmation title.</summary>
     public static string ConfirmModeTitle => GetString(nameof(ConfirmModeTitle));
     /// <summary>Formats the whole-space consequence.</summary>
@@ -583,19 +499,11 @@ public static partial class UiStrings
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncRefresh => GetString(nameof(SyncRefresh));
     /// <summary>Gets a Sync UI resource.</summary>
-    public static string SyncReadOnly => GetString(nameof(SyncReadOnly));
-    /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncNow => GetString(nameof(SyncNow));
-    /// <summary>Gets the primary local indexing explanation.</summary>
-    public static string LocalSyncDescription => GetString(nameof(LocalSyncDescription));
     /// <summary>Gets the advanced Confluence integration heading.</summary>
     public static string ConfluenceSyncAdvancedTitle => GetString(nameof(ConfluenceSyncAdvancedTitle));
-    /// <summary>Gets the advanced Confluence integration explanation.</summary>
-    public static string ConfluenceSyncAdvancedDescription => GetString(nameof(ConfluenceSyncAdvancedDescription));
     /// <summary>Gets the optional Confluence collection action.</summary>
     public static string ConfluenceSyncNow => GetString(nameof(ConfluenceSyncNow));
-    /// <summary>Gets the schedule-bypass toggle explanation.</summary>
-    public static string ConfluenceSyncForceHint => GetString(nameof(ConfluenceSyncForceHint));
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncLoading => GetString(nameof(SyncLoading));
     /// <summary>Gets a Sync UI resource.</summary>
@@ -612,6 +520,9 @@ public static partial class UiStrings
     public static string IngestionStorageTitle => GetString(nameof(IngestionStorageTitle));
     /// <summary>Gets the action that opens current immutable documents.</summary>
     public static string OpenCurrentGeneration => GetString(nameof(OpenCurrentGeneration));
+
+    /// <summary>Gets the localized OpenCurrentGenerationHelp text.</summary>
+    public static string OpenCurrentGenerationHelp => GetString(nameof(OpenCurrentGenerationHelp));
     /// <summary>Gets the missing or invalid generation message.</summary>
     public static string CurrentGenerationUnavailable => GetString(nameof(CurrentGenerationUnavailable));
     /// <summary>Formats the physical store and its bounded retention.</summary>
@@ -624,8 +535,6 @@ public static partial class UiStrings
     /// <summary>Formats the two orthogonal source-health path origins.</summary>
     public static string FormatHealthPathOrigin(string dataRootOrigin, string configPathOrigin) =>
         string.Format(CultureInfo.CurrentCulture, HealthPathOriginFormat, dataRootOrigin, configPathOrigin);
-    /// <summary>Gets a Sync UI resource.</summary>
-    public static string SyncHealthTitle => GetString(nameof(SyncHealthTitle));
     /// <summary>Gets a Sync UI resource.</summary>
     public static string SyncHealthStatusLabel => GetString(nameof(SyncHealthStatusLabel));
     /// <summary>Gets a Sync UI resource.</summary>
@@ -706,8 +615,6 @@ public static partial class UiStrings
         string.Format(CultureInfo.CurrentCulture, ProgressCounterFormat, phase, current, total);
     /// <summary>Gets the unknown terminal state.</summary>
     public static string SyncRunUnknown => GetString(nameof(SyncRunUnknown));
-    /// <summary>Gets the collapsed technical-details label.</summary>
-    public static string SyncTechnicalDetails => GetString(nameof(SyncTechnicalDetails));
     /// <summary>Gets the technical summary title.</summary>
     public static string SyncDiagnosticsSummaryTitle => GetString(nameof(SyncDiagnosticsSummaryTitle));
     /// <summary>Gets the raw process output title.</summary>
@@ -744,8 +651,6 @@ public static partial class UiStrings
     public static string SchedulingRefresh => GetString(nameof(SchedulingRefresh));
     /// <summary>Gets the scheduling read-only explanation.</summary>
     public static string SchedulingReadOnly => GetString(nameof(SchedulingReadOnly));
-    /// <summary>Gets the interactive-session scheduling constraint.</summary>
-    public static string SchedulingSessionRequired => GetString(nameof(SchedulingSessionRequired));
     /// <summary>Gets the missing-configuration explanation.</summary>
     public static string SchedulingNotConfigured => GetString(nameof(SchedulingNotConfigured));
     /// <summary>Gets the preset field label.</summary>
@@ -855,8 +760,6 @@ public static partial class UiStrings
     public static string SettingsTitle => GetString(nameof(SettingsTitle));
     /// <summary>Gets the settings screen introduction.</summary>
     public static string SettingsIntroduction => GetString(nameof(SettingsIntroduction));
-    /// <summary>Gets the current-state section title.</summary>
-    public static string SettingsCurrentStateTitle => GetString(nameof(SettingsCurrentStateTitle));
     /// <summary>Gets the visible startup loading state.</summary>
     public static string SettingsLoading => GetString(nameof(SettingsLoading));
     /// <summary>Gets the CLI setup section title.</summary>
@@ -875,8 +778,6 @@ public static partial class UiStrings
     public static string SettingsSaveAndConnect => GetString(nameof(SettingsSaveAndConnect));
     /// <summary>Gets the knowledge-base section title.</summary>
     public static string SettingsKnowledgeBaseTitle => GetString(nameof(SettingsKnowledgeBaseTitle));
-    /// <summary>Gets the knowledge-base explanation.</summary>
-    public static string SettingsKnowledgeBaseDescription => GetString(nameof(SettingsKnowledgeBaseDescription));
     /// <summary>Gets the knowledge-base path label.</summary>
     public static string SettingsKnowledgeBasePathLabel => GetString(nameof(SettingsKnowledgeBasePathLabel));
     /// <summary>Gets the knowledge-base Browse accessible name.</summary>
@@ -1079,11 +980,6 @@ public static partial class UiStrings
     private static string GetString(string name) =>
         Resources.Manager.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 
-    /// <summary>Gets the prompt to submit edited criteria.</summary>
-    public static string SearchCriteriaChanged => GetString(nameof(SearchCriteriaChanged));
-    /// <summary>Gets the immutable executed-criteria label.</summary>
-    public static string FormatSearchExecuted(string query, string section, string source) =>
-        string.Format(CultureInfo.CurrentCulture, SearchCriteriaFormat, query, section, source);
     /// <summary>Gets the retrieval mode selector label.</summary>
     public static string SearchRetrievalMode => GetString(nameof(SearchRetrievalMode));
     /// <summary>Gets the default automatic retrieval mode label.</summary>
@@ -1094,17 +990,12 @@ public static partial class UiStrings
     public static string SearchModeHybrid => GetString(nameof(SearchModeHybrid));
     /// <summary>Gets the hybrid reranked retrieval mode label.</summary>
     public static string SearchModeRerank => GetString(nameof(SearchModeRerank));
-    /// <summary>Formats the completed search mode and elapsed time summary.</summary>
-    public static string FormatSearchSummary(string modeLabel, long elapsedMs) =>
-        string.Format(CultureInfo.CurrentCulture, SearchSummaryFormatTemplate, modeLabel, elapsedMs);
     /// <summary>Gets the explanation for a result without an opening target.</summary>
     public static string SearchSourceUnavailable => GetString(nameof(SearchSourceUnavailable));
     /// <summary>Gets the explanation for a missing local source.</summary>
     public static string SearchSourceMissing => GetString(nameof(SearchSourceMissing));
     /// <summary>Gets the explanation for a restricted opening target.</summary>
     public static string SearchSourceBlocked => GetString(nameof(SearchSourceBlocked));
-    /// <summary>Gets the navigation label for local indexing.</summary>
-    public static string SearchGoToSync => GetString(nameof(SearchGoToSync));
     /// <summary>Gets the navigation label for Confluence setup.</summary>
     public static string SettingsGoToConfluence => GetString(nameof(SettingsGoToConfluence));
 
@@ -1143,10 +1034,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the fallback message when `config server --json` fails.</summary>
     public static string SettingsServerConfigReadFailed => GetString(nameof(SettingsServerConfigReadFailed));
-
-    /// <summary>Formats the resolved `[server]` mode and idle delay summary.</summary>
-    public static string FormatSettingsServerConfigReady(string modeLabel, int idleTimeoutSeconds) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsServerConfigReadyFormat, modeLabel, idleTimeoutSeconds);
 
     /// <summary>Gets the title for the server mode confirmation dialog.</summary>
     public static string SettingsServerModeConfirmTitle => GetString(nameof(SettingsServerModeConfirmTitle));

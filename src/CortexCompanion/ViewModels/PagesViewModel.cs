@@ -41,6 +41,9 @@ public sealed partial class PagesViewModel : ViewModelBase
     private string _stateMessage;
     private bool _isBusy;
     private bool _isReadOnly = true;
+    private bool _isLoading;
+    private readonly bool _isChecking;
+    private readonly CompanionRuntimeGate _reads = new();
     private bool _hasConfluenceConfiguration;
     private bool _isConfluenceConfigurationReady;
 
@@ -52,8 +55,13 @@ public sealed partial class PagesViewModel : ViewModelBase
         IFileDialogService? fileDialogs,
         ConfluenceConfigPathResolution? pathResolution,
         IReadOnlyList<ConfluenceEnvironmentOverride> overrides,
-        ConfluenceSourceService? sourceService = null)
+        ConfluenceSourceService? sourceService = null,
+        bool isChecking = false,
+        bool isRefused = false)
     {
+        // A refused Cortex is never read: nothing is awaited from it.
+        _firstReadEnded = isRefused;
+        _isChecking = isChecking;
         _cliClient = cliClient;
         _mutations = mutations;
         _setupService = setupService;
@@ -74,30 +82,31 @@ public sealed partial class PagesViewModel : ViewModelBase
             new("perso-non-sensible", UiStrings.PagesSetupPersonal),
         ]);
         _selectedClassification = ClassificationOptions[0];
-        _stateMessage = cliClient is null ? UiStrings.PagesNotConfigured : UiStrings.PagesLoading;
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => CanRead);
-        _addCommand = new AsyncRelayCommand(AddAsync, () => CanMutate && !string.IsNullOrWhiteSpace(PageReference));
-        _initializeConfluenceCommand = new AsyncRelayCommand(
+        _stateMessage = cliClient is null && !isChecking ? UiStrings.PagesNotConfigured : UiStrings.PagesLoading;
+        _needsCortex = cliClient is null && !isChecking;
+        _refreshCommand = new AsyncRelayCommand(RefreshFromButtonAsync, () => CanRead);
+        _addCommand = CreateReportedCommand(AddAsync, () => CanMutate && !string.IsNullOrWhiteSpace(PageReference));
+        _initializeConfluenceCommand = CreateReportedCommand(
             InitializeConfluenceAsync,
             () => CanInitializeConfluence);
-        _browseConverterCommand = new AsyncRelayCommand(
+        _browseConverterCommand = CreateReportedCommand(
             BrowseConverterAsync,
             () => CanBrowseConverter);
-        _switchModeCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(
+        _switchModeCommand = CreateReportedCommand<ConfiguredSpaceViewModel>(
             SwitchModeAsync,
             _ => CanMutate);
-        _expandSubtreeCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(
+        _expandSubtreeCommand = CreateReportedCommand<ConfiguredSpaceViewModel>(
             ExpandSubtreeAsync,
             space => CanMutate && space?.HasScopeWarning == true);
-        _removeCommand = new AsyncRelayCommand<ConfiguredPageViewModel>(RemoveAsync, _ => CanMutate && !HasOverrides);
-        _addSpaceCommand = new AsyncRelayCommand(AddSpaceAsync, () => CanAddSpace);
+        _removeCommand = CreateReportedCommand<ConfiguredPageViewModel>(RemoveAsync, _ => CanMutate && !HasOverrides);
+        _addSpaceCommand = CreateReportedCommand(AddSpaceAsync, () => CanAddSpace);
         InitializeSourceExperience();
         InitializeManagementCommands();
         _sourceService = sourceService;
         _inspectSourceCommand = new AsyncRelayCommand(InspectSourceAsync, () =>
             _sourceService is not null && !IsReadOnly && !IsBusy && !IsApplyingSources && !string.IsNullOrWhiteSpace(SourceUrl));
         _inspectSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _refreshCommand.ExecutionFailed += (_, _) => { _retryAction = RefreshAsync; SetSourceError(UiStrings.FlowUnexpectedFailure); };
+        _refreshCommand.ExecutionFailed += (_, _) => { _retryAction = RefreshAsync; SetSourceError(UiStrings.SourcesReadFailed); };
     }
 
     /// <summary>Gets the current spaces projection.</summary>
@@ -245,7 +254,12 @@ public sealed partial class PagesViewModel : ViewModelBase
     public string StateMessage
     {
         get => _stateMessage;
-        private set => SetProperty(ref _stateMessage, value);
+        private set
+        {
+            _isStateQuiet = false;
+            _ = SetProperty(ref _stateMessage, value);
+            NotifyPresentation();
+        }
     }
 
     /// <summary>Gets whether one local or child-process operation is active.</summary>
@@ -276,15 +290,31 @@ public sealed partial class PagesViewModel : ViewModelBase
     }
 
     /// <summary>Gets whether the screen can call the local-only CLI read surface.</summary>
-    public bool CanRead => _cliClient is not null && !IsBusy;
+    public bool CanRead => _cliClient is not null && !IsBusy && !IsLoading;
+
+    /// <summary>Gets the section of the page that a link asked for.</summary>
+    public SectionRequest SectionRequest { get; } = new();
+
+    /// <summary>Gets whether the configured sources are being read; unlike a change, it blocks no update.</summary>
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set
+        {
+            if (SetProperty(ref _isLoading, value))
+            {
+                NotifyCommandAvailability();
+            }
+        }
+    }
 
     /// <summary>Gets whether the configured mutation boundaries are currently enabled.</summary>
     public bool CanMutate =>
         _mutations is not null && HasConfluenceConfiguration &&
-        _isConfluenceConfigurationReady && !IsReadOnly && !IsBusy && !IsApplyingSources;
+        _isConfluenceConfigurationReady && !IsReadOnly && !IsBusy && !IsLoading && !IsApplyingSources;
 
     /// <summary>Gets whether the novice first-run card must be shown.</summary>
-    public bool NeedsConfluenceConfiguration => !HasConfluenceConfiguration;
+    public bool NeedsConfluenceConfiguration => !HasConfluenceConfiguration && !_isChecking;
 
     /// <summary>Gets whether all required first-run values can be committed.</summary>
     public bool CanInitializeConfluence =>
@@ -310,6 +340,7 @@ public sealed partial class PagesViewModel : ViewModelBase
             if (SetProperty(ref _hasConfluenceConfiguration, value))
             {
                 OnPropertyChanged(nameof(NeedsConfluenceConfiguration));
+                OnPropertyChanged(nameof(IsFirstSourceReadPending));
                 OnPropertyChanged(nameof(CanInitializeConfluence));
                 OnPropertyChanged(nameof(CanBrowseConverter));
                 NotifyCommandAvailability();
@@ -338,30 +369,74 @@ public sealed partial class PagesViewModel : ViewModelBase
     /// <summary>Gets the tombstone-confirmed removal command.</summary>
     public ICommand RemoveCommand => _removeCommand;
 
+    /// <summary>Raised when a full read of the sources ends without an error of its own.</summary>
+    internal event EventHandler? SourcesRead;
+
     /// <summary>Applies the handshake mode and loads local Pages data when a compatible CLI exists.</summary>
     public async Task InitializeAsync(bool isReadOnly)
     {
         IsReadOnly = isReadOnly;
+        _needsCortex = _cliClient is null || isReadOnly;
+        NotifyPresentation();
         if (_cliClient is null)
         {
             StateMessage = UiStrings.PagesNotConfigured;
+            EndFirstRead();
             return;
         }
 
         if (isReadOnly)
         {
             StateMessage = UiStrings.PagesReadOnly;
+            EndFirstRead();
             return;
         }
 
         await RefreshAsync();
     }
 
+    // The reload that ends an update must not run into the first read of the screen.
     private async Task RefreshAsync()
+    {
+        _fullReads++;
+        _sourceWork++;
+        try
+        {
+            _ = await _reads.RunAsync(async () =>
+            {
+                try
+                {
+                    IsLoading = true;
+                    await ReadSourcesAsync();
+                    return true;
+                }
+                finally
+                {
+                    IsLoading = false;
+                }
+            });
+        }
+        finally
+        {
+            _fullReads--;
+            EndFirstRead();
+        }
+
+        if (!_hasOwnError) { SourcesRead?.Invoke(this, EventArgs.Empty); }
+        ReadNewGenerationIfNeeded();
+    }
+
+    private async Task ReadSourcesAsync()
     {
         if (_cliClient is null)
         {
             return;
+        }
+
+        // A stop or a wait is old news once the sources are read anew; a failure is not.
+        if (_updateProblem is { Kind: not UpdateProblemKind.Failed })
+        {
+            SetUpdateProblem(null);
         }
 
         HasConfluenceConfiguration =
@@ -369,8 +444,9 @@ public sealed partial class PagesViewModel : ViewModelBase
         if (!HasConfluenceConfiguration)
         {
             Spaces.Clear();
-            ShowAddSource = true;
-            StateMessage = UiStrings.PagesConfigurationRequired;
+            ClearSourceError();
+            MarkSourcesRead();
+            SetQuietState(UiStrings.PagesConfigurationRequired);
             return;
         }
 
@@ -388,41 +464,35 @@ public sealed partial class PagesViewModel : ViewModelBase
                                           ConfluenceConfigLockedException or
                                           ConfluenceConfigMutationException or
                                           ConfluenceConfigValidationException or
-                                          IOException)
+                                          IOException or
+                                          UnauthorizedAccessException)
         {
             _isConfluenceConfigurationReady = false;
-            Spaces.Clear();
-            StateMessage = DescribeFailure(exception);
+            _retryAction = RefreshAsync;
+            SetSourceError(DescribeFailure(exception));
             NotifyCommandAvailability();
             return;
         }
 
+        // Read after the preparation, which may write the file.
+        _settingsWrittenAt = ReadSettingsWriteTime();
         ClearSourceError();
-        IsBusy = true;
         StateMessage = UiStrings.PagesLoading;
-        try
+        ConfluenceCliResult<PagesContract> result = await _cliClient.GetPagesAsync(CancellationToken.None);
+        if (!result.IsSuccess || result.Value is null)
         {
-            ConfluenceCliResult<PagesContract> result = await _cliClient.GetPagesAsync(CancellationToken.None);
-            if (!result.IsSuccess || result.Value is null)
-            {
-                _sourceStatus = null;
-                _retryAction = RefreshAsync;
-                SetSourceError(FormatCliFailure(result.ExitCode, result.StandardError, result.TimedOut, result.LaunchError));
-                return;
-            }
+            _sourceStatus = null;
+            _retryAction = RefreshAsync;
+            SetSourceError(FormatCliFailure(result.ExitCode, result.StandardError, result.TimedOut, result.LaunchError));
+            MarkTokenRefused(result.ExitCode == CortexExitCode.Auth);
+            return;
+        }
 
-            Project(result.Value);
-            ConfluenceCliResult<SourceStatusContract> status = await _cliClient.GetSourceStatusAsync(CancellationToken.None);
-            _sourceStatus = status.IsSuccess ? status.Value : null;
-            if (_sourceStatus?.SelectionCurrent == false) { SourceAdded = true; }
-            if (Spaces.Count == 0 && !SourceAdded) { ShowAddSource = true; }
-            NotifySourceState();
-            StateMessage = Spaces.Count == 0 ? UiStrings.PagesNoSpaces : UiStrings.PagesReady;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        Project(result.Value);
+        MarkSourcesRead();
+        ConfluenceCliResult<SourceStatusContract> status = await _cliClient.GetSourceStatusAsync(CancellationToken.None);
+        TakeSourceStatus(status.IsSuccess ? status.Value : null);
+        SetQuietState(Spaces.Count == 0 ? UiStrings.PagesNoSpaces : UiStrings.PagesReady);
     }
 
     private async Task AddAsync()
@@ -641,19 +711,23 @@ public sealed partial class PagesViewModel : ViewModelBase
         return RunMutationAsync(() => _mutations!.RemovePageAsync(page.SpaceKey, page.PageId, page.Title, IsReadOnly, CancellationToken.None));
     }
 
-    private async Task RunMutationAsync(
+    private async Task<MutationOutcome> RunMutationAsync(
         Func<Task<bool>> action,
-        Func<ConfluenceCliOperationException, string?>? cliFailureOverride = null)
+        Func<ConfluenceCliOperationException, string?>? cliFailureOverride = null,
+        bool changesSources = true)
     {
-        _retryAction = () => RunMutationAsync(action, cliFailureOverride);
+        _sourceWork++;
+        _retryAction = () => RunMutationAsync(action, cliFailureOverride, changesSources);
         ClearSourceError();
         IsBusy = true;
         string terminalMessage;
         bool failed = false;
+        bool tokenRefused = false;
+        bool changed = false;
         try
         {
-            bool changed = await action();
-            SourceAdded = SourceAdded || changed;
+            changed = await action();
+            SourceAdded = SourceAdded || changed && changesSources;
             terminalMessage = changed ? UiStrings.PagesMutationCommitted : UiStrings.PagesMutationCancelled;
         }
         catch (ConfluenceConfigRefreshRequiredException)
@@ -664,6 +738,7 @@ public sealed partial class PagesViewModel : ViewModelBase
         catch (ConfluenceCliOperationException exception)
         {
             failed = true;
+            tokenRefused = exception.ExitCode == CortexExitCode.Auth;
             terminalMessage = cliFailureOverride?.Invoke(exception)
                 ?? FormatCliFailure(exception.ExitCode, exception.Message, exception.TimedOut, null);
         }
@@ -682,9 +757,40 @@ public sealed partial class PagesViewModel : ViewModelBase
         }
 
         await RefreshAsync();
-        StateMessage = terminalMessage;
-        HasSourceError = failed || HasSourceError;
+        if (failed)
+        {
+            StateMessage = terminalMessage;
+            SetOwnError(true);
+        }
+        else
+        {
+            ShowChangeOutcome(terminalMessage, changed);
+        }
+
+        if (tokenRefused) { MarkTokenRefused(true); }
         NotifySourceState();
+        ReadNewGenerationIfNeeded();
+        return failed ? MutationOutcome.Failed : changed ? MutationOutcome.Saved : MutationOutcome.Unchanged;
+    }
+
+    // The read that follows a change may fail: what was saved and why the list is missing are both said.
+    private void ShowChangeOutcome(string sentence, bool saved)
+    {
+        if (!_hasOwnError)
+        {
+            StateMessage = sentence;
+        }
+        else if (saved)
+        {
+            StateMessage = $"{sentence} {StateMessage}";
+        }
+    }
+
+    private enum MutationOutcome
+    {
+        Failed,
+        Saved,
+        Unchanged,
     }
 
     private void Project(PagesContract contract)
@@ -770,7 +876,7 @@ public sealed partial class PagesViewModel : ViewModelBase
             ConfluenceConfigLockedException => UiStrings.PagesConfigLocked,
             ConfluenceConfigMutationException => UiStrings.PagesConfigMutationFailed,
             ConfluenceConfigConflictException => UiStrings.PagesCasConflict,
-            IOException => UiStrings.PagesConfigFileAccessFailed,
+            IOException or UnauthorizedAccessException => UiStrings.PagesConfigFileAccessFailed,
             _ => UiStrings.PagesConfigUnexpectedFailure,
         };
     }

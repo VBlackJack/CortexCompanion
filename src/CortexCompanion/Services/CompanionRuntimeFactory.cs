@@ -17,6 +17,9 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
     private readonly ICliHandshakeService _handshakeService;
     private readonly IProcessRunner _processRunner;
     private readonly IFileDialogService _fileDialogs;
+    private readonly ConfluenceConverterProbe _converterProbe;
+    // One service at a time for the whole window, whatever the runtime that asks for it.
+    private readonly SearchServiceStarter _searchServiceStarter = new();
 
     /// <summary>Initializes the factory with application-owned paths and process services.</summary>
     public CompanionRuntimeFactory(
@@ -29,25 +32,31 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
         _handshakeService = handshakeService ?? throw new ArgumentNullException(nameof(handshakeService));
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
         _fileDialogs = fileDialogs ?? throw new ArgumentNullException(nameof(fileDialogs));
+        // One probe for the window: a runtime with the same converter does not run it again.
+        _converterProbe = new ConfluenceConverterProbe(_processRunner);
     }
 
     /// <inheritdoc />
     public CompanionRuntime CreatePending()
     {
-        PagesViewModel pages = new(null, null, null, null, null, []);
+        PagesViewModel pages = new(null, null, null, null, null, [], isChecking: true);
         SyncViewModel sync = new(null, null, null, null, [], null);
         SchedulingViewModel scheduling = new(
             new TaskSchedulerComAdapter(),
             new SchedulingConfirmationService(),
             new ScheduledRunPersistence(_paths.ScheduledRunsDirectory),
             null,
-            SchedulingEnvironmentInspector.GetActiveVariableNames());
+            SchedulingEnvironmentInspector.GetActiveVariableNames(),
+            SchedulingEnvironmentInspector.GetDifferingVariableNames());
         return new CompanionRuntime(
             pages,
             sync,
             scheduling,
             new CliHandshakeResult(CliHandshakeStatus.NotConfigured, null),
-            null);
+            null)
+        {
+            Search = new SearchViewModel(null, isChecking: true),
+        };
     }
 
     /// <inheritdoc />
@@ -85,7 +94,7 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                 ?.Value;
             ConfluenceSetupService setup = new(
                 configStore,
-                new ConfluenceConverterProbe(_processRunner),
+                _converterProbe,
                 ConfluenceConverterPathResolver.ResolveDefault(cliValidation.AbsolutePath),
                 consoleOverride);
             pages = new PagesViewModel(
@@ -98,7 +107,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
                 new ConfluenceSourceService(configStore, setup,
                     previewPath => new ConfluenceCliClient(_processRunner, cliValidation.AbsolutePath,
                         previewPath, settings.EffectiveCliTimeout),
-                    new PageMutationConfirmationService()));
+                    new PageMutationConfirmationService()),
+                isRefused: handshake.IsReadOnly);
         }
         else
         {
@@ -149,11 +159,13 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             new SchedulingConfirmationService(),
             new ScheduledRunPersistence(_paths.ScheduledRunsDirectory),
             scheduledTaskContract,
-            SchedulingEnvironmentInspector.GetActiveVariableNames());
+            SchedulingEnvironmentInspector.GetActiveVariableNames(),
+            SchedulingEnvironmentInspector.GetDifferingVariableNames());
 
-        await pages.InitializeAsync(handshake.IsReadOnly);
-        await sync.InitializeAsync(handshake.IsReadOnly, cancellationToken);
-        await scheduling.InitializeAsync(handshake.IsReadOnly, cancellationToken);
+        CompanionRuntimeStatus? status = !handshake.IsReadOnly && cliValidation.AbsolutePath is not null
+            ? new CompanionRuntimeStatus(new CortexStatusClient(_processRunner), cliValidation.AbsolutePath)
+            : null;
+
         return new CompanionRuntime(
             pages,
             sync,
@@ -161,14 +173,43 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             handshake,
             cliValidation.AbsolutePath)
         {
-            Search = new SearchViewModel(SupportsSearch(handshake) && cliValidation.AbsolutePath is not null
-                ? new SearchClient(
-                    _processRunner,
-                    cliValidation.AbsolutePath,
-                    settings.EffectiveCliTimeout,
-                    new CortexDaemonClient(handshake.DetectedVersion))
-                : null),
+            Search = CreateSearch(handshake, cliValidation.AbsolutePath, settings, status),
+            Status = status,
         };
+    }
+
+    private SearchViewModel CreateSearch(
+        CliHandshakeResult handshake,
+        string? cliPath,
+        AppSettings settings,
+        CompanionRuntimeStatus? status)
+    {
+        if (!SupportsSearch(handshake) || cliPath is null)
+        {
+            return new SearchViewModel(null);
+        }
+
+        CortexDaemonClient daemon = new(
+            handshake.DetectedVersion,
+            expectedConfiguration: () => status?.Snapshot?.ServiceConfiguration);
+        return new SearchViewModel(
+            new SearchClient(_processRunner, cliPath, settings.EffectiveCliTimeout, daemon),
+            status: status,
+            starter: _searchServiceStarter,
+            service: new SearchServiceTarget(cliPath, daemon, () => status?.Snapshot, handshake.IsReadOnly));
+    }
+
+    /// <summary>Initializes one screen so that its failure does not take the other screens down.</summary>
+    internal static async Task InitializeScreenAsync(string screen, Func<Task> initialize)
+    {
+        try
+        {
+            await initialize();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            FileLogger.Error($"The {screen} screen could not be initialized", exception);
+        }
     }
 
     /// <summary>Tells whether the handshake enables search.</summary>
@@ -179,7 +220,8 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
     /// </remarks>
     internal static bool SupportsSearch(CliHandshakeResult handshake) => !handshake.IsReadOnly;
 
-    private ScheduledTaskContract? BuildScheduledTaskContract(
+    /// <summary>Builds the task contract, available as soon as the Cortex path is usable.</summary>
+    internal ScheduledTaskContract? BuildScheduledTaskContract(
         CliPathValidationResult cliValidation,
         ConfluenceConfigPathResolution? configPath,
         IngestionPathResolution? ingestionPath)
@@ -188,8 +230,7 @@ public sealed class CompanionRuntimeFactory : ICompanionRuntimeFactory
             cliValidation.AbsolutePath is null ||
             configPath is null ||
             ingestionPath is null ||
-            Environment.ProcessPath is null ||
-            !File.Exists(configPath.AbsolutePath))
+            Environment.ProcessPath is null)
         {
             return null;
         }

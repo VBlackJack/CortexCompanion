@@ -86,22 +86,38 @@ public sealed class IndexFreshnessReader(string runsDirectory, IngestionPathReso
             unavailableSections = 0;
         }
 
-        string status = published is null || completed is null ? UiStrings.FreshnessUnknown :
-            latestSucceeded && published == indexed ? UiStrings.FreshnessCurrent : UiStrings.FreshnessPending;
+        IndexFreshnessState state = published is null || completed is null ? IndexFreshnessState.Unknown :
+            latestSucceeded && published == indexed ? IndexFreshnessState.Current : IndexFreshnessState.Pending;
         return new(published ?? UiStrings.ValueUnknown, indexed ?? UiStrings.ValueUnknown,
-            completed?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown, status)
+            completed?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? UiStrings.ValueUnknown, state)
         {
             LatestLocalRunSucceeded = latestSucceeded,
+            HasPublishedGeneration = published is not null,
             SkippedSourceCount = skippedSources,
             UnavailableSectionCount = unavailableSections,
             LocalContext = localContext,
+            LastIndexAt = completed,
         };
     }
 }
 
 /// <summary>Separates publication identity, indexed identity, timestamp and evidence status.</summary>
-public sealed record IndexFreshness(string Published, string Indexed, string LastIndex, string Status)
+public sealed record IndexFreshness(string Published, string Indexed, string LastIndex, IndexFreshnessState State)
 {
+    /// <summary>Gets <see cref="State"/> in words.</summary>
+    public string Status => State switch
+    {
+        IndexFreshnessState.Current => UiStrings.FreshnessCurrent,
+        IndexFreshnessState.Pending => UiStrings.FreshnessPending,
+        _ => UiStrings.FreshnessUnknown,
+    };
+
+    /// <summary>Gets whether <see cref="Published"/> names a generation rather than saying that none is known.</summary>
+    public bool HasPublishedGeneration { get; init; } = true;
+
+    /// <summary>Gets when the last usable run ended, the date behind <see cref="LastIndex"/>.</summary>
+    public DateTimeOffset? LastIndexAt { get; init; }
+
     /// <summary>Gets whether the newest observed local run completed successfully.</summary>
     public bool LatestLocalRunSucceeded { get; init; }
 

@@ -50,12 +50,14 @@ public sealed partial class PagesMutationService
         ConfluenceSpaceConfiguration space = FindSpace(snapshot.Configuration, preview.Value.SpaceKey);
         if (space.Selection == ConfluenceSelection.WholeSpace)
         {
-            throw new PageMutationRejectedException(UiStrings.PagesRejectWholeSpaceCovered);
+            throw new PageMutationRejectedException(
+                UiStrings.PagesRejectWholeSpaceCovered, PageMutationRejectionReason.WholeSpaceCovered);
         }
 
         if (space.PageIds.Contains(preview.Value.PageId, StringComparer.Ordinal))
         {
-            throw new PageMutationRejectedException(UiStrings.PagesRejectPageAlreadyConfigured);
+            throw new PageMutationRejectedException(
+                UiStrings.PagesRejectPageAlreadyConfigured, PageMutationRejectionReason.PageAlreadyConfigured);
         }
 
         ConfluenceSelection? selectedScope = _confirmations.ChooseScope(preview.Value);
@@ -166,10 +168,10 @@ public sealed partial class PagesMutationService
         return pageAdded;
     }
 
-    /// <summary>Asks whether a space that collects nothing should stay, and removes it otherwise.</summary>
+    /// <summary>Removes a space that collects nothing only after an explicit confirmation; dismissal keeps it.</summary>
     public async Task ConfirmOrDiscardEmptySpaceAsync(string spaceKey, CancellationToken cancellationToken)
     {
-        if (_confirmations.ConfirmKeepEmptySpace(spaceKey))
+        if (!_confirmations.ConfirmDiscardEmptySpace(spaceKey))
         {
             return;
         }
@@ -348,14 +350,37 @@ public sealed class ConfluenceCliOperationException : Exception
     public bool TimedOut { get; }
 }
 
+/// <summary>Names the refusals a screen reacts to, beyond showing their message.</summary>
+public enum PageMutationRejectionReason
+{
+    /// <summary>A refusal that only needs to be shown.</summary>
+    Other,
+
+    /// <summary>The whole space is configured, so the page is already included.</summary>
+    WholeSpaceCovered,
+
+    /// <summary>The page is already configured.</summary>
+    PageAlreadyConfigured,
+}
+
 /// <summary>Reports a business-rule refusal that requires no write.</summary>
 public sealed class PageMutationRejectedException : Exception
 {
-    /// <summary>Initializes a user-safe refusal.</summary>
+    /// <summary>Initializes a user-safe refusal no screen reacts to in a particular way.</summary>
     public PageMutationRejectedException(string message)
-        : base(message)
+        : this(message, PageMutationRejectionReason.Other)
     {
     }
+
+    /// <summary>Initializes a user-safe refusal with its reason.</summary>
+    public PageMutationRejectedException(string message, PageMutationRejectionReason reason)
+        : base(message)
+    {
+        Reason = reason;
+    }
+
+    /// <summary>Gets why the request was refused.</summary>
+    public PageMutationRejectionReason Reason { get; }
 }
 
 /// <summary>Reports a CAS refusal together with the freshly reloaded raw snapshot.</summary>

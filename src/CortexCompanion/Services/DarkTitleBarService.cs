@@ -14,7 +14,7 @@ public static partial class DarkTitleBarService
     private const int ImmersiveDarkModeBefore20H1 = 19;
 
     /// <summary>Applies the native dark or light title-bar flag to an initialized WPF window.</summary>
-    public static void Apply(Window window, bool useDarkMode = true)
+    public static void Apply(Window window, bool useDarkMode)
     {
         ArgumentNullException.ThrowIfNull(window);
         nint handle = new WindowInteropHelper(window).Handle;

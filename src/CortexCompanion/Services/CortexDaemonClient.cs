@@ -52,11 +52,13 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
 
     private readonly CliVersion _minimumDaemonVersion;
     private readonly IReadOnlyDictionary<string, string>? _environmentOverride;
+    private readonly Func<string?>? _expectedConfiguration;
 
     /// <summary>Initializes a daemon client enforcing the compatible daemon product floor.</summary>
     public CortexDaemonClient(
         CliVersion? minimumDaemonVersion = null,
-        IReadOnlyDictionary<string, string>? environmentOverride = null)
+        IReadOnlyDictionary<string, string>? environmentOverride = null,
+        Func<string?>? expectedConfiguration = null)
     {
         if (minimumDaemonVersion is CliVersion explicitFloor)
         {
@@ -70,6 +72,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         }
 
         _environmentOverride = environmentOverride;
+        _expectedConfiguration = expectedConfiguration;
     }
 
     /// <inheritdoc />
@@ -101,6 +104,8 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Read before the first wait: the status reading belongs to the caller's thread.
+        string? expectedConfiguration = _expectedConfiguration?.Invoke();
         IReadOnlyDictionary<string, string> environment = ResolveEnvironment();
         string? token = TryReadDaemonToken(environment);
         if (token is null)
@@ -133,6 +138,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             DesktopFrameKind,
             token,
             expectedFingerprint,
+            expectedConfiguration,
             cancellationToken))
         {
             return null;
@@ -195,6 +201,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         cancellationToken.ThrowIfCancellationRequested();
 
+        string? expectedConfiguration = _expectedConfiguration?.Invoke();
         IReadOnlyDictionary<string, string> environment = ResolveEnvironment();
         string? token = TryReadDaemonToken(environment);
         if (token is null)
@@ -246,7 +253,12 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         {
             using JsonDocument document = JsonDocument.Parse(replyLine);
             JsonElement root = document.RootElement;
-            if (!TryValidateOpeningReply(root, expectedFingerprint, out string? version, out int pid))
+            if (!TryValidateOpeningReply(
+                root,
+                expectedFingerprint,
+                out string? version,
+                out int pid,
+                expectedConfiguration))
             {
                 return null;
             }
@@ -267,7 +279,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             return new DaemonStatusSnapshot(
                 AppConstants.DaemonProtocolVersion,
                 version,
-                expectedFingerprint,
+                Text(root, "environment") ?? expectedFingerprint,
                 pid,
                 sessions,
                 draining);
@@ -616,6 +628,7 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         string kind,
         string token,
         string expectedFingerprint,
+        string? expectedConfiguration,
         CancellationToken cancellationToken)
     {
         if (!await TryConnectAsync(pipe, cancellationToken))
@@ -645,11 +658,16 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         try
         {
             using JsonDocument document = JsonDocument.Parse(replyLine);
+            JsonElement root = document.RootElement;
+            // A service still loading would make the search wait: the command answers instead.
             return TryValidateOpeningReply(
-                document.RootElement,
-                expectedFingerprint,
-                out string? _,
-                out int _);
+                    root,
+                    expectedFingerprint,
+                    out string? _,
+                    out int _,
+                    expectedConfiguration) &&
+                root.TryGetProperty("ready", out JsonElement ready) &&
+                ready.ValueKind == JsonValueKind.True;
         }
         catch (JsonException)
         {
@@ -713,7 +731,8 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         JsonElement root,
         string expectedFingerprint,
         out string productVersion,
-        out int pid)
+        out int pid,
+        string? expectedConfiguration = null)
     {
         productVersion = string.Empty;
         pid = 0;
@@ -746,9 +765,11 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
             return false;
         }
 
-        if (!root.TryGetProperty("environment", out JsonElement envProp) ||
-            envProp.ValueKind != JsonValueKind.String ||
-            !string.Equals(envProp.GetString(), expectedFingerprint, StringComparison.Ordinal))
+        // Either the same environment, or the same settings. Two missing values are never equal.
+        bool sameEnvironment = string.Equals(Text(root, "environment"), expectedFingerprint, StringComparison.Ordinal);
+        bool sameConfiguration = !string.IsNullOrEmpty(expectedConfiguration) &&
+            string.Equals(Text(root, "configuration"), expectedConfiguration, StringComparison.Ordinal);
+        if (!sameEnvironment && !sameConfiguration)
         {
             return false;
         }
@@ -777,6 +798,11 @@ public sealed partial class CortexDaemonClient : ICortexDaemonClient
         productVersion = parsedVersionText;
         return true;
     }
+
+    private static string? Text(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 
     internal static byte[] SerializeSearchRequest(
         string query,

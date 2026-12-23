@@ -20,7 +20,7 @@ public sealed partial class SettingsViewModel
     private readonly AsyncRelayCommand<SectionRootItem> _useDefaultSectionLocationCommand;
     private SectionRootsSnapshot? _sectionRootsSnapshot;
     private IReadOnlyList<SectionRootItem> _sectionRoots = [];
-    private string _sectionRootsStateText = UiStrings.SettingsSectionsUnavailable;
+    private string _sectionRootsStateText = UiStrings.StatusChecking;
 
     /// <summary>Gets every indexed section with its resolved folder.</summary>
     public IReadOnlyList<SectionRootItem> SectionRoots
@@ -52,7 +52,10 @@ public sealed partial class SettingsViewModel
     /// <summary>Gets the command that returns one mounted section to its folder in the document folder.</summary>
     public ICommand UseDefaultSectionLocationCommand => _useDefaultSectionLocationCommand;
 
-    private async Task RefreshSectionRootsCoreAsync(string cliPath, CancellationToken cancellationToken)
+    private async Task RefreshSectionRootsCoreAsync(
+        string cliPath,
+        Func<bool> isReplaced,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -60,6 +63,7 @@ public sealed partial class SettingsViewModel
                 cliPath,
                 _activeSettings.EffectiveCliTimeout,
                 cancellationToken);
+            if (isReplaced()) { return; }
             if (snapshot.Error is not null)
             {
                 LogCliOutcome("config_roots", "succeeded", snapshot.Error);
@@ -70,6 +74,7 @@ public sealed partial class SettingsViewModel
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex section roots contract could not be read", exception);
+            if (isReplaced()) { return; }
             ApplySectionRoots(
                 null,
                 exception.TimedOut ? UiStrings.SettingsConfigTimedOut : UiStrings.SettingsSectionsReadFailed);
@@ -79,6 +84,8 @@ public sealed partial class SettingsViewModel
     private void ApplySectionRoots(SectionRootsSnapshot? snapshot, string? failure)
     {
         _sectionRootsSnapshot = snapshot;
+        // A whole-folder search has no section to place: the card shows only for sections or a failure.
+        _showSections = failure is not null || snapshot is { IsValid: false } or { IndexWholeFolder: false };
         SectionRoots = snapshot is null
             ? []
             : [.. snapshot.Sections.Select(entry => new SectionRootItem(entry, snapshot.IndexWholeFolder))];
@@ -94,34 +101,53 @@ public sealed partial class SettingsViewModel
                         : UiStrings.SettingsSectionsLoaded);
         OnPropertyChanged(nameof(HasMissingSectionRoots));
         OnPropertyChanged(nameof(MissingSectionRootsNotice));
+        NotifyPresentation();
     }
 
-    private async Task MountSectionElsewhereAsync(SectionRootItem item)
+    private Task MountSectionElsewhereAsync(SectionRootItem item) =>
+        ChangeSectionRootAsync(previous => SubmitSectionMountAsync(item, previous));
+
+    private Task UseDefaultSectionLocationAsync(SectionRootItem item) =>
+        ChangeSectionRootAsync(_ => SubmitDefaultSectionLocationAsync(item));
+
+    // The settings are read again after the change is over, so the read never holds the busy flag.
+    private async Task ChangeSectionRootAsync(Func<StatusView, Task<bool>> change)
     {
+        if (await RunChangeAsync(UiStrings.StatusChecking, change))
+        {
+            ReadStatusAfterChange();
+            await RefreshConfigCoreAsync(CancellationToken.None);
+        }
+    }
+
+    private async Task<bool> SubmitSectionMountAsync(SectionRootItem item, StatusView previous)
+    {
+        await WaitForReadAsync();
         if (!TryGetSectionRootPrecondition(out string cliPath, out string contentHash))
         {
-            return;
+            return false;
         }
 
         string? selected = _fileDialogs.SelectSectionRootDirectory(item.Section, item.Entry.Root);
         if (selected is null)
         {
-            return;
+            RestoreStatus(previous);
+            return false;
         }
 
         if (!Path.IsPathFullyQualified(selected) || !Directory.Exists(selected))
         {
-            StatusMessage = UiStrings.SettingsSectionFolderInvalid;
-            return;
+            SetStatus(UiStrings.SettingsSectionFolderInvalid, StatusSeverity.Error);
+            return false;
         }
 
         if (!_sectionRootConfirmations.ConfirmMount(item.Section, selected))
         {
-            StatusMessage = UiStrings.SettingsSectionChangeCancelled;
-            return;
+            SetStatus(UiStrings.SettingsSectionChangeCancelled, StatusSeverity.Info);
+            return false;
         }
 
-        await ApplySectionRootMutationAsync(
+        return await ApplySectionRootMutationAsync(
             item.Section,
             selected,
             () => _sectionRootsClient.SetSectionRootAsync(
@@ -133,11 +159,12 @@ public sealed partial class SettingsViewModel
                 CancellationToken.None));
     }
 
-    private async Task UseDefaultSectionLocationAsync(SectionRootItem item)
+    private async Task<bool> SubmitDefaultSectionLocationAsync(SectionRootItem item)
     {
+        await WaitForReadAsync();
         if (!TryGetSectionRootPrecondition(out string cliPath, out string contentHash))
         {
-            return;
+            return false;
         }
 
         string? knowledgeBase = _sectionRootsSnapshot?.KnowledgeBasePath;
@@ -146,11 +173,11 @@ public sealed partial class SettingsViewModel
             : Path.Combine(knowledgeBase, item.Section);
         if (!_sectionRootConfirmations.ConfirmUseDefault(item.Section, defaultRoot))
         {
-            StatusMessage = UiStrings.SettingsSectionChangeCancelled;
-            return;
+            SetStatus(UiStrings.SettingsSectionChangeCancelled, StatusSeverity.Info);
+            return false;
         }
 
-        await ApplySectionRootMutationAsync(
+        return await ApplySectionRootMutationAsync(
             item.Section,
             null,
             () => _sectionRootsClient.ClearSectionRootAsync(
@@ -168,7 +195,7 @@ public sealed partial class SettingsViewModel
         {
             cliPath = string.Empty;
             contentHash = string.Empty;
-            StatusMessage = UiStrings.SettingsSectionsRefreshRequired;
+            SetStatus(UiStrings.SettingsSectionsRefreshRequired, StatusSeverity.Warning);
             return false;
         }
 
@@ -177,14 +204,14 @@ public sealed partial class SettingsViewModel
         return true;
     }
 
-    private async Task ApplySectionRootMutationAsync(
+    // True once Cortex has answered. The caller owns the busy flag.
+    private async Task<bool> ApplySectionRootMutationAsync(
         string section,
         string? requestedRoot,
         Func<Task<SectionRootMutationResult>> mutate)
     {
         bool mounting = requestedRoot is not null;
-        IsBusy = true;
-        StatusMessage = UiStrings.SettingsSectionSaving;
+        SetShortStatus(UiStrings.SettingsSectionSaving);
         try
         {
             SectionRootMutationResult result = await mutate();
@@ -209,19 +236,18 @@ public sealed partial class SettingsViewModel
 
             // Every outcome reloads the hashes: a conflict must be retried against the current
             // file, and a success changes the hash the document folder and the next mount use.
-            await RefreshConfigCoreAsync(CancellationToken.None);
-            StatusMessage = outcome;
+            SetStatus(outcome, SeverityOf(result.Status, result.RestartRequired));
+            return true;
         }
         catch (CortexCliContractException exception)
         {
             FileLogger.Error("Cortex section root mutation contract failed", exception);
-            StatusMessage = exception.OutcomeUnknown
-                ? UiStrings.SettingsConfigOutcomeUnknown
-                : UiStrings.FormatSettingsSectionSaveFailed(section);
-        }
-        finally
-        {
-            IsBusy = false;
+            SetStatus(
+                exception.OutcomeUnknown
+                    ? UiStrings.SettingsConfigOutcomeUnknown
+                    : UiStrings.FormatSettingsSectionSaveFailed(section),
+                exception.OutcomeUnknown ? StatusSeverity.Warning : StatusSeverity.Error);
+            return false;
         }
     }
 }

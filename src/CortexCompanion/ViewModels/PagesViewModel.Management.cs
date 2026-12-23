@@ -36,7 +36,7 @@ public sealed partial class PagesViewModel
 
     private void InitializeManagementCommands()
     {
-        _cancelSelectionPreparation = new AsyncRelayCommand(() =>
+        _cancelSelectionPreparation = CreateReportedCommand(() =>
         { _selectionPreparation?.Cancel(); return Task.CompletedTask; }, () => IsPreparingSelection);
         _editSelectionCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(async space =>
         {
@@ -45,9 +45,10 @@ public sealed partial class PagesViewModel
             _selectionPreparation = preparation;
             OnPropertyChanged(nameof(IsPreparingSelection));
             _cancelSelectionPreparation.RaiseCanExecuteChanged();
+            MutationOutcome outcome;
             try
             {
-                await RunMutationAsync(async () =>
+                outcome = await RunMutationAsync(async () =>
                 {
                     try { return await _mutations!.EditSelectionAsync(space.SpaceKey, IsReadOnly, preparation.Token); }
                     catch (OperationCanceledException) when (preparation.IsCancellationRequested) { return false; }
@@ -59,31 +60,24 @@ public sealed partial class PagesViewModel
                 OnPropertyChanged(nameof(IsPreparingSelection));
                 _cancelSelectionPreparation.RaiseCanExecuteChanged();
             }
-            if (HasSourceError) { _retryAction = () => _editSelectionCommand.ExecuteAsync(space); }
-            await ApplySavedChangesAsync(!preparation.IsCancellationRequested && !HasSourceError && _mutations!.LastSaveRequestsUpdate);
+            if (outcome == MutationOutcome.Failed) { _retryAction = () => _editSelectionCommand.ExecuteAsync(space); }
+            await ApplySavedChangesAsync(!preparation.IsCancellationRequested && outcome == MutationOutcome.Saved && _mutations!.LastSaveRequestsUpdate);
         }, _ => CanMutate && !HasOverrides);
         _removeSourceCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(space =>
         {
             ErrorContext = space.SpaceKey;
             return RunMutationAsync(() => _mutations!.RemoveSourceAsync(space.SpaceKey, IsReadOnly, CancellationToken.None));
         }, _ => CanMutate && !HasOverrides);
-        _openSourceCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(async space =>
-        {
-            ErrorContext = space.SpaceKey;
-            _retryAction = () => _openSourceCommand.ExecuteAsync(space);
-            ClearSourceError();
-            await _mutations!.OpenSourceAsync(space.SpaceKey, null, CancellationToken.None);
-        }, _ => CanMutate);
-        _openPageCommand = new AsyncRelayCommand<ConfiguredPageViewModel>(async page =>
-        {
-            ErrorContext = page.DisplayTitle;
-            _retryAction = () => _openPageCommand.ExecuteAsync(page);
-            ClearSourceError();
-            await _mutations!.OpenSourceAsync(page.SpaceKey, page.PageId, CancellationToken.None);
-        }, _ => CanMutate);
-        _editSelectionCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _removeSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _openSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
-        _openPageCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.FlowUnexpectedFailure);
+        // Opening a browser changes nothing: it leaves the error of the page and its retry alone.
+        _openSourceCommand = new AsyncRelayCommand<ConfiguredSpaceViewModel>(
+            space => _mutations!.OpenSourceAsync(space.SpaceKey, null, CancellationToken.None),
+            _ => CanMutate);
+        _openPageCommand = new AsyncRelayCommand<ConfiguredPageViewModel>(
+            page => _mutations!.OpenSourceAsync(page.SpaceKey, page.PageId, CancellationToken.None),
+            _ => CanMutate);
+        _editSelectionCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
+        _removeSourceCommand.ExecutionFailed += (_, _) => SetSourceError(UiStrings.SourcesActionFailed);
+        _openSourceCommand.ExecutionFailed += (_, _) => StateMessage = UiStrings.SourcesBrowserFailed;
+        _openPageCommand.ExecutionFailed += (_, _) => StateMessage = UiStrings.SourcesBrowserFailed;
     }
 }

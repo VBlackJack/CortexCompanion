@@ -47,9 +47,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized SourcesSaveLater text.</summary>
     public static string SourcesSaveLater => GetString(nameof(SourcesSaveLater));
 
-    /// <summary>Gets the localized SourcesApply text.</summary>
-    public static string SourcesApply => GetString(nameof(SourcesApply));
-
     /// <summary>Gets the localized SourcesUndo text.</summary>
     public static string SourcesUndo => GetString(nameof(SourcesUndo));
 
@@ -61,9 +58,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the localized SourcesReconnect text.</summary>
     public static string SourcesReconnect => GetString(nameof(SourcesReconnect));
-
-    /// <summary>Gets the localized SourcesError text.</summary>
-    public static string SourcesError => GetString(nameof(SourcesError));
 
     /// <summary>Gets the localized SourcesLoadTree text.</summary>
     public static string SourcesLoadTree => GetString(nameof(SourcesLoadTree));
@@ -89,9 +83,6 @@ public static partial class UiStrings
     /// <summary>Gets the localized SourcesImpactMeasured text.</summary>
     public static string SourcesImpactMeasured => GetString(nameof(SourcesImpactMeasured));
 
-    /// <summary>Gets the localized SourcesNoChange text.</summary>
-    public static string SourcesNoChange => GetString(nameof(SourcesNoChange));
-
     /// <summary>Gets the localized SourcesCovered text.</summary>
     public static string SourcesCovered => GetString(nameof(SourcesCovered));
 
@@ -103,11 +94,5 @@ public static partial class UiStrings
 
     /// <summary>Gets the localized SourcesSyncFailure text.</summary>
     public static string SourcesSyncFailure => GetString(nameof(SourcesSyncFailure));
-
-    /// <summary>Gets the localized SourcesViewDetails text.</summary>
-    public static string SourcesViewDetails => GetString(nameof(SourcesViewDetails));
-
-    /// <summary>Gets the localized SourcesSaved text.</summary>
-    public static string SourcesSaved => GetString(nameof(SourcesSaved));
 
 }

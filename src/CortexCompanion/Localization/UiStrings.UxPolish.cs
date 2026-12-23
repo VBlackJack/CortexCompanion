@@ -32,15 +32,6 @@ public static partial class UiStrings
     /// <summary>Gets the confirmation shown when a language change will take effect at next startup.</summary>
     public static string SettingsPreferencesSavedRestart => GetString(nameof(SettingsPreferencesSavedRestart));
 
-    /// <summary>Gets the Home Getting started step title for connecting AI tools.</summary>
-    public static string GuideAiTools => GetString(nameof(GuideAiTools));
-
-    /// <summary>Gets the Home Getting started step guidance for connecting AI tools.</summary>
-    public static string GuideAiToolsHelp => GetString(nameof(GuideAiToolsHelp));
-
-    /// <summary>Gets the Home Getting started button text for connecting AI tools.</summary>
-    public static string GuideAiToolsAction => GetString(nameof(GuideAiToolsAction));
-
     /// <summary>Gets the quick start-time preset label on Scheduling.</summary>
     public static string SchedulingQuickTimesLabel => GetString(nameof(SchedulingQuickTimesLabel));
 }

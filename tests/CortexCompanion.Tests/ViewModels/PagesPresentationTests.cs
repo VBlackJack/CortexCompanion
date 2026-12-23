@@ -17,9 +17,9 @@ public sealed class PagesPresentationTests
     {
         string result = UiStrings.FormatHandshakeIncompatible("2026.0804.00", AppConstants.MinSupportedCliVersion);
 
-        StringAssert.Contains(result, "version trop ancienne");
-        StringAssert.Contains(result, "détectée 2026.0804.00");
-        StringAssert.Contains(result, $"minimum {AppConstants.MinSupportedCliVersion}");
+        StringAssert.Contains(result, "est trop ancien");
+        StringAssert.Contains(result, "Cortex 2026.0804.00");
+        StringAssert.Contains(result, $"la version {AppConstants.MinSupportedCliVersion} ou plus récente");
     }
 
     [TestMethod]

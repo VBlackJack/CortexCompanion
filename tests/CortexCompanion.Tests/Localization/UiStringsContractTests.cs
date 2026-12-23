@@ -17,6 +17,24 @@ public sealed class UiStringsContractTests
     private static readonly Regex PlaceholderPattern =
         new(@"\{(\d+)(?::[^}]*)?\}", RegexOptions.CultureInvariant);
 
+    private static readonly Regex CommentPattern =
+        new(@"^\s*//.*$", RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    private static readonly Regex MemberPattern = new(
+        @"^    (?:public|internal|private)\s[^=({\r\n]*?\b(\w+)\s*(?:=|\(|\{|$)",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    private static readonly Regex ReadPattern =
+        new(@"UiStrings\.(\w+)", RegexOptions.CultureInvariant);
+
+    private static readonly Regex KeyPattern =
+        new(@"(?:GetString\(""|nameof\()(\w+)", RegexOptions.CultureInvariant);
+
+    private static readonly Regex LiteralPattern =
+        new(@"""[^""\r\n]*""|nameof\(\w+\)", RegexOptions.CultureInvariant);
+
+    private static readonly Regex WordPattern = new(@"\b\w+\b", RegexOptions.CultureInvariant);
+
     // Typographic substitutes for plain ASCII: dashes, curly and low quotes, guillemets,
     // ellipsis, minus sign, non-ASCII spaces and joiners, byte order mark and the oe/ae
     // ligatures. French accents are deliberately absent: they are letters, not substitutes.
@@ -243,6 +261,59 @@ public sealed class UiStringsContractTests
         }
 
         Assert.IsEmpty(orphans, "Resources no member exposes: " + string.Join(", ", orphans));
+    }
+
+    /// <summary>Ensures no text is kept that the application never reads.</summary>
+    /// <remarks>
+    /// A member counts as read when the application names it outside the localization folder, or
+    /// when such a member uses it. One key is kept for tests alone: earlier releases wrote it as
+    /// the description of the scheduled task, and a test proves such a task is still recognized.
+    /// </remarks>
+    [TestMethod]
+    public void EveryResourceIsReadByTheApplication()
+    {
+        string[] keptForTests = ["SchedulingTaskContractDescription"];
+        string source = Path.Combine(FindRepositoryRoot(), "src", "CortexCompanion");
+        string localization = Path.Combine(source, "Localization");
+        Dictionary<string, string> members = new(StringComparer.Ordinal);
+        foreach (string file in Directory.EnumerateFiles(localization, "UiStrings*.cs"))
+        {
+            string code = CommentPattern.Replace(File.ReadAllText(file), string.Empty);
+            MatchCollection declarations = MemberPattern.Matches(code);
+            for (int index = 0; index < declarations.Count; index++)
+            {
+                int end = index + 1 < declarations.Count ? declarations[index + 1].Index : code.Length;
+                string name = declarations[index].Groups[1].Value;
+                members[name] = members.GetValueOrDefault(name) + code[declarations[index].Index..end];
+            }
+        }
+
+        string[] folders = ["bin", "obj", "Localization"];
+        Queue<string> pending = new(Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".xaml" &&
+                !Path.GetRelativePath(source, file).Split(Path.DirectorySeparatorChar).Any(folders.Contains))
+            .SelectMany(file => ReadPattern.Matches(File.ReadAllText(file)).Select(match => match.Groups[1].Value)));
+        HashSet<string> read = new(StringComparer.Ordinal);
+        HashSet<string> keys = new(StringComparer.Ordinal);
+        while (pending.TryDequeue(out string? name))
+        {
+            if (!members.TryGetValue(name, out string? body) || !read.Add(name))
+            {
+                continue;
+            }
+
+            keys.UnionWith(KeyPattern.Matches(body).Select(match => match.Groups[1].Value));
+            foreach (Match word in WordPattern.Matches(LiteralPattern.Replace(body, string.Empty)))
+            {
+                pending.Enqueue(word.Value);
+            }
+        }
+
+        string[] unused = ReadResourceValues(ResourcePath()).Keys
+            .Where(key => !keys.Contains(key) && !keptForTests.Contains(key, StringComparer.Ordinal))
+            .ToArray();
+
+        Assert.IsEmpty(unused, "Resources the application never reads: " + string.Join(", ", unused));
     }
 
     private static string ResourcePath() => Path.Combine(

@@ -73,7 +73,7 @@ public sealed class SettingsViewModelDoctorTests
 
         Assert.AreEqual(1, doctorClient.RegisterCalls);
         Assert.AreEqual(1, doctorClient.DoctorCalls);
-        Assert.AreEqual(UiStrings.FormatSettingsHealthConnectSucceeded(1, 1), settings.HealthStatusText);
+        Assert.AreEqual(UiStrings.FormatSettingsHealthRestart("Claude Desktop"), settings.HealthStatusText);
         Assert.IsTrue(settings.HasDetectedClients);
     }
 
@@ -97,7 +97,7 @@ public sealed class SettingsViewModelDoctorTests
         await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
         await ExecuteAsync(settings.ConnectAiToolsCommand);
 
-        string summary = UiStrings.FormatSettingsHealthConnectSucceeded(1, 1);
+        string summary = UiStrings.FormatSettingsHealthRestart("Claude Desktop");
         Assert.AreEqual(1, doctorClient.RegisterCalls);
         Assert.AreEqual(1, doctorClient.DoctorCalls);
         Assert.AreEqual(UiStrings.FormatSettingsHealthRecheckFailed(summary), settings.HealthStatusText);
@@ -128,6 +128,118 @@ public sealed class SettingsViewModelDoctorTests
 
         Assert.AreEqual(UiStrings.SettingsHealthConnectFailed, settings.HealthStatusText);
         Assert.AreEqual(0, doctorClient.DoctorCalls);
+    }
+
+    [TestMethod]
+    public async Task AFailedSaveAfterAGoodHealthCheckIsNotASuccess()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        string settingsPath = Path.Combine(temporary.Path, "settings.json");
+        SettingsStore store = new(settingsPath);
+        AppSettings appSettings = new(cli);
+        await store.SaveAsync(appSettings);
+        SettingsViewModel settings = CreateViewModel(
+            temporary.Path,
+            cli,
+            store,
+            new StubDoctorClient { Healthy = true },
+            new StubClipboardService());
+        await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
+        StatusSeverity? whileChecking = null;
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.StatusMessage) &&
+                settings.StatusMessage == UiStrings.SettingsHealthChecking)
+            {
+                whileChecking = settings.StatusSeverity;
+            }
+        };
+
+        await ExecuteAsync(settings.CheckHealthCommand);
+
+        Assert.AreEqual(StatusSeverity.Info, whileChecking);
+        Assert.AreEqual(StatusSeverity.Success, settings.StatusSeverity);
+
+        // A directory where the file belongs makes the next save fail.
+        File.Delete(settingsPath);
+        Directory.CreateDirectory(settingsPath);
+        await ExecuteAsync(settings.SavePreferencesCommand);
+
+        Assert.IsTrue(settings.IsHealthAllGood);
+        Assert.AreEqual(UiStrings.SettingsSaveFailed, settings.StatusMessage);
+        Assert.AreEqual(StatusSeverity.Error, settings.StatusSeverity);
+
+        using SecureString empty = new();
+        Assert.IsFalse(await settings.StoreConfluenceCredentialAsync(empty));
+
+        Assert.AreEqual(UiStrings.SettingsConfluenceCredentialEmpty, settings.StatusMessage);
+        Assert.AreEqual(StatusSeverity.Warning, settings.StatusSeverity);
+    }
+
+    [TestMethod]
+    public async Task ReloadingKeepsTheLastMessageAndSaysTheResultOnce()
+    {
+        using TemporaryDirectory temporary = new();
+        string cli = temporary.CreateFakeCli();
+        SettingsStore store = new(Path.Combine(temporary.Path, "settings.json"));
+        AppSettings appSettings = new(cli);
+        await store.SaveAsync(appSettings);
+        SettingsViewModel settings = CreateViewModel(
+            temporary.Path,
+            cli,
+            store,
+            new StubDoctorClient { Healthy = true },
+            new StubClipboardService());
+        await settings.InitializeAsync(new SettingsLoadResult(appSettings, SettingsLoadState.Loaded));
+        await ExecuteAsync(settings.SavePreferencesCommand);
+        Assert.AreEqual(UiStrings.SettingsPreferencesSaved, settings.StatusMessage);
+        List<string> messages = [];
+        List<bool> reloading = [];
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.StatusMessage))
+            {
+                messages.Add(settings.StatusMessage);
+            }
+            else if (e.PropertyName == nameof(SettingsViewModel.IsRefreshing))
+            {
+                reloading.Add(settings.IsRefreshing);
+            }
+        };
+
+        await ExecuteAsync(settings.RefreshCommand);
+
+        string[] announced = [UiStrings.SettingsRefreshed];
+        bool[] reloadingThenDone = [true, false];
+        CollectionAssert.AreEqual(announced, messages);
+        CollectionAssert.AreEqual(reloadingThenDone, reloading);
+
+        messages.Clear();
+        await ExecuteAsync(settings.RefreshCommand);
+
+        Assert.IsEmpty(messages, "A reload that changes nothing says nothing.");
+    }
+
+    [TestMethod]
+    public void EveryStatusMessageIsWrittenWithItsSeverity()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Directory.Build.props")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.IsNotNull(root);
+        string[] paths = Directory.GetFiles(
+            Path.Combine(root.FullName, "src", "CortexCompanion", "ViewModels"),
+            "SettingsViewModel*.cs");
+        int assignments = paths.Sum(path => System.Text.RegularExpressions.Regex.Count(
+            File.ReadAllText(path),
+            @"\bStatusMessage\s*=(?!=)"));
+
+        Assert.IsGreaterThan(1, paths.Length);
+        Assert.AreEqual(1, assignments, "Only SetStatus may write StatusMessage.");
     }
 
     private static SettingsViewModel CreateViewModel(
@@ -171,6 +283,7 @@ public sealed class SettingsViewModelDoctorTests
         public int RegisterCalls { get; private set; }
         public bool DoctorFails { get; init; }
         public bool RegisterFails { get; init; }
+        public bool Healthy { get; init; }
 
         public Task<DoctorReport> RunDoctorAsync(
             string cliPath,
@@ -187,7 +300,7 @@ public sealed class SettingsViewModelDoctorTests
             {
                 ["OK"] = 2,
                 ["WARN"] = 0,
-                ["FAIL"] = 1,
+                ["FAIL"] = Healthy ? 0 : 1,
                 ["SKIP"] = 0,
                 ["UNKNOWN"] = 0,
                 ["INFO"] = 0,
@@ -200,7 +313,7 @@ public sealed class SettingsViewModelDoctorTests
                     new DoctorCheck("client.claude-desktop.entry", "OK", "present"),
                     new DoctorCheck("client.claude-desktop.paths", "OK", "valid"),
                     new DoctorCheck("client.vscode.binary", "OK", "present"),
-                    new DoctorCheck("client.vscode.entry", "FAIL", "missing"),
+                    new DoctorCheck("client.vscode.entry", Healthy ? "OK" : "FAIL", "missing"),
                     new DoctorCheck("client.vscode.paths", "SKIP", "missing"),
                 ]);
             return Task.FromResult(new DoctorReport(
@@ -208,7 +321,7 @@ public sealed class SettingsViewModelDoctorTests
                 "2026.1202.1",
                 true,
                 "2026-12-03T12:00:00+00:00",
-                new DoctorSummary(counts, 1, 1),
+                new DoctorSummary(counts, Healthy ? 0 : 1, 1),
                 [clients]));
         }
 

@@ -121,12 +121,14 @@ public sealed class PageMutationConfirmationService : IPageMutationConfirmationS
     }
 
     /// <inheritdoc />
-    public bool ConfirmKeepEmptySpace(string spaceKey)
+    public bool ConfirmDiscardEmptySpace(string spaceKey)
     {
         ConfirmationDialog dialog = ConfirmationDialog.CreateSimple(
             UiStrings.ConfirmKeepEmptySpaceTitle,
             UiStrings.FormatConfirmKeepEmptySpace(spaceKey),
-            true);
+            true,
+            UiStrings.ConfirmDiscardEmptySpaceConfirm,
+            UiStrings.ConfirmDiscardEmptySpaceCancel);
         dialog.Owner = Application.Current.MainWindow;
         return ConfirmationDialog.IsConfirmed(dialog.ShowDialog());
     }

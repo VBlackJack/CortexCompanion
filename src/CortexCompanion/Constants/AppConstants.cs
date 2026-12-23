@@ -207,10 +207,16 @@ public static class AppConstants
     public const string ProfileFailureStandardErrorKey = "cortex.profile.stderr";
 
     /// <summary>Gets the number of completed sync runs retained locally.</summary>
-    public const int SyncRunRetentionCount = 10;
+    public const int SyncRunRetentionCount = 30;
 
     /// <summary>Gets the independently bounded number of completed scheduled runs retained locally.</summary>
-    public const int ScheduledRunRetentionCount = 10;
+    public const int ScheduledRunRetentionCount = 30;
+
+    /// <summary>Gets the age after which a scheduled run without a result is taken as abandoned.</summary>
+    public static readonly TimeSpan ScheduledRunAbandonedAge = TimeSpan.FromDays(7);
+
+    /// <summary>Gets how far a scheduled run record may start from the last run Windows reports.</summary>
+    public static readonly TimeSpan ScheduledRunMatchWindow = TimeSpan.FromMinutes(5);
 
     /// <summary>Gets the application-owned Task Scheduler folder name.</summary>
     public const string ScheduledTaskFolderName = "CortexCompanion";
@@ -262,6 +268,19 @@ public static class AppConstants
     /// <summary>Gets the best-effort write timeout when sending JSON-RPC cancellation notices.</summary>
     public static readonly TimeSpan DaemonCancelGraceTimeout = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Gets the arguments that start the shared service in the foreground of its own process.</summary>
+    public static IReadOnlyList<string> DaemonRunArguments { get; } =
+        new ReadOnlyCollection<string>(["daemon", "run"]);
+
+    /// <summary>Gets how long the shared service must have run for its start to count as successful.</summary>
+    public static readonly TimeSpan DaemonMinimumLifetime = TimeSpan.FromMinutes(1);
+
+    /// <summary>Gets how many service runs shorter than the minimum end the starts of one window.</summary>
+    public const int DaemonMaximumShortRuns = 3;
+
+    /// <summary>Gets the indexing mode of `cortex status` in which only chosen sections are indexed.</summary>
+    public const string SectionsIndexingMode = "sections";
+
     /// <summary>Gets the unlimited Task Scheduler execution-time contract.</summary>
     public const string ScheduledTaskExecutionTimeLimit = "PT0S";
 
@@ -272,7 +291,7 @@ public static class AppConstants
     public const string ScheduledTaskHourlyDuration = "PT23H";
 
     /// <summary>Gets the default local start-time text displayed by the scheduling screen.</summary>
-    public const string ScheduledTaskDefaultStartTime = "02:00";
+    public const string ScheduledTaskDefaultStartTime = "12:30";
 
     /// <summary>Gets the Task Scheduler executable-action type.</summary>
     public const int ScheduledTaskActionExec = 0;
@@ -305,8 +324,15 @@ public static class AppConstants
     public static readonly TimeSpan ConfluenceConfigLockRetryDelay = TimeSpan.FromMilliseconds(50);
 
     /// <summary>Gets the floor under the timeout of a doctor run.</summary>
-    /// <remarks>Doctor runs read-only MCP handshake warmup and client probes.</remarks>
-    public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(30);
+    /// <remarks>
+    /// Doctor runs read-only MCP handshake warmup and client probes: about 22 s on a busy computer,
+    /// plus the start of Cortex, plus up to 10 s when the shared service stays silent.
+    /// </remarks>
+    public static readonly TimeSpan MinimumDoctorTimeout = TimeSpan.FromSeconds(45);
+
+    /// <summary>Gets the floor under the timeout of a client registration.</summary>
+    /// <remarks>Cortex can wait twice 30 seconds on one client, after it has written the others.</remarks>
+    public static readonly TimeSpan MinimumRegistrationTimeout = TimeSpan.FromSeconds(90);
 
     /// <summary>Gets the bounded wait of the Confluence converter capability probe.</summary>
     public static readonly TimeSpan ConfluenceConverterProbeTimeout = TimeSpan.FromSeconds(5);
@@ -339,6 +365,21 @@ public static class AppConstants
 
     /// <summary>Gets the UI polling interval for detached run files.</summary>
     public static readonly TimeSpan SyncRunPollingInterval = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>Number of failed run reads in a row after which observation gives up.</summary>
+    public const int SyncRunMaximumConsecutiveReadFailures = 20;
+
+    /// <summary>Gets how much of the diagnostics of a live run is read at each observation.</summary>
+    public const int SyncRunLiveTailBytes = 64 * 1024;
+
+    /// <summary>Gets how often the scheduled worker looks at the document indexing it started.</summary>
+    public static readonly TimeSpan ScheduledIndexPollingInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>Gets how old the latest status or settings read may be before a page visit reads again.</summary>
+    public static readonly TimeSpan ReadMaximumAge = TimeSpan.FromSeconds(30);
+
+    /// <summary>Gets the bounded wait of `cortex status`; Cortex limits its own folder walk to 10 s.</summary>
+    public static readonly TimeSpan CortexStatusTimeout = TimeSpan.FromSeconds(20);
 
     /// <summary>Gets the background log flush period.</summary>
     public static readonly TimeSpan LogFlushInterval = TimeSpan.FromSeconds(2);

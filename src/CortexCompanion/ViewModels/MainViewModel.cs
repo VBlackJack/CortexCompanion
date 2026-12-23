@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private PagesViewModel _pages;
     private SyncViewModel _sync;
     private SchedulingViewModel _scheduling;
+    private CompanionRuntimeStatus? _status;
     private NavigationPage _currentPage = NavigationPage.Home;
     private string _handshakeStatusText = UiStrings.HandshakePending;
     private bool _isReadOnly = true;
@@ -35,12 +36,17 @@ public sealed partial class MainViewModel : ViewModelBase
         _pages = pending.Pages;
         _sync = pending.Sync;
         _scheduling = pending.Scheduling;
+        Search = pending.Search;
         _runtimeCoordinator.RuntimeChanged += OnRuntimeChanged;
         NavigateCommand = new RelayCommand<NavigationPage>(Navigate);
         History = history ?? new HistoryViewModel(new OperationHistoryReader(new AppPaths()));
         Updates = updates ?? new UpdatesViewModel(new ReleaseUpdateClient());
         Settings.TeamProfileAppliedAsync += OnTeamProfileAppliedAsync;
         InitializeOverview();
+        InitializeFailureNotice();
+        InitializeHome();
+        Scheduling.PropertyChanged += OnOverviewChanged;
+        ObserveStatus(pending.Status);
     }
 
     private async Task OnTeamProfileAppliedAsync(bool confluenceChanged)
@@ -76,7 +82,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public SettingsViewModel Settings { get; }
 
     /// <summary>Gets the read-only indexed search screen.</summary>
-    public SearchViewModel Search { get; private set; } = new(null);
+    public SearchViewModel Search { get; private set; }
 
     /// <summary>Gets whether search is the visible destination.</summary>
     public bool IsSearchVisible => CurrentPage == NavigationPage.Search;
@@ -99,6 +105,8 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _currentPage, value))
             {
+                // Cleared before the destination refreshes, so a failure raised by it stays visible.
+                ClearFailureNotice();
                 OnPropertyChanged(nameof(IsConfluencePagesVisible));
                 OnPropertyChanged(nameof(IsLocalKnowledgeBaseVisible));
                 OnPropertyChanged(nameof(IsConfluenceSchedulingVisible));
@@ -113,6 +121,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsHomeSelected));
                 OnPropertyChanged(nameof(IsHistoryVisible));
                 OnPropertyChanged(nameof(IsHistorySelected));
+                // Leaving the page counts too: it must not act as visible on a later status reading.
+                GiveSearchItsServiceSettings();
                 if (!_sourceNavigation) { RefreshDestination(value); }
             }
         }
@@ -176,7 +186,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool IsInitializing
     {
         get => _isInitializing;
-        private set { if (SetProperty(ref _isInitializing, value)) { OnPropertyChanged(nameof(DocumentsStatus)); } }
+        private set { if (SetProperty(ref _isInitializing, value)) { RaiseDocumentsState(); } }
     }
 
     /// <summary>Loads local settings after the shell is visible.</summary>
@@ -190,7 +200,6 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            IsGuideExpanded = !Settings.HasSavedKnowledgeBase;
             IsInitializing = false;
         }
     }
@@ -199,6 +208,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void ReportInitializationFailure()
     {
         Settings.ReportInitializationFailure();
+        _initializationFailed = true;
         IsInitializing = false;
         CurrentPage = NavigationPage.Settings;
     }
@@ -216,6 +226,20 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Opens a page on one of its sections.</summary>
+    public void OpenPageSection(NavigationPage page, PageSection section)
+    {
+        // Stored first: the page view may be created by the navigation itself.
+        SectionRequest? request = page switch
+        {
+            NavigationPage.Settings => Settings.SectionRequest,
+            NavigationPage.ConfluencePages => Pages.SectionRequest,
+            _ => null,
+        };
+        request?.Request(section);
+        NavigateCommand.Execute(page);
+    }
+
     private void RefreshDestination(NavigationPage page)
     {
         if (page is NavigationPage.Home or NavigationPage.LocalKnowledgeBase or NavigationPage.Search && Sync.RefreshCommand.CanExecute(null))
@@ -228,7 +252,14 @@ public sealed partial class MainViewModel : ViewModelBase
             Scheduling.RefreshCommand.Execute(null);
         }
 
-        if (page is NavigationPage.Home or NavigationPage.Settings && Settings.RefreshCommand.CanExecute(null))
+        // Each of these reads runs processes: a page visit repeats one only when it is old.
+        if (page == NavigationPage.Home)
+        {
+            _ = _status?.ReadIfStaleAsync();
+        }
+
+        if (page == NavigationPage.Settings && Settings.IsCliReady && !Settings.IsRefreshing && Settings.IsReadStale &&
+            Settings.RefreshCommand.CanExecute(null))
         {
             Settings.RefreshCommand.Execute(null);
         }
@@ -238,15 +269,25 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    private void GiveSearchItsServiceSettings() =>
+        Search.UseServerConfig(Settings.ServerConfig, IsSearchVisible);
+
     private void OnRuntimeChanged(object? sender, CompanionRuntimeChangedEventArgs eventArgs)
     {
         CompanionRuntime runtime = eventArgs.Runtime;
+        // A runtime that could be applied ends the story of a start that failed.
+        _initializationFailed = false;
+        ForgetFollow();
         Sync.PropertyChanged -= OnOverviewChanged;
+        Sync.StartRefused -= OnStartRefused;
+        Scheduling.PropertyChanged -= OnOverviewChanged;
         Pages.PropertyChanged -= OnSourceOverviewChanged;
+        IgnoreFailures(Pages, Sync, Scheduling, Search);
         Pages = runtime.Pages;
         Search.Stop();
         Search = runtime.Search;
         OnPropertyChanged(nameof(Search));
+        GiveSearchItsServiceSettings();
         if (!ReferenceEquals(_sync, runtime.Sync))
         {
             // The replaced screen keeps observing a detached run until its monitor is stopped.
@@ -254,13 +295,18 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         Sync = runtime.Sync;
+        ObserveStatus(runtime.Status);
         ConfigureSourceExperience();
         Scheduling = runtime.Scheduling;
+        ObserveFailures(Pages, Sync, Scheduling, Search);
         IsReadOnly = runtime.Handshake.IsReadOnly;
         HandshakeStatusText = CliHandshakePresenter.Format(runtime.Handshake);
         Updates.CortexVersion = runtime.Handshake.DetectedVersion?.ToString() ?? UiStrings.ValueUnknown;
         History.UpdateRuntime(runtime.CliPath, !IsReadOnly, TimeSpan.FromSeconds(Settings.CliTimeoutSeconds));
         Sync.PropertyChanged += OnOverviewChanged;
+        Sync.StartRefused += OnStartRefused;
+        Scheduling.PropertyChanged += OnOverviewChanged;
+        EvaluateFollow();
         RefreshOverview();
         if (IsReadOnly)
         {

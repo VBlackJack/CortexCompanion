@@ -149,16 +149,16 @@ public sealed class SyncViewModelTests
     }
 
     [TestMethod]
-    [DataRow(0, "Synchronisation terminée")]
-    [DataRow(1, "code 1")]
-    [DataRow(2, "déjà en cours ailleurs")]
-    [DataRow(3, "code 3")]
-    [DataRow(4, "code 4")]
-    [DataRow(5, "code 5")]
-    [DataRow(6, "code non nominal 6")]
-    [DataRow(7, "code non nominal 7")]
-    [DataRow(8, "code non nominal 8")]
-    public async Task LatestRunMapsCompleteFrozenExitTable(int exitCode, string expectedText)
+    [DataRow(0, nameof(UiStrings.SyncDownloadSucceeded))]
+    [DataRow(1, nameof(UiStrings.SyncDownloadFailed))]
+    [DataRow(2, nameof(UiStrings.SyncLocked))]
+    [DataRow(3, nameof(UiStrings.SyncNotDue))]
+    [DataRow(4, nameof(UiStrings.SyncAuthFailed))]
+    [DataRow(5, nameof(UiStrings.SyncRemoteFailed))]
+    [DataRow(6, nameof(UiStrings.SyncDownloadSettingsUnreadable))]
+    [DataRow(7, "SyncUnexpectedExit")]
+    [DataRow(8, "SyncUnexpectedExit")]
+    public async Task LatestRunMapsCompleteFrozenExitTable(int exitCode, string resource)
     {
         using TemporaryDirectory temporary = new();
         string cliPath = temporary.CreateFakeCli();
@@ -181,7 +181,10 @@ public sealed class SyncViewModelTests
 
         await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
 
-        StringAssert.Contains(viewModel.RunResult, expectedText);
+        string expected = resource == "SyncUnexpectedExit"
+            ? UiStrings.FormatSyncUnexpectedExit(exitCode)
+            : (string)typeof(UiStrings).GetProperty(resource)!.GetValue(null)!;
+        Assert.AreEqual(expected, viewModel.RunResult);
         Assert.AreEqual(exitCode == 0, viewModel.LastRunSucceeded);
         Assert.AreEqual(UiStrings.ConfluenceSyncRunTitle, viewModel.RunTitle);
     }
@@ -322,10 +325,12 @@ public sealed class SyncViewModelTests
     }
 
     [TestMethod]
-    public async Task ConfirmedCancelStopsTheWorkerAndReportsTheStoppedState()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ConfirmedCancelStopsTheWorkerAndReportsTheStoppedState(bool resultIsLate)
     {
         using TemporaryDirectory temporary = new();
-        CancellableRunCoordinator coordinator = new();
+        CancellableRunCoordinator coordinator = new() { ResultIsLate = resultIsLate };
         await using SyncViewModel viewModel = CreateViewModel(
             temporary.CreateFakeCli(),
             CreateConfig(temporary),
@@ -388,7 +393,9 @@ public sealed class SyncViewModelTests
     public async Task RestartingTheMonitorDoesNotClaimTheRunContinuesOutsideTheApplication()
     {
         using TemporaryDirectory temporary = new();
-        LatestRunCoordinator latestCoordinator = new(RunningSnapshot(string.Empty));
+        SyncRunSnapshot first = RunningSnapshot(string.Empty);
+        SyncRunSnapshot second = first with { Handle = first.Handle with { RunId = "next" } };
+        LatestRunCoordinator latestCoordinator = new(first);
         await using SyncViewModel viewModel = CreateViewModel(
             temporary.CreateFakeCli(),
             CreateConfig(temporary),
@@ -404,9 +411,11 @@ public sealed class SyncViewModelTests
         };
 
         await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+        await WaitUntilAsync(() => latestCoordinator.ObservedRunIds.Contains(first.Handle.RunId));
+        latestCoordinator.Latest = second;
         await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
-        // The initial monitor and the one restarted by Refresh have both observed the run.
-        await WaitUntilAsync(() => latestCoordinator.ObserveCount >= 2);
+        // Refresh found another run: the monitor restarted for it observes it.
+        await WaitUntilAsync(() => latestCoordinator.ObservedRunIds.Contains(second.Handle.RunId));
         for (int yields = 0; yields < 50; yields++)
         {
             await Task.Yield();
@@ -465,6 +474,38 @@ public sealed class SyncViewModelTests
         Assert.AreEqual(viewModel.ProgressText, viewModel.ProgressAnnouncement);
     }
 
+    [TestMethod]
+    public async Task ALateRunningReadingDoesNotReopenAFinishedRunButANewRunDoes()
+    {
+        using TemporaryDirectory temporary = new();
+        SyncRunSnapshot running = RunningSnapshot(string.Empty);
+        MutableRunCoordinator coordinator = new()
+        {
+            Latest = running with { IsRunning = false, IsCompleted = true, ExitCode = 0 },
+        };
+        await using SyncViewModel viewModel = CreateViewModel(
+            temporary.CreateFakeCli(),
+            CreateConfig(temporary),
+            CreateHealth(temporary, null),
+            coordinator);
+        await viewModel.InitializeAsync(isReadOnly: false, CancellationToken.None);
+        string finalResult = viewModel.RunResult;
+        Assert.AreEqual(UiStrings.SyncSucceeded, finalResult);
+
+        coordinator.Latest = running;
+        await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
+
+        Assert.IsFalse(viewModel.IsSyncRunning, "The finished run must stay finished.");
+        Assert.AreEqual(finalResult, viewModel.RunResult);
+        Assert.IsTrue(viewModel.LastRunSucceeded);
+
+        coordinator.Latest = running with { Handle = running.Handle with { RunId = "next" } };
+        await ((AsyncRelayCommand)viewModel.RefreshCommand).ExecuteAsync(null);
+
+        Assert.IsTrue(viewModel.IsSyncRunning, "A new run is applied.");
+        Assert.AreEqual(UiStrings.SyncRunning, viewModel.RunResult);
+    }
+
     private static string ProgressRecord(string phase, int current, int total) =>
         $"CORTEX_PROGRESS {{\"contract_version\":1,\"current\":{current},\"phase\":\"{phase}\",\"total\":{total}}}";
 
@@ -511,6 +552,11 @@ public sealed class SyncViewModelTests
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
             Task.FromException<bool>(new AssertFailedException("Unexpected cancellation."));
     }
+
+    internal static SyncViewModel CreateForSnapshot(TemporaryDirectory temporary, SyncRunSnapshot snapshot) =>
+        CreateViewModel(
+            temporary.CreateFakeCli(), CreateConfig(temporary),
+            Path.Combine(temporary.Path, "source-health.json"), new LatestRunCoordinator(snapshot));
 
     private static SyncViewModel CreateViewModel(
         string cliPath,
@@ -638,6 +684,10 @@ public sealed class SyncViewModelTests
 
     private sealed class LatestRunCoordinator(SyncRunSnapshot latest) : ISyncRunCoordinator
     {
+        public SyncRunSnapshot Latest { get; set; } = latest;
+
+        public System.Collections.Concurrent.ConcurrentQueue<string> ObservedRunIds { get; } = new();
+
         public Task<SyncRunHandle> StartLocalDocumentsAsync(
             string cliPath,
             CancellationToken cancellationToken) =>
@@ -651,18 +701,14 @@ public sealed class SyncViewModelTests
             Task.FromException<SyncRunHandle>(new AssertFailedException("Unexpected Confluence sync launch."));
 
         public Task<SyncRunSnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<SyncRunSnapshot?>(latest);
-
-        public int ObserveCount => Volatile.Read(ref _observeCount);
-
-        private int _observeCount;
+            Task.FromResult<SyncRunSnapshot?>(Latest);
 
         public Task<SyncRunSnapshot> ObserveAsync(
             SyncRunHandle handle,
             CancellationToken cancellationToken)
         {
-            Interlocked.Increment(ref _observeCount);
-            return Task.FromResult(latest);
+            ObservedRunIds.Enqueue(handle.RunId);
+            return Task.FromResult(Latest);
         }
 
         public Task<bool> CancelAsync(SyncRunHandle handle, CancellationToken cancellationToken) =>
@@ -795,6 +841,9 @@ public sealed class SyncViewModelTests
 
         public bool CancelResult { get; init; } = true;
 
+        /// <summary>Reads the stopped worker before its result was written.</summary>
+        public bool ResultIsLate { get; init; }
+
         public Task<SyncRunHandle> StartLocalDocumentsAsync(
             string cliPath,
             CancellationToken cancellationToken) =>
@@ -823,7 +872,8 @@ public sealed class SyncViewModelTests
         }
 
         private SyncRunSnapshot Snapshot() => _cancelled
-            ? new SyncRunSnapshot(_handle, string.Empty, string.Empty, false, true, false, null, null, true)
+            ? new SyncRunSnapshot(_handle, string.Empty, string.Empty, false, !ResultIsLate, ResultIsLate, null, null,
+                !ResultIsLate)
             : new SyncRunSnapshot(_handle, string.Empty, string.Empty, true, false, false, null, null);
     }
 }

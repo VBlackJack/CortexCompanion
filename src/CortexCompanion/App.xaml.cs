@@ -17,6 +17,10 @@ namespace CortexCompanion;
 public partial class App : Application, IDisposable
 {
     private readonly CancellationTokenSource _applicationCancellation = new();
+    private readonly WorkerModeExit _workerExit = new();
+    private UnhandledExceptionReporter? _exceptionReporter;
+    private bool _isWindowMode;
+    private bool _isEnding;
 
     /// <inheritdoc />
     protected override async void OnStartup(StartupEventArgs e)
@@ -25,7 +29,7 @@ public partial class App : Application, IDisposable
         AppPaths paths = new();
         FileLogger.Initialize(paths.LogsDirectory);
         FileLogger.Info("Cortex Companion starting");
-        RegisterExceptionHandlers();
+        RegisterExceptionHandlers(paths);
 
         try
         {
@@ -43,6 +47,7 @@ public partial class App : Application, IDisposable
             return;
         }
 
+        _isWindowMode = true;
         try
         {
             SettingsStore settingsStore = new(paths.SettingsPath);
@@ -82,7 +87,7 @@ public partial class App : Application, IDisposable
                     new OperationHistoryReader(paths),
                     new UsageStatsClient(processRunner),
                     new UsageStatsConfirmationService()));
-            MainWindow window = new(viewModel, new RunInterruptionConfirmationService());
+            MainWindow window = new(viewModel, new RunInterruptionConfirmationService(), () => _isEnding);
             MainWindow = window;
             window.Show();
             FileLogger.Info("Cortex Companion shell displayed");
@@ -109,18 +114,25 @@ public partial class App : Application, IDisposable
         {
             FileLogger.Error("Cortex Companion shell composition failed", exception);
             FileLogger.Flush();
-            MessageBox.Show(
-                UiStrings.FormatFatalStartupError(paths.LogsDirectory, exception),
-                UiStrings.AppTitle,
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowFatalMessage(UiStrings.AppTitle, UiStrings.FormatFatalStartupError(paths.LogsDirectory, exception));
             Shutdown();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        if (!e.Cancel)
+        {
+            _isEnding = true;
         }
     }
 
     /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
+        e.ApplicationExitCode = _workerExit.Resolve(e.ApplicationExitCode);
         ThemeService.StopFollowingWindowsTheme();
         _applicationCancellation.Cancel();
         FileLogger.Info("Cortex Companion shutdown");
@@ -134,6 +146,22 @@ public partial class App : Application, IDisposable
     {
         _applicationCancellation.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private static void ShowFatalMessage(string title, string message) =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+
+    /// <summary>Reports a crash: from here on the window closes without asking anything.</summary>
+    private void ShowCrashMessage(string title, string message)
+    {
+        _isEnding = true;
+        ShowFatalMessage(title, message);
+    }
+
+    private void EndAfterCrash(int exitCode)
+    {
+        _isEnding = true;
+        Shutdown(exitCode);
     }
 
     private async Task<bool> TryRunWorkerModeAsync(string[] arguments, AppPaths paths)
@@ -154,6 +182,7 @@ public partial class App : Application, IDisposable
             }
 
             int exitCode;
+            _workerExit.Begin(workerArguments.RunDirectory);
             try
             {
                 SettingsLoadResult workerSettings = await new SettingsStore(paths.SettingsPath).LoadAsync();
@@ -167,6 +196,7 @@ public partial class App : Application, IDisposable
                 exitCode = AppConstants.CliExitError;
             }
 
+            _workerExit.Complete();
             Shutdown(exitCode);
             return true;
         }
@@ -182,11 +212,13 @@ public partial class App : Application, IDisposable
                     paths.ScheduledRunsDirectory))
             {
                 FileLogger.Warn("Scheduled worker arguments were invalid");
+                await ScheduledWorker.TryRecordMissingCliAsync(arguments, paths.ScheduledRunsDirectory);
                 Shutdown(1);
                 return true;
             }
 
             int exitCode;
+            _workerExit.Begin();
             try
             {
                 IProcessRunner processRunner = new ProcessRunner();
@@ -197,6 +229,10 @@ public partial class App : Application, IDisposable
                 ScheduledWorker worker = new(
                     handshake,
                     new ScheduledProcessRunner(),
+                    new SyncRunCoordinator(
+                        paths.SyncRunsDirectory,
+                        Environment.ProcessPath
+                            ?? throw new InvalidOperationException("The application executable path is unknown.")),
                     new ScheduledRunPersistence(paths.ScheduledRunsDirectory),
                     workerSettings.Settings.CliHandshakeTimeoutSeconds);
                 exitCode = await worker.ExecuteAsync(workerArguments);
@@ -207,6 +243,7 @@ public partial class App : Application, IDisposable
                 exitCode = AppConstants.CliExitError;
             }
 
+            _workerExit.Complete();
             Shutdown(exitCode);
             return true;
         }
@@ -214,18 +251,31 @@ public partial class App : Application, IDisposable
         return false;
     }
 
-    private void RegisterExceptionHandlers()
+    private void RegisterExceptionHandlers(AppPaths paths)
     {
+        _exceptionReporter = new UnhandledExceptionReporter(
+            FileLogger.Error,
+            FileLogger.Flush,
+            ShowCrashMessage,
+            EndAfterCrash,
+            () => _isWindowMode,
+            paths.LogsDirectory);
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
-    private static void OnDispatcherUnhandledException(
+    private void OnDispatcherUnhandledException(
         object sender,
         DispatcherUnhandledExceptionEventArgs eventArgs)
     {
-        FileLogger.Error("Unhandled UI exception", eventArgs.Exception);
+        // Handled: the reporter decides when the process ends, after the log is on disk.
+        eventArgs.Handled = true;
+        _exceptionReporter!.ReportUiException(eventArgs.Exception);
     }
+
+    private void OnDomainUnhandledException(object sender, System.UnhandledExceptionEventArgs eventArgs) =>
+        _exceptionReporter!.ReportDomainException(eventArgs.ExceptionObject);
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs eventArgs)
     {

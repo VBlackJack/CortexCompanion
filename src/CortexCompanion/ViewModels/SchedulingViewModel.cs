@@ -17,6 +17,10 @@ namespace CortexCompanion.ViewModels;
 /// <summary>Coordinates the exact Companion task while keeping scheduler reads available in every mode.</summary>
 public sealed class SchedulingViewModel : ViewModelBase
 {
+    private const int TaskSucceeded = 0;
+    private const int TaskFailed = 1;
+    private const int TaskSkipped = 3;
+    private const int TaskIsRunning = 0x00041301;
     private const int TaskHasNotRun = 0x00041303;
     private const string TimeFormat = "HH:mm";
     private readonly ITaskSchedulerService _taskScheduler;
@@ -28,6 +32,9 @@ public sealed class SchedulingViewModel : ViewModelBase
     private readonly AsyncRelayCommand _deleteCommand;
     private CancellationToken _applicationCancellation;
     private ScheduledTaskSnapshot _snapshot = ScheduledTaskSnapshot.Absent;
+    private ScheduledTaskSnapshot? _taskSnapshot;
+    private ScheduledRunFailure _lastRunFailure;
+    private int _work;
     private SchedulingPresetOption _selectedPreset;
     private string _startTimeText = AppConstants.ScheduledTaskDefaultStartTime;
     private string _startTimeBaseline = AppConstants.ScheduledTaskDefaultStartTime;
@@ -37,11 +44,18 @@ public sealed class SchedulingViewModel : ViewModelBase
     private string _lastRunText = UiStrings.ValueUnknown;
     private string _lastResultText = UiStrings.ValueUnknown;
     private string _executionText = UiStrings.ValueNone;
+    private StatusSeverity _bannerSeverity = StatusSeverity.Info;
+    private string _bannerTitle = UiStrings.SchedulingLoading;
+    private string _bannerDetail = string.Empty;
+    private string _primaryActionText = UiStrings.SchedulingCreateOrUpdate;
+    private bool _hasOwnedTask;
     private string _operationMessage = string.Empty;
     private bool _isOperationMessageError;
     private bool _isBusy;
     private bool _isReadOnly = true;
+    private bool _isChecked;
     private bool _targetAllowsMutation;
+    private bool _isLastResultUnconfirmed;
 
     /// <summary>Initializes the scheduling projection with an exact task boundary and optional mutation contract.</summary>
     public SchedulingViewModel(
@@ -49,7 +63,8 @@ public sealed class SchedulingViewModel : ViewModelBase
         ISchedulingConfirmationService confirmation,
         ScheduledRunPersistence runPersistence,
         ScheduledTaskContract? contract,
-        IReadOnlyList<string> blockedEnvironmentNames)
+        IReadOnlyList<string> blockedEnvironmentNames,
+        IReadOnlyList<string>? differingEnvironmentNames = null)
     {
         _taskScheduler = taskScheduler ?? throw new ArgumentNullException(nameof(taskScheduler));
         _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
@@ -64,15 +79,24 @@ public sealed class SchedulingViewModel : ViewModelBase
         _selectedPreset = Presets[0];
         _presetBaseline = _selectedPreset.Value;
         BlockedEnvironmentNames = new ReadOnlyCollection<string>(blockedEnvironmentNames.ToArray());
-        EnvironmentBlockMessage = BlockedEnvironmentNames.Count == 0
-            ? string.Empty
-            : UiStrings.FormatSchedulingEnvironmentBlocked(string.Join(", ", BlockedEnvironmentNames));
-        _refreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy);
-        _createOrUpdateCommand = new AsyncRelayCommand(
+        List<string> refusals = [];
+        if (BlockedEnvironmentNames.Count > 0)
+        {
+            refusals.Add(UiStrings.FormatSchedulingEnvironmentBlocked(string.Join(", ", BlockedEnvironmentNames)));
+        }
+
+        if (differingEnvironmentNames is { Count: > 0 })
+        {
+            refusals.Add(UiStrings.FormatSchedulingEnvironmentDiffers(string.Join(", ", differingEnvironmentNames)));
+        }
+
+        EnvironmentBlockMessage = string.Join(Environment.NewLine, refusals);
+        _refreshCommand = CreateReportedCommand(RefreshAsync, () => !IsBusy);
+        _createOrUpdateCommand = CreateReportedCommand(
             CreateOrUpdateAsync,
             () => CanCreateOrUpdate);
-        _deleteCommand = new AsyncRelayCommand(DeleteAsync, () => CanDelete);
-        SelectStartTimeCommand = new AsyncRelayCommand<string>(time =>
+        _deleteCommand = CreateReportedCommand(DeleteAsync, () => CanDelete);
+        SelectStartTimeCommand = CreateReportedCommand<string>(time =>
         {
             if (!string.IsNullOrWhiteSpace(time))
             {
@@ -89,6 +113,20 @@ public sealed class SchedulingViewModel : ViewModelBase
     /// <summary>Selects one of the quick start-time presets.</summary>
     public ICommand SelectStartTimeCommand { get; }
 
+    /// <summary>Gets the latest read task, null before the first read.</summary>
+    public ScheduledTaskSnapshot? TaskSnapshot
+    {
+        get => _taskSnapshot;
+        private set => SetProperty(ref _taskSnapshot, value);
+    }
+
+    /// <summary>Gets how the latest run of the task failed, when it did.</summary>
+    public ScheduledRunFailure LastRunFailure
+    {
+        get => _lastRunFailure;
+        private set => SetProperty(ref _lastRunFailure, value);
+    }
+
     /// <summary>Gets the two supported localized presets.</summary>
     public IReadOnlyList<SchedulingPresetOption> Presets { get; }
 
@@ -96,7 +134,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     public IReadOnlyList<string> BlockedEnvironmentNames { get; }
 
     /// <summary>Gets whether the broad environment fail-closed gate is active.</summary>
-    public bool HasEnvironmentBlock => BlockedEnvironmentNames.Count > 0;
+    public bool HasEnvironmentBlock => EnvironmentBlockMessage.Length > 0;
 
     /// <summary>Gets the actionable environment refusal without any variable value.</summary>
     public string EnvironmentBlockMessage { get; }
@@ -105,7 +143,7 @@ public sealed class SchedulingViewModel : ViewModelBase
     public bool IsConfigured => _contract is not null;
 
     /// <summary>Gets whether required mutation paths are unavailable.</summary>
-    public bool IsNotConfigured => !IsConfigured;
+    public bool IsNotConfigured => _isChecked && !IsConfigured;
 
     /// <summary>Gets the missing-configuration banner text, empty when the paths are available.</summary>
     public string NotConfiguredMessage => IsNotConfigured ? UiStrings.SchedulingNotConfigured : string.Empty;
@@ -130,6 +168,18 @@ public sealed class SchedulingViewModel : ViewModelBase
         get => _stateText;
         private set => SetProperty(ref _stateText, value);
     }
+
+    /// <summary>Gets the state of the task as Home shows it, empty when there is nothing to tell.</summary>
+    /// <remarks>
+    /// No task and an active task are not worth a line: a last run that failed is said under "To look at".
+    /// </remarks>
+    public string HomeStateText => TaskSnapshot is
+    { DisplayState: not (ScheduledTaskDisplayState.Absent or ScheduledTaskDisplayState.Active) }
+            ? StateText
+            : string.Empty;
+
+    /// <summary>Gets whether Home has a line about the state of the task.</summary>
+    public bool HasHomeStateText => HomeStateText.Length > 0;
 
     /// <summary>Gets the qualified next-run label.</summary>
     public string NextRunText
@@ -159,6 +209,41 @@ public sealed class SchedulingViewModel : ViewModelBase
         private set => SetProperty(ref _executionText, value);
     }
 
+    /// <summary>Gets how the answer to "is the automatic update on, and does it work?" must be read.</summary>
+    public StatusSeverity BannerSeverity
+    {
+        get => _bannerSeverity;
+        private set => SetProperty(ref _bannerSeverity, value);
+    }
+
+    /// <summary>Gets whether the automatic update is on, or why that cannot be told.</summary>
+    public string BannerTitle
+    {
+        get => _bannerTitle;
+        private set => SetProperty(ref _bannerTitle, value);
+    }
+
+    /// <summary>Gets when the next update runs and how the last one ended.</summary>
+    public string BannerDetail
+    {
+        get => _bannerDetail;
+        private set => SetProperty(ref _bannerDetail, value);
+    }
+
+    /// <summary>Gets the label of the button that turns the schedule on or saves it.</summary>
+    public string PrimaryActionText
+    {
+        get => _primaryActionText;
+        private set => SetProperty(ref _primaryActionText, value);
+    }
+
+    /// <summary>Gets whether there is a Companion task that could be turned off.</summary>
+    public bool HasOwnedTask
+    {
+        get => _hasOwnedTask;
+        private set => SetProperty(ref _hasOwnedTask, value);
+    }
+
     /// <summary>Gets the latest actionable operation or validation message.</summary>
     public string OperationMessage
     {
@@ -181,6 +266,7 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             if (SetProperty(ref _isBusy, value))
             {
+                if (value) { _work++; }
                 NotifyCommandAvailability();
             }
         }
@@ -194,8 +280,6 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             if (SetProperty(ref _isReadOnly, value))
             {
-                OnPropertyChanged(nameof(CanCreateOrUpdate));
-                OnPropertyChanged(nameof(CanDelete));
                 NotifyCommandAvailability();
             }
         }
@@ -208,10 +292,11 @@ public sealed class SchedulingViewModel : ViewModelBase
         _targetAllowsMutation &&
         !IsBusy;
 
-    /// <summary>Gets whether the current owned task can be safely deleted.</summary>
-    public bool CanDelete => !IsReadOnly &&
-        IsConfigured &&
-        _targetAllowsMutation &&
+    /// <summary>
+    /// Gets whether the current owned task can be safely deleted. Turning it off needs no Cortex:
+    /// a task must stay removable when Cortex is missing or refused.
+    /// </summary>
+    public bool CanDelete => _targetAllowsMutation &&
         _snapshot.Exists &&
         _snapshot.IsOwned &&
         !IsBusy;
@@ -225,11 +310,18 @@ public sealed class SchedulingViewModel : ViewModelBase
     /// <summary>Gets the guarded deletion command.</summary>
     public ICommand DeleteCommand => _deleteCommand;
 
+    /// <summary>Gets whether the read-only banner is true: the handshake ended and refused changes.</summary>
+    public bool ShowsReadOnlyNotice => _isChecked && IsReadOnly;
+
     /// <summary>Applies the handshake mode and reads the exact target task in every mode.</summary>
     public async Task InitializeAsync(bool isReadOnly, CancellationToken cancellationToken)
     {
         _applicationCancellation = cancellationToken;
         IsReadOnly = isReadOnly;
+        _isChecked = true;
+        OnPropertyChanged(nameof(ShowsReadOnlyNotice));
+        OnPropertyChanged(nameof(IsNotConfigured));
+        OnPropertyChanged(nameof(NotConfiguredMessage));
         await RefreshAsync();
     }
 
@@ -246,22 +338,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             ScheduledTaskSnapshot snapshot = await _taskScheduler.ReadAsync(
                 _contract,
                 _applicationCancellation);
-            _snapshot = snapshot;
-            _targetAllowsMutation = !snapshot.Exists || snapshot.IsOwned;
-            await ApplySnapshotAsync(snapshot);
-            if (snapshot.Preset is not null)
-            {
-                bool hasDraft = _presetBaseline is not null && SelectedPreset.Value != _presetBaseline;
-                _presetBaseline = snapshot.Preset;
-                if (!hasDraft) { SelectedPreset = Presets.Single(option => option.Value == snapshot.Preset.Value); }
-            }
-
-            if (snapshot.StartTime is not null)
-            {
-                bool hasDraft = StartTimeText != _startTimeBaseline;
-                _startTimeBaseline = snapshot.StartTime.Value.ToString(TimeFormat, CultureInfo.InvariantCulture);
-                if (!hasDraft) { StartTimeText = _startTimeBaseline; }
-            }
+            Apply(snapshot, await ObserveRunAsync(snapshot));
 
             if (clearOperationMessage)
             {
@@ -282,6 +359,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             LastRunText = UiStrings.ValueUnknown;
             LastResultText = UiStrings.ValueUnknown;
             ExecutionText = UiStrings.ValueNone;
+            ApplyBanner(_snapshot, ScheduledRunFailure.None);
             SetOperationMessage(
                 exception is TaskSchedulerCollisionException
                     ? UiStrings.SchedulingStateCollision
@@ -292,6 +370,62 @@ public sealed class SchedulingViewModel : ViewModelBase
         {
             IsBusy = false;
             NotifyCommandAvailability();
+        }
+    }
+
+    /// <summary>Reads the task again without the user asking: no message, no draft and no button changes.</summary>
+    /// <returns>Whether the answer was applied; a failure is only logged.</returns>
+    public async Task<bool> ReadQuietlyAsync()
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        int work = _work;
+        try
+        {
+            ScheduledTaskSnapshot snapshot = await _taskScheduler.ReadAsync(_contract, _applicationCancellation);
+            RunObservation run = await ObserveRunAsync(snapshot);
+            // A save or a removal that started meanwhile knows better than this answer.
+            if (IsBusy || work != _work)
+            {
+                return false;
+            }
+
+            Apply(snapshot, run);
+            NotifyCommandAvailability();
+            return true;
+        }
+        catch (OperationCanceledException) when (_applicationCancellation.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is TaskSchedulerServiceException or
+                                          TaskSchedulerCollisionException or IOException or UnauthorizedAccessException)
+        {
+            FileLogger.Error("Scheduling task state could not be read again", exception);
+            return false;
+        }
+    }
+
+    private void Apply(ScheduledTaskSnapshot snapshot, RunObservation run)
+    {
+        _snapshot = snapshot;
+        _targetAllowsMutation = !snapshot.Exists || snapshot.IsOwned;
+        ApplySnapshot(snapshot, run);
+        if (snapshot.Preset is not null)
+        {
+            bool hasDraft = _presetBaseline is not null && SelectedPreset.Value != _presetBaseline;
+            _presetBaseline = snapshot.Preset;
+            if (!hasDraft) { SelectedPreset = Presets.Single(option => option.Value == snapshot.Preset.Value); }
+        }
+
+        if (snapshot.StartTime is not null)
+        {
+            bool hasDraft = StartTimeText != _startTimeBaseline;
+            _startTimeBaseline = snapshot.StartTime.Value.ToString(TimeFormat, CultureInfo.InvariantCulture);
+            if (!hasDraft) { StartTimeText = _startTimeBaseline; }
         }
     }
 
@@ -377,7 +511,15 @@ public sealed class SchedulingViewModel : ViewModelBase
         await RefreshCoreAsync(clearOperationMessage: false);
     }
 
-    private async Task ApplySnapshotAsync(ScheduledTaskSnapshot snapshot)
+    // Everything that needs a file is read before anything is published.
+    private async Task<RunObservation> ObserveRunAsync(ScheduledTaskSnapshot snapshot)
+    {
+        string execution = snapshot.IsRunning ? await DescribeRunningAsync(snapshot) : UiStrings.ValueNone;
+        bool unconfirmed = await IsFromPreviousVersionAsync(snapshot);
+        return new(execution, unconfirmed, await ClassifyFailureAsync(snapshot, unconfirmed));
+    }
+
+    private void ApplySnapshot(ScheduledTaskSnapshot snapshot, RunObservation run)
     {
         StateText = snapshot.DisplayState switch
         {
@@ -389,14 +531,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             ScheduledTaskDisplayState.ReadError => UiStrings.SchedulingStateReadError,
             _ => UiStrings.SchedulingStateReadError,
         };
-        if (snapshot.IsRunning)
-        {
-            await ApplyRunningStateAsync(snapshot);
-        }
-        else
-        {
-            ExecutionText = UiStrings.ValueNone;
-        }
+        ExecutionText = run.ExecutionText;
 
         NextRunText = snapshot.NextRunTime is null
             ? UiStrings.ValueNone
@@ -409,10 +544,143 @@ public sealed class SchedulingViewModel : ViewModelBase
             : snapshot.LastRunTime is null
                 ? UiStrings.ValueUnknown
                 : UiStrings.FormatSchedulingDateTime(snapshot.LastRunTime.Value);
-        LastResultText = FormatLastResult(snapshot.LastTaskResult);
+        _isLastResultUnconfirmed = run.IsUnconfirmed;
+        LastResultText = _isLastResultUnconfirmed
+            ? UiStrings.ValueUnknown
+            : FormatLastResult(snapshot.LastTaskResult);
+        ApplyBanner(snapshot, run.Failure);
     }
 
-    private async Task ApplyRunningStateAsync(ScheduledTaskSnapshot snapshot)
+    private async Task<ScheduledRunFailure> ClassifyFailureAsync(ScheduledTaskSnapshot snapshot, bool unconfirmed)
+    {
+        if (snapshot.DisplayState is ScheduledTaskDisplayState.Absent or ScheduledTaskDisplayState.Collision
+                or ScheduledTaskDisplayState.ReadError ||
+            snapshot.IsRunning || unconfirmed || !IsFailure(snapshot.LastTaskResult))
+        {
+            return ScheduledRunFailure.None;
+        }
+
+        if (snapshot.LastRunTime is not { } lastRunTime)
+        {
+            return ScheduledRunFailure.DocumentsFailed;
+        }
+
+        bool Matches(DateTimeOffset startedAt) =>
+            (startedAt - lastRunTime).Duration() <= AppConstants.ScheduledRunMatchWindow;
+
+        (ScheduledRunState State, ScheduledWorkerResult Result)? record =
+            await _runPersistence.ReadLatestCompletedAsync(_applicationCancellation);
+        if (record is { } run && Matches(run.State.StartedAt))
+        {
+            return IsDownloadFailure(run.Result.FailureKind)
+                ? ScheduledRunFailure.DownloadFailed
+                : ScheduledRunFailure.DocumentsFailed;
+        }
+
+        // Result 1 is an answer of Companion itself: without any record it still did start.
+        DateTimeOffset? started = await _runPersistence.ReadLatestStartedAtAsync(_applicationCancellation);
+        if (snapshot.LastTaskResult == TaskFailed)
+        {
+            return ScheduledRunFailure.DocumentsFailed;
+        }
+
+        // A start without a result: the run was cut off, by a shutdown for example.
+        return started is { } at && Matches(at)
+            ? ScheduledRunFailure.Interrupted
+            : ScheduledRunFailure.NotStarted;
+    }
+
+    // What the worker writes when the download itself could not be run or did not succeed.
+    private static bool IsDownloadFailure(string? kind) =>
+        kind is "ProcessStartReturnedFalse" or "Win32Exception" or "OutputPersistenceFailed" ||
+        kind?.StartsWith("SyncExit", StringComparison.Ordinal) == true;
+
+    // A previous version wrote "success" or "skipped" without saying what it indexed: the number
+    // Windows kept for that run must not be read with the words of this version.
+    private async Task<bool> IsFromPreviousVersionAsync(ScheduledTaskSnapshot snapshot)
+    {
+        if (snapshot.IsRunning || snapshot.LastRunTime is not { } lastRunTime ||
+            snapshot.LastTaskResult is null or TaskHasNotRun)
+        {
+            return false;
+        }
+
+        (ScheduledRunState State, ScheduledWorkerResult Result)? record =
+            await _runPersistence.ReadLatestCompletedAsync(_applicationCancellation);
+        return record is { } run &&
+            (run.State.StartedAt - lastRunTime).Duration() <= AppConstants.ScheduledRunMatchWindow &&
+            run.Result.ExitCode is TaskSucceeded or TaskSkipped &&
+            run.State.IndexRunId is null &&
+            run.Result.FailureKind is null;
+    }
+
+    private void ApplyBanner(ScheduledTaskSnapshot snapshot, ScheduledRunFailure failure)
+    {
+        bool ownsTask = snapshot.Exists && snapshot.IsOwned;
+        bool isOn = ownsTask && snapshot.IsEnabled && snapshot.DisplayState != ScheduledTaskDisplayState.Disabled;
+        HasOwnedTask = ownsTask;
+        PrimaryActionText = isOn ? UiStrings.SchedulingSaveChanges : UiStrings.SchedulingCreateOrUpdate;
+        // Written once, before the task: an unchanged failure never passes through "none".
+        LastRunFailure = failure;
+        TaskSnapshot = snapshot;
+        OnPropertyChanged(nameof(HomeStateText));
+        OnPropertyChanged(nameof(HasHomeStateText));
+        switch (snapshot.DisplayState)
+        {
+            case ScheduledTaskDisplayState.Collision:
+                ShowBanner(StatusSeverity.Warning, UiStrings.SchedulingStateCollision, []);
+                return;
+            case ScheduledTaskDisplayState.ReadError:
+                ShowBanner(StatusSeverity.Warning, UiStrings.SchedulingStateReadError, []);
+                return;
+            case ScheduledTaskDisplayState.Absent:
+                ShowBanner(StatusSeverity.Info, UiStrings.SchedulingOffTitle, []);
+                return;
+        }
+
+        bool needsSaving = snapshot.DisplayState == ScheduledTaskDisplayState.NeedsReconfiguration;
+        bool unconfirmed = _isLastResultUnconfirmed;
+        bool lastFailed = !snapshot.IsRunning && !unconfirmed && IsFailure(snapshot.LastTaskResult);
+        List<string> detail = [];
+        if (needsSaving)
+        {
+            detail.Add(UiStrings.SchedulingNeedsSaving);
+        }
+
+        if (isOn && snapshot.NextRunTime is not null)
+        {
+            detail.Add(UiStrings.FormatSchedulingNext(NextRunText));
+        }
+
+        if (snapshot.IsRunning)
+        {
+            detail.Add(ExecutionText);
+        }
+        else if (snapshot.LastRunTime is not null &&
+                 snapshot.LastTaskResult is not (null or TaskHasNotRun))
+        {
+            detail.Add(unconfirmed
+                ? UiStrings.FormatSchedulingLastRunOnly(LastRunText)
+                : UiStrings.FormatSchedulingLast(LastRunText, LastResultText));
+        }
+
+        StatusSeverity severity = needsSaving || (isOn && lastFailed)
+            ? StatusSeverity.Warning
+            : isOn && !unconfirmed ? StatusSeverity.Success : StatusSeverity.Info;
+        ShowBanner(severity, isOn ? UiStrings.SchedulingOnTitle : UiStrings.SchedulingOffTitle, detail);
+    }
+
+    private void ShowBanner(StatusSeverity severity, string title, IReadOnlyList<string> detail)
+    {
+        BannerSeverity = severity;
+        BannerTitle = title;
+        BannerDetail = string.Join(Environment.NewLine, detail);
+    }
+
+    private static bool IsFailure(int? result) =>
+        result is not (null or TaskSucceeded or TaskSkipped or TaskIsRunning or TaskHasNotRun);
+
+    private async Task<string> DescribeRunningAsync(ScheduledTaskSnapshot snapshot)
     {
         DateTimeOffset? startedAt = snapshot.LastRunTime;
         bool approximate = false;
@@ -422,7 +690,7 @@ public sealed class SchedulingViewModel : ViewModelBase
             approximate = startedAt is not null;
         }
 
-        ExecutionText = startedAt is null
+        return startedAt is null
             ? UiStrings.SchedulingRunning
             : approximate
                 ? UiStrings.FormatSchedulingRunningSinceApproximate(startedAt.Value)
@@ -433,11 +701,14 @@ public sealed class SchedulingViewModel : ViewModelBase
     {
         null => UiStrings.ValueUnknown,
         TaskHasNotRun => UiStrings.SchedulingNeverRun,
-        0 => UiStrings.SchedulingResultSuccess,
-        1 => UiStrings.SchedulingResultFailure,
-        3 => UiStrings.SchedulingResultNothingToDo,
+        TaskIsRunning => UiStrings.SchedulingRunning,
+        TaskSucceeded => UiStrings.SchedulingResultSuccess,
+        TaskFailed => UiStrings.SchedulingResultFailure,
+        TaskSkipped => UiStrings.SchedulingResultNothingToDo,
         _ => UiStrings.FormatSchedulingResultUnexpected(unchecked((uint)result.Value)),
     };
+
+    private readonly record struct RunObservation(string ExecutionText, bool IsUnconfirmed, ScheduledRunFailure Failure);
 
     private void NotifyCommandAvailability()
     {

@@ -17,6 +17,7 @@ public partial class SourceMergeReviewDialog : Window
     {
         ArgumentNullException.ThrowIfNull(review);
         InitializeComponent();
+        DialogSizing.LimitToWorkArea(this);
         Summary.Text = UiStrings.FormatSourcesMergeSummary(review.Preview.Title, review.Existing.SpaceKey);
         Coverage.Text = review.Preview.Coverage switch
         {
@@ -29,7 +30,7 @@ public partial class SourceMergeReviewDialog : Window
             WidenRemovedRoots, WidenAddedHeading, WidenAddedPages, WidenRemovedHeading, WidenRemovedPages, WidenButton));
         Fill(review.Replace, new Column(ReplaceDetails, ReplaceNoChange, ReplaceScope, ReplaceMeasured, ReplaceAddedRoots,
             ReplaceRemovedRoots, ReplaceAddedHeading, ReplaceAddedPages, ReplaceRemovedHeading, ReplaceRemovedPages, ReplaceButton));
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
     }
 
     /// <summary>Gets the merge the user chose, once the window was confirmed.</summary>

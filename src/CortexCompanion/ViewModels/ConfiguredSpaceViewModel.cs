@@ -15,6 +15,21 @@ public sealed record ConfiguredSpaceViewModel(
     IReadOnlyList<ConfiguredPageViewModel> Pages,
     ScopeSummaryContract? ScopeSummary = null)
 {
+    /// <summary>Above this number of pages the list of a card is closed at first.</summary>
+    public const int CollapsedPageListThreshold = 5;
+
+    /// <summary>Gets the pages shown directly on the card.</summary>
+    public IReadOnlyList<ConfiguredPageViewModel> InlinePages => HasLongPageList ? [] : Pages;
+
+    /// <summary>Gets the pages shown once the list is opened.</summary>
+    public IReadOnlyList<ConfiguredPageViewModel> CollapsedPages => HasLongPageList ? Pages : [];
+
+    /// <summary>Gets whether the page list is closed at first.</summary>
+    public bool HasLongPageList => Pages.Count > CollapsedPageListThreshold;
+
+    /// <summary>Gets the header that opens the closed page list.</summary>
+    public string ShowPagesHeader => UiStrings.FormatSourcesShowPages(Pages.Count);
+
     /// <summary>Gets the localized mode name.</summary>
     public string SelectionName => Selection switch
     {
@@ -32,22 +47,13 @@ public sealed record ConfiguredSpaceViewModel(
     /// <summary>Gets the accessible name of the remove action of this space.</summary>
     public string RemoveAccessibleName => UiStrings.FormatSpaceRemoveAccessibleName(SpaceKey);
 
-    /// <summary>Gets the mode label and value as one unbreakable run.</summary>
-    public string ModeSummary => UiStrings.FormatLabelledValue(UiStrings.SpaceModeLabel, SelectionName);
-
-    /// <summary>Gets the logical target label and value as one unbreakable run.</summary>
-    public string TargetSummary => UiStrings.FormatLabelledValue(UiStrings.SpaceTargetLabel, Target);
-
-    /// <summary>Gets the classification label and value as one unbreakable run.</summary>
-    public string ClassificationSummary =>
-        UiStrings.FormatLabelledValue(UiStrings.SpaceClassificationLabel, Classification);
-
     /// <summary>Gets what the last collection actually covered for this space.</summary>
     public string CoverageSummary => ScopeSummary is null
-        ? UiStrings.FormatLabelledValue(UiStrings.SpaceCoverageLabel, UiStrings.SpaceCoverageUnknown)
-        : UiStrings.FormatLabelledValue(
-            UiStrings.SpaceCoverageLabel,
-            UiStrings.FormatSpaceCoverage(ScopeSummary.SelectedPageCount));
+        ? string.Empty
+        : UiStrings.FormatSpaceCoverage(ScopeSummary.SelectedPageCount);
+
+    /// <summary>Gets whether the last collection measured this space.</summary>
+    public bool HasCoverage => ScopeSummary is not null;
 
     /// <summary>Gets whether an explicit page list is meaningful.</summary>
     public bool IsPagesSelection => Selection != ConfluenceSelection.WholeSpace;

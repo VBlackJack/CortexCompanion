@@ -38,6 +38,25 @@ public enum ScheduledTaskDisplayState
     ReadError,
 }
 
+/// <summary>Says how the latest run of the scheduled task failed.</summary>
+public enum ScheduledRunFailure
+{
+    /// <summary>The run did not fail, or nothing can be said of it.</summary>
+    None,
+
+    /// <summary>Windows could not start the run.</summary>
+    NotStarted,
+
+    /// <summary>The Confluence download failed.</summary>
+    DownloadFailed,
+
+    /// <summary>Every other failure.</summary>
+    DocumentsFailed,
+
+    /// <summary>The run started and ended without saying how.</summary>
+    Interrupted,
+}
+
 /// <summary>Defines the current absolute paths and identity expected by the scheduled task.</summary>
 public sealed record ScheduledTaskContract(
     string CompanionPath,
@@ -149,7 +168,8 @@ public sealed record ScheduledRunHandle(
 /// <summary>Persists the start of one scheduled worker invocation.</summary>
 public sealed record ScheduledRunState(
     string RunId,
-    DateTimeOffset StartedAt);
+    DateTimeOffset StartedAt,
+    string? IndexRunId = null);
 
 /// <summary>Persists the terminal result of one scheduled worker invocation.</summary>
 public sealed record ScheduledWorkerResult(

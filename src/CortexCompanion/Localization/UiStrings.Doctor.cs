@@ -14,10 +14,6 @@ public static partial class UiStrings
         CompositeFormat.Parse(GetString("SettingsHealthWarnings"));
     private static readonly CompositeFormat SettingsHealthAttentionNeededFormat =
         CompositeFormat.Parse(GetString("SettingsHealthAttentionNeeded"));
-    private static readonly CompositeFormat SettingsHealthConnectSucceededFormat =
-        CompositeFormat.Parse(GetString("SettingsHealthConnectSucceeded"));
-    private static readonly CompositeFormat SettingsHealthConnectPartialFormat =
-        CompositeFormat.Parse(GetString("SettingsHealthConnectPartial"));
     private static readonly CompositeFormat SettingsHealthRecheckFailedFormat =
         CompositeFormat.Parse(GetString("SettingsHealthRecheckFailed"));
     private static readonly CompositeFormat SettingsHealthClientStatusFormat =
@@ -25,9 +21,6 @@ public static partial class UiStrings
 
     /// <summary>Gets the AI tools and health card heading.</summary>
     public static string SettingsHealthTitle => GetString(nameof(SettingsHealthTitle));
-
-    /// <summary>Gets the plain-language AI tools and health description.</summary>
-    public static string SettingsHealthDescription => GetString(nameof(SettingsHealthDescription));
 
     /// <summary>Gets the ready-to-check status placeholder.</summary>
     public static string SettingsHealthStatusIdle => GetString(nameof(SettingsHealthStatusIdle));
@@ -52,14 +45,6 @@ public static partial class UiStrings
     /// <summary>Formats the failure attention summary.</summary>
     public static string FormatSettingsHealthAttentionNeeded(int failureCount) =>
         string.Format(CultureInfo.CurrentCulture, SettingsHealthAttentionNeededFormat, failureCount);
-
-    /// <summary>Formats the client registration success summary.</summary>
-    public static string FormatSettingsHealthConnectSucceeded(int registeredCount, int skippedCount) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsHealthConnectSucceededFormat, registeredCount, skippedCount);
-
-    /// <summary>Formats the partial client registration failure summary.</summary>
-    public static string FormatSettingsHealthConnectPartial(int registeredCount, int failedCount) =>
-        string.Format(CultureInfo.CurrentCulture, SettingsHealthConnectPartialFormat, registeredCount, failedCount);
 
     /// <summary>Formats the warning shown when the check after a successful connection fails.</summary>
     public static string FormatSettingsHealthRecheckFailed(string connectSummary) =>

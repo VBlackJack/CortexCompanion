@@ -16,6 +16,8 @@ public static class SyncReportOutcome
     public const string FixConfigurationRecommendation = "fix_configuration";
 
     private const string SectionUnavailableCode = "section_unavailable";
+    private const string FolderUnavailableCode = "vault_unavailable";
+    private const string FolderEmptyCode = "vault_empty";
     private const int ContractVersion = 1;
     private const string SyncOperation = "sync";
     private const string SucceededStatus = "succeeded";
@@ -54,6 +56,8 @@ public static class SyncReportOutcome
     /// every readable source with both indexes healthy; retrying cannot read the others, so it counts
     /// as a completed update. A run whose configured section root is missing kept that section's
     /// indexed content and indexed the others; only the configuration can fix it, so it counts too.
+    /// A documents folder that was not found, or found empty although documents were indexed, was not
+    /// read at all: such a run never counts, whatever else it reports.
     /// </summary>
     public static bool TryReadUsable(JsonElement report, int? exitCode, out int skippedSources, out int unavailableSections)
     {
@@ -72,7 +76,8 @@ public static class SyncReportOutcome
         if (exitCode != AppConstants.CliExitError || status != PartialStatus ||
             recommendation is not (CheckSourcesRecommendation or FixConfigurationRecommendation) ||
             !report.TryGetProperty("indexes", out JsonElement indexes) || indexes.ValueKind != JsonValueKind.Object ||
-            ReadString(indexes, "chroma") != HealthyIndex || ReadString(indexes, "lexical") != HealthyIndex)
+            ReadString(indexes, "chroma") != HealthyIndex || ReadString(indexes, "lexical") != HealthyIndex ||
+            ReportsUnreadFolder(report))
         {
             return false;
         }
@@ -86,6 +91,11 @@ public static class SyncReportOutcome
         skippedSources = CountSourceErrors(report);
         return skippedSources > 0;
     }
+
+    private static bool ReportsUnreadFolder(JsonElement report) =>
+        report.TryGetProperty("errors", out JsonElement samples) && samples.ValueKind == JsonValueKind.Array &&
+        samples.EnumerateArray().Any(sample => sample.ValueKind == JsonValueKind.Object &&
+            ReadString(sample, "code") is FolderUnavailableCode or FolderEmptyCode);
 
     private static int CountUnavailableSections(JsonElement report)
     {

@@ -15,6 +15,7 @@ public partial class SourceChangeReviewDialog : Window
     public SourceChangeReviewDialog(SourceChangeReview review)
     {
         InitializeComponent();
+        DialogSizing.LimitToWorkArea(this);
         Summary.Text = review.Before.SpaceKey + "\n" + UiStrings.ManageBefore + " " + Scope(review.Before.Selection) +
             "\n" + UiStrings.ManageAfter + " " + Scope(review.After.Selection);
         Coverage.Text = review.IsComplete ? UiStrings.SourcesImpactMeasured : UiStrings.SourcesImpactUnknown;
@@ -24,7 +25,7 @@ public partial class SourceChangeReviewDialog : Window
         RemovedRoots.ItemsSource = review.RemovedRoots;
         AddedPages.ItemsSource = review.Added;
         RemovedPages.ItemsSource = review.Removed;
-        SourceInitialized += (_, _) => DarkTitleBarService.Apply(this);
+        SourceInitialized += (_, _) => ThemeService.ApplyTitleBar(this);
     }
     private static string Scope(ConfluenceSelection selection) => selection switch
     { ConfluenceSelection.WholeSpace => UiStrings.ManageWhole, ConfluenceSelection.Subtree => UiStrings.ManageSubtree, _ => UiStrings.ManagePages };

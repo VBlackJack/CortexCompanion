@@ -20,7 +20,9 @@ public sealed class RunInterruptionConfirmationService : IRunInterruptionConfirm
             runKind == SyncRunKind.LocalDocuments
                 ? UiStrings.SyncCancelConfirmLocal
                 : UiStrings.SyncCancelConfirmConfluence,
-            true);
+            true,
+            UiStrings.ConfirmStopRunConfirm,
+            UiStrings.ConfirmStopRunCancel);
         dialog.Owner = Application.Current.MainWindow;
         return ConfirmationDialog.IsConfirmed(dialog.ShowDialog());
     }
@@ -31,7 +33,9 @@ public sealed class RunInterruptionConfirmationService : IRunInterruptionConfirm
         ConfirmationDialog dialog = ConfirmationDialog.CreateSimple(
             UiStrings.CloseDuringRunTitle,
             UiStrings.CloseDuringRunMessage,
-            false);
+            false,
+            UiStrings.ConfirmCloseConfirm,
+            UiStrings.ConfirmCloseCancel);
         dialog.Owner = Application.Current.MainWindow;
         return ConfirmationDialog.IsConfirmed(dialog.ShowDialog());
     }

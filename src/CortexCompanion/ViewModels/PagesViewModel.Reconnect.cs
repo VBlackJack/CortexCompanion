@@ -14,12 +14,13 @@ public sealed partial class PagesViewModel
     /// <summary>Names addition and credential recovery separately.</summary>
     public string SourceFormTitle => _reconnectingExisting ? UiStrings.SourcesReconnect : UiStrings.SourcesAdd;
     /// <summary>Explains the active form without requiring a duplicate source link.</summary>
-    public string SourceFormHelp => _reconnectingExisting ? UiStrings.FlowConnectFirst : UiStrings.FlowIntro;
+    public string SourceFormHelp => _reconnectingExisting ? UiStrings.SourcesReconnectHelp : UiStrings.FlowIntro;
 
     private void BeginReconnect()
     {
         _reconnectingExisting = HasConfluenceConfiguration;
-        _retryAfterReconnect = _retryAction;
+        // Only a failure that is still shown is restarted; a past success is never repeated.
+        _retryAfterReconnect = HasFailedUpdate ? ApplySourcesAsync : _hasOwnError ? _retryAction : null;
         NeedsCredential = true;
         ShowAddSource = true;
         NotifyReconnect();
@@ -33,13 +34,17 @@ public sealed partial class PagesViewModel
     }
 
     /// <summary>Shows a localized error when the credential workflow failed unexpectedly.</summary>
-    public void ReportSourceCredentialFailure() => SetSourceError(UiStrings.FlowUnexpectedFailure);
+    public void ReportSourceCredentialFailure()
+    {
+        _retryAction = null;
+        SetSourceError(UiStrings.SourcesTokenFailed);
+    }
 
     /// <summary>Validates the expiry before replacing the Windows credential.</summary>
     public bool PrepareSourceCredential()
     {
         if (!_reconnectingExisting || SetupExpiryDate is DateTime date && ToEndOfLocalDay(date) > DateTimeOffset.UtcNow) { return true; }
-        SetSourceError(UiStrings.FlowConnectFirst);
+        StateMessage = UiStrings.FlowConnectFirst;
         return false;
     }
 
@@ -47,14 +52,21 @@ public sealed partial class PagesViewModel
     public async Task CompleteSourceCredentialAsync()
     {
         if (!_reconnectingExisting) { await InspectSourceAsync(); return; }
-        if (SetupExpiryDate is not DateTime date || _mutations is null) { SetSourceError(UiStrings.FlowConnectFirst); return; }
+        if (SetupExpiryDate is not DateTime date || _mutations is null) { StateMessage = UiStrings.FlowConnectFirst; return; }
         Func<Task>? resume = _retryAfterReconnect;
-        await RunMutationAsync(() => _mutations.UpdateCredentialExpiryAsync(ToEndOfLocalDay(date), IsReadOnly, CancellationToken.None));
-        if (HasSourceError) { return; }
+        MutationOutcome outcome = await RunMutationAsync(
+            () => _mutations.UpdateCredentialExpiryAsync(ToEndOfLocalDay(date), IsReadOnly, CancellationToken.None),
+            changesSources: false);
+        if (outcome == MutationOutcome.Failed) { return; }
+        bool readFailed = _hasOwnError;
         _reconnectingExisting = false;
         NeedsCredential = false;
         ShowAddSource = false;
         NotifyReconnect();
-        if (resume is not null) { await resume(); }
+        // The date is saved, but the sources could not be read: nothing long is started on that access.
+        if (readFailed) { return; }
+        if (resume is not null) { await resume(); return; }
+        _accessSaved = true;
+        NotifySourceState();
     }
 }
