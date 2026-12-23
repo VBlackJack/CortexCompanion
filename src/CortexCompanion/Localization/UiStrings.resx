@@ -703,6 +703,7 @@ Copies kept: {1:N0}.</value></data>
   <data name="HomeRemovedOne" xml:space="preserve"><value>{0} removed</value></data>
   <data name="HomeRemovedMany" xml:space="preserve"><value>{0} removed</value></data>
   <data name="HomeInterruptedTitle" xml:space="preserve"><value>The last update was interrupted</value></data>
+  <data name="HomeInterruptedTry" xml:space="preserve"><value>The last try was interrupted.</value></data>
   <data name="HomeInterruptedDetail" xml:space="preserve"><value>Start it again to finish.</value></data>
   <data name="HomeReasonSettings" xml:space="preserve"><value>The settings changed since the last update.</value></data>
   <data name="HomeReasonDownloaded" xml:space="preserve"><value>Downloaded Confluence pages are not in the search yet.</value></data>

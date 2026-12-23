@@ -120,7 +120,7 @@ It saves pictures at 100, 150 and 200 percent. These are renderings, not a Windo
 | Run it with the documents folder missing, or emptied after an update that found documents | The run is not a success |
 | Run it with a failed download | The documents are still updated and the download reason is kept |
 | In a terminal, set `CORTEX_KB_PATH` to another folder, then start Companion from that terminal | **Schedule** names the variable, cannot be saved, and says to close Companion and open it from the Start menu |
-| Restart Windows while the automatic update runs, then open Companion | **Home** says **The last update was interrupted**, in the banner or under **To look at**, with **Update my documents** |
+| Restart Windows while the automatic update runs, then open Companion | **Home** says **The last update was interrupted**, in the banner or under **To look at**, with **Update my documents**. Under another reason to update, the banner adds **The last try was interrupted.** |
 | Select **Turn off automatic update** without Cortex | A question asks first, then it is turned off |
 
 ### Settings

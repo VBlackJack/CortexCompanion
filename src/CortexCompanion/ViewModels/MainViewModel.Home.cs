@@ -107,10 +107,15 @@ public sealed partial class MainViewModel
         ? null
         : Report?.LastUsableUpdateAt ?? Sync.Freshness.LastIndexAt;
 
-    // The card of the documents folder says "not updated yet" only when the report says so.
-    private string CardLastUpdate => LastUsableUpdate is { } at
-        ? UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, Clock()))
-        : Report?.State == CortexIndexState.Never ? UiStrings.SourcesNotUpdatedYet : string.Empty;
+    // The card of the documents folder says "not updated yet" only when the report says so, and nothing
+    // when no folder is chosen or the settings cannot be used: a date would not be known to be its date.
+    private string CardLastUpdate =>
+        Report?.State is CortexIndexState.NoFolder or CortexIndexState.ConfigurationInvalid ||
+        Report is null && Settings.HasNoSavedFolder
+            ? string.Empty
+            : LastUsableUpdate is { } at
+                ? UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, Clock()))
+                : Report?.State == CortexIndexState.Never ? UiStrings.SourcesNotUpdatedYet : string.Empty;
 
     // The automatic update under way, as long as the task can still be read.
     private bool IsScheduledRunUnderWay => _taskReadFailures < MaximumFailedReadings &&
@@ -267,7 +272,12 @@ public sealed partial class MainViewModel
         Updates.PropertyChanged += OnUpdatesChanged;
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(CurrentPage)) { AnnounceHome(announce: false); }
+            if (e.PropertyName == nameof(CurrentPage))
+            {
+                // "Today" may have become "yesterday" since the latest reading.
+                Settings.LastUpdateText = CardLastUpdate;
+                AnnounceHome(announce: false);
+            }
         };
     }
 
@@ -685,6 +695,8 @@ public sealed partial class MainViewModel
     public void SetMinimized(bool minimized)
     {
         _isMinimized = minimized;
+        // The day may have changed while the window was away.
+        if (!minimized) { Settings.LastUpdateText = CardLastUpdate; }
         EvaluateWatch();
         EvaluateFollow();
     }

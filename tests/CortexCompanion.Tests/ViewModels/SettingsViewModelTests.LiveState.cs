@@ -513,6 +513,72 @@ public sealed partial class SettingsViewModelTests
             main.Banner.Cause == AttentionCause.AutomaticUpdateFailed);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task TheCardSaysYesterdayOnceTheDayHasChanged(bool restored)
+    {
+        using TemporaryDirectory temporary = new();
+        DateTimeOffset today = Noon();
+        MainViewModel main = await ReadHomeAsync(temporary,
+            new(new(CortexIndexState.Current) { Documents = 1, LastUsableUpdateAt = today }));
+        DateTimeOffset now = today;
+        main.Clock = () => now;
+        if (restored)
+        {
+            main.NavigateCommand.Execute(NavigationPage.ConfluencePages);
+            main.SetMinimized(true);
+        }
+        else
+        {
+            await StatusOf(main).ReadAsync();
+        }
+
+        now = today.AddDays(1);
+        if (restored)
+        {
+            main.SetMinimized(false);
+        }
+        else
+        {
+            main.NavigateCommand.Execute(NavigationPage.ConfluencePages);
+        }
+
+        Assert.AreEqual(UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(today, now)), main.Settings.LastUpdateText);
+    }
+
+    [TestMethod]
+    [DataRow(CortexIndexState.NoFolder, false)]
+    [DataRow(CortexIndexState.ConfigurationInvalid, false)]
+    [DataRow(CortexIndexState.FolderMissing, true)]
+    public async Task TheCardGivesNoDateThatIsNotKnownToBeTheOneOfItsFolder(CortexIndexState state, bool dated)
+    {
+        using TemporaryDirectory temporary = new();
+        DateTimeOffset at = Noon().AddDays(-3);
+        MainViewModel main = await ReadHomeAsync(temporary,
+            new(new(state) { KnowledgeBasePath = temporary.Path, LastUsableUpdateAt = at }));
+
+        Assert.AreEqual(
+            dated ? UiStrings.FormatSourcesLastUpdate(UiStrings.FormatHomeDate(at, DateTimeOffset.Now)) : string.Empty,
+            main.Settings.LastUpdateText);
+    }
+
+    [TestMethod]
+    public async Task TheCardGivesNoDateWithoutAReportWhenNoFolderIsSaved()
+    {
+        using TemporaryDirectory temporary = new();
+        TestContext context = await CreateInitializedContextAsync(temporary, temporary.CreateFakeCli());
+        MainViewModel main = new(context.Coordinator, context.ViewModel);
+        SetField(context.ViewModel, "_configSnapshot",
+            new CortexConfigSnapshot(true, SnapshotHash, true, null, null));
+
+        SetProperty(main.Sync, nameof(SyncViewModel.Freshness),
+            main.Sync.Freshness with { LastIndexAt = Noon().AddDays(-1) });
+
+        Assert.IsTrue(context.ViewModel.HasNoSavedFolder);
+        Assert.AreEqual(string.Empty, main.Settings.LastUpdateText);
+    }
+
     private static DateTimeOffset Noon() => new(DateTime.Today.AddHours(12));
 
     [TestMethod]

@@ -120,7 +120,7 @@ Il enregistre des images à 100, 150 et 200 %. Ce sont des rendus, pas un change
 | L'exécuter avec le dossier de documents absent, ou vidé après une mise à jour qui avait trouvé des documents | L'exécution n'est pas une réussite |
 | L'exécuter avec un téléchargement en échec | Les documents sont quand même mis à jour et la raison du téléchargement est gardée |
 | Dans un terminal, donner à `CORTEX_KB_PATH` un autre dossier, puis lancer Companion depuis ce terminal | **Planification** nomme la variable, ne peut pas être enregistrée, et dit de fermer Companion puis de l'ouvrir depuis le menu Démarrer |
-| Redémarrer Windows pendant la mise à jour automatique, puis ouvrir Companion | **Accueil** dit **La dernière mise à jour a été interrompue**, dans le bandeau ou sous **À regarder**, avec **Mettre à jour mes documents** |
+| Redémarrer Windows pendant la mise à jour automatique, puis ouvrir Companion | **Accueil** dit **La dernière mise à jour a été interrompue**, dans le bandeau ou sous **À regarder**, avec **Mettre à jour mes documents**. Sous une autre raison de mettre à jour, le bandeau ajoute **Le dernier essai a été interrompu.** |
 | Choisir **Désactiver la mise à jour automatique** sans Cortex | Une question est d'abord posée, puis elle est désactivée |
 
 ### Réglages

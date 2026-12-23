@@ -59,6 +59,9 @@ public static partial class UiStrings
     /// <summary>Gets the localized HomeInterruptedTitle text.</summary>
     public static string HomeInterruptedTitle => GetString(nameof(HomeInterruptedTitle));
 
+    /// <summary>Gets the localized HomeInterruptedTry text.</summary>
+    public static string HomeInterruptedTry => GetString(nameof(HomeInterruptedTry));
+
     /// <summary>Gets the localized HomeInterruptedDetail text.</summary>
     public static string HomeInterruptedDetail => GetString(nameof(HomeInterruptedDetail));
 

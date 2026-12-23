@@ -109,7 +109,7 @@ public static class HomeBannerRules
         if (report is not null && (report.State == CortexIndexState.RebuildRequired || report.RebuildRequired))
         {
             return new(StatusSeverity.Warning, UiStrings.HomeRebuildTitle,
-                UiStrings.FormatHomeRebuildDetail(report.RebuildDocuments),
+                Lines(UiStrings.FormatHomeRebuildDetail(report.RebuildDocuments), Interruption(report)),
                 UiStrings.HomeReadAgain, HomeAction.Update);
         }
 
@@ -145,7 +145,7 @@ public static class HomeBannerRules
 
     // Said as one more line where another reason already gives the title.
     private static string? Interruption(CortexStatusSnapshot? report) =>
-        AttentionItems.HasNotice(report, "update_interrupted") ? UiStrings.HomeInterruptedTitle : null;
+        AttentionItems.HasNotice(report, "update_interrupted") ? UiStrings.HomeInterruptedTry : null;
 
     private static HomeBanner Unconfirmed(BannerFacts facts)
     {

@@ -304,26 +304,35 @@ public sealed class HomeRulesTests
     [DataRow("changes", false)]
     [DataRow("settings", true)]
     [DataRow("settings", false)]
+    [DataRow("rebuild", true)]
+    [DataRow("rebuild", false)]
     public void AnInterruptionIsOneMoreLineUnderAnotherReason(string reason, bool interrupted)
     {
-        CortexStatusSnapshot report = new(CortexIndexState.Outdated)
+        CortexStatusSnapshot report = new(
+            reason == "rebuild" ? CortexIndexState.RebuildRequired : CortexIndexState.Outdated)
         {
             Changes = reason == "changes" ? new(true, 1, 0, 0, []) : null,
             ConfigurationChanged = reason == "settings",
             Notices = interrupted ? [new("update_interrupted", null)] : [],
         };
 
-        HomeBanner banner = HomeBannerRules.Build(new()
+        // Synchronization passes no date on purpose: the sentence does not depend on it.
+        foreach (DateTimeOffset? lastUpdate in new DateTimeOffset?[] { Noon.AddDays(-1), null })
         {
-            State = DocumentsState.UpdateNeeded,
-            Report = report,
-            Commands = Commands,
-            Now = Noon,
-        });
+            HomeBanner banner = HomeBannerRules.Build(new()
+            {
+                State = DocumentsState.UpdateNeeded,
+                Report = report,
+                Commands = Commands,
+                LastUpdate = lastUpdate,
+                Now = Noon,
+            });
 
-        Assert.AreEqual(interrupted,
-            banner.Detail.Split(Environment.NewLine).Contains(UiStrings.HomeInterruptedTitle, StringComparer.Ordinal));
-        Assert.AreNotEqual(UiStrings.HomeInterruptedTitle, banner.Title);
+            string[] lines = banner.Detail.Split(Environment.NewLine);
+            Assert.AreEqual(interrupted, lines.Contains(UiStrings.HomeInterruptedTry, StringComparer.Ordinal));
+            CollectionAssert.DoesNotContain(lines, UiStrings.HomeInterruptedTitle);
+            Assert.AreNotEqual(UiStrings.HomeInterruptedTitle, banner.Title);
+        }
     }
 
     [TestMethod]
